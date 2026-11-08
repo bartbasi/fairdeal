@@ -1,0 +1,112 @@
+# Fair Deal Solitaire: standing rules
+
+Fair Deal Solitaire (working name, confirmed at hard stop A) is a solitaire collection for Android phones, built in Godot 4.7.2: Klondike, Spider, FreeCell and TriPeaks, where every default deal is proven winnable by our own solver. Bart Basi owns the project. The main Claude Code session is the Development Manager (DM): it plans, launches every agent, integrates, commits, and is the only one who talks to Bart. Company rules come from C:\bart\playbook\PLAYINC_PLAYBOOK.md (version 1); the decisions that apply are copied below so this file stands on its own. The full kickoff brief is in docs/BRIEF.md. Read it before starting any phase.
+
+## Fixed decisions (ask Bart before revisiting any of these)
+
+- Engine: Godot 4.7.2 stable (`4.7.2.stable.official.ed1daf0bf`), the standard build, not .NET. Compatibility renderer (2D).
+- Language: GDScript, statically typed everywhere (typed variables, parameters and return values). No C#, no GDExtension, no addons. project.godot treats untyped declarations as errors.
+- Platform for v1: Android first. Develop and iterate in the Godot editor on Windows. iOS, Windows and Linux builds are out of scope.
+- Orientation: portrait by default. On a foldable's inner screen, or any window close to square or wider than tall, the game switches to a landscape layout on its own, with no setting. Layout follows window size. The approach is written in docs/ARCHITECTURE.md before UI work starts. A readable Spider layout on the Fold5 cover screen is proven before the other screens are built.
+- Name: "Fair Deal Solitaire" is the working name until Bart confirms one at hard stop A (brief section 9). Folder C:\Bart\FairDeal. Package name scheme `io.github.bartbasi.{app}`, so `io.github.bartbasi.fairdeal` if Fair Deal is confirmed. The package name can never change once the app is on Play. Repo github.com/bartbasi/{repo}, public by default, named after the confirmed name, created only after Bart's go ahead at hard stop D.
+- Copyright line, exactly: `Copyright 2026 Play, Inc.` In NOTICE, README, About and anywhere else a copyright line shows. About also says "Made by Bart Basi". NOTICE and the attribution term say "Designed and written by Bart Basi, with assistance from Claude."
+- License: GNU GPL version 3 with the three section 7 terms in NOTICE (playbook template 16.1). LICENSE is the official gnu.org text, byte for byte (MD5 `1ebbd3e34237af26da5dc08a4e440464`). Never edit it. UI copy never counts the terms: say "with additional terms".
+- Source file header on every .gd and .gdshader file, checked by a test (the app name changes here if hard stop A picks another name):
+  `# Fair Deal Solitaire. Copyright 2026 Play, Inc.`
+  `# Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.`
+- Network: none. No network code anywhere. Release builds request no Android permissions, not even INTERNET (this is also why haptics are out). No ads, analytics, tracking, accounts, leaderboards, purchases or real money. Everything is earned by playing.
+- The only exits from the app hand a fixed constant address to another app on the phone: Buy me a coffee (`https://buymeacoffee.com/playinc`, browser), the source code link in About (browser), and Send feedback in About (email app, to bartbasi@gmail.com). The app itself sends nothing. Tests replace the opener so nothing real opens.
+- Deals: our own seeded random number generator and shuffle (for example PCG32) in plain GDScript. Never Godot's built-in randomness (`randi`, `randf`, `RandomNumberGenerator`, `Array.shuffle`, `pick_random`) anywhere that touches a deal, a solver or a test. The same deal number gives the same deal on every phone and every future version.
+- Assets: every card face, court card, card back, table, effect and sound is made in code. No image, audio or asset store files. Generated outputs (launcher icons, store graphics) are drawn by tool scripts and committed. Approved third party files: the GPL text, and the Outfit font (`Outfit[wght].ttf`) with its `OFL.txt`, side by side and unmodified. Anything else: ask first. Every asset is logged in docs/ASSETS.md.
+- Rules: the traditional public rules of each game. No other app's name appears anywhere players can see: UI, listing, marketing. The look, layout, names and features of existing solitaire apps are not copied. Court card art is original and drawn in code, never traced or redrawn from an existing deck or app.
+- No Vegas scoring and nothing that looks like gambling. Content rating Everyone. Store target audience 13 and over.
+- Models: Claude Opus 5.5 (`claude-opus-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`) only. Effort levels high and max only. Each agent's model and effort are set in its file in .claude/agents/ (brief section 7.1).
+- Out of scope for v1: Pyramid, Golf, Yukon, Vegas scoring, achievements, haptics, networking of any kind, cloud saves, iOS, Windows and Linux builds, player-made skins or any file import, release signing and Play Console work (ask first), and anything not in docs/BRIEF.md. Ideas for later go in docs/design/LATER.md.
+
+## Ownership
+
+Each agent edits only what it owns, plus any path its task brief from the DM explicitly grants for that task. Godot's `.uid` and `.import` files belong to whoever owns the file next to them. A path not in this table belongs to the DM until the DM assigns it in a task brief and records it here.
+
+| Path | Owner |
+|---|---|
+| CLAUDE.md, docs/BRIEF.md, docs/ASSETS.md, .claude/agents/, project.godot, LICENSE, NOTICE, README.md, .gitignore, .gitattributes, docs/.gdignore, tests/run_tests.gd, tests/base_test.gd, tests/project/, git | DM |
+| docs/design/ | game-designer |
+| docs/ARCHITECTURE.md | architect |
+| src/solver/, tools/deals/, data/deals/, tests/solver/ | solver-engineer |
+| src/rules/, tests/rules/ | rules-engineer |
+| docs/art/, src/theme/, prototypes/styles/ | art-director |
+| src/render/, shaders/ | render-engineer |
+| src/ui/, scenes/ui/, tests/ui/ | ui-engineer |
+| src/audio/ | audio-engineer |
+| scripts/, export_presets.cfg, tools/store/, docs/store/, docs/release.md | release-engineer |
+| docs/reviews/qa-*.md | qa-reviewer |
+| docs/reviews/security-*.md | security-reviewer |
+
+Paths the brief gives no owner (the main scene and app glue, settings, statistics, unlocks and daily deal storage, the launcher icon tool, tests/render/, tests/audio/, tests/theme/) stay with the DM until the architect proposes owners in the contract. The DM then records them here. Autoload and input map entries in project.godot are added by the DM during integration, so two agents never edit that file at once.
+
+## Decisions from Bart
+
+- 2026-11-07: Version 1 games: Klondike (Draw 1 and Draw 3), Spider (1, 2 and 4 suits), FreeCell, TriPeaks.
+- 2026-11-07: Hints cost score points. Undo stays free. Undo takes back the points a move earned and never refunds a hint. The score never goes below zero, and a hint is never refused for lack of points.
+- 2026-11-07: Winnable deals by default (a solver-proven library, target at least 5,000 seeds per mode), random deals as an option labeled honestly, deal numbers the player can type to replay, Restart deal, "Show me how", and a "Can I still win?" check with a 3 second target that answers yes, no or "not sure" and never guesses.
+- 2026-11-07: No networking of any kind.
+- 2026-11-07: Portrait by default, landscape automatically on foldable inner screens.
+- 2026-11-07: The art director pitches three original card and table styles (Classic table, Lamplight, Modern clean) as playable slices of the same Klondike deal on Bart's phone. Bart picks one at hard stop A. The two unchosen slices are then deleted from prototypes/.
+- 2026-11-07: Models are Claude Opus 5.5 and Claude Sonnet 5.5 only, at effort high or max only, as in the brief's section 7.1 table. Only the solver engineer runs at max.
+- 2026-11-07: Name: working name Fair Deal Solitaire, confirmed at hard stop A. Before Bart decides, he searches each shortlisted name in Google Play on a phone and runs a quick trademark search.
+- 2026-11-07: "Play" on the front door opens a game choice screen: Klondike, Spider, FreeCell, TriPeaks, with a Continue card on top when a game is in progress and a Daily Deal card. This replaces the playbook's "Play continues the saved session" default (brief section 5).
+- 2026-11-07: Everything else follows the playbook defaults: Godot 4.7.2, GDScript statically typed, Android first, assets made in code, GPL v3 with the Play, Inc. terms, NOTICE file and attribution exactly as in the other Play, Inc. games, Buy Me a Coffee at buymeacoffee.com/playinc.
+- 2026-11-08: The project folder is C:\Bart\FairDeal, not C:\bart\solitaire as the brief says.
+- 2026-11-08: Package name scheme `io.github.bartbasi.{app}` for this app and every Play, Inc. app after it.
+- 2026-11-08: Buy me a coffee appears on the front door, in About, as a quiet row in Pause, and as a quiet button on the play screen during a game. Bart: make it easy to reach during a game, never block or pause the game, "we aren't begging". The playbook rules for the play screen apply: it goes only into space nothing else uses, never moves or shrinks the table, the HUD or any control; it is hidden while any overlay, dialog or end screen is open; and on a layout with no spare room it is not shown, so the Pause row is the way to reach it there. Tapping it never pauses or changes the game.
+- 2026-11-08: Font: Outfit everywhere, for the UI and the card indices.
+- 2026-11-08: About has a tappable source code link (opens the browser) and a Send feedback button (opens the email app with a draft to bartbasi@gmail.com, subject "{App} feedback (version {v})", with the app version, phone model and Android version in the body, all editable). The privacy policy names all three outbound buttons.
+
+## Rules for every session and agent
+
+- Read docs/BRIEF.md, CLAUDE.md and docs/ARCHITECTURE.md (once it exists) before starting any task.
+- docs/ARCHITECTURE.md is the contract. Build against it. Contract changes and changes to anyone else's area go through the DM. Never edit another area's files.
+- Agents never commit or push. The DM commits after each integration step, once all tests pass, with a plain message saying what changed and why. Commits are authored as the bartbasi account, set in this repo's git config only.
+- Keep it simple. No features, settings or abstractions beyond the brief. Ideas go in reports as suggestions for Bart.
+- Priority for every decision and fix: correctness and security first, then feel and polish. A rules bug is a Critical finding.
+- No em dashes and no double hyphens in prose: docs, UI text, code comments, commit messages. Short, plain sentences. No marketing voice. Command line flags inside code formatting are fine.
+- If anything is unclear, conflicts, or would force a guess, stop and ask. Do not pick an interpretation silently.
+- One rules engine. The rules for all four games run in plain classes with no UI or Node dependencies. The UI, hints, auto-complete, the solver and the tests all use it, so a move is legal in one place if and only if it is legal everywhere.
+- Saves: JSON only, read through the JSON parser. Never `str_to_var`, `bytes_to_var`, `FileAccess.get_var`, `ConfigFile`, `load()` or any loader that can create objects from file data. Validate every loaded field (type, range, shape) and fall back safely to defaults. Write atomically (temp file, then rename) and handle a failed rename. Put a far ceiling on loaded numbers to refuse tampered saves, never a limit a real player can reach.
+- Every outbound address is a constant, written once, never built from input.
+- Color is never the only signal. Suits read by shape alone. Text meets 4.5:1 contrast, checked by a script. Touch targets at least 48 dp. Respect safe areas and reduced motion. 60 fps on the Fold5.
+- The DM runs at most three agents at once, at most two of them on Opus, and works phase by phase. Never launch the whole team together. If an agent stalls, sprawls or adds unrequested features, the DM narrows the task or, for the max effort agent, drops it to high for that task, and tells Bart.
+- The deal library generation is long-running local compute, not model work. The solver engineer writes the generator; the DM runs it as a script.
+- Hard stops (brief section 8): A after design (rules, style, name, package, points, hint costs, TriPeaks wrap and redeal, the cost of "Can I still win?"). B before the long library generation run. C the playtest on Bart's phone. D before creating the GitHub repo and the first push. Ask first before GitHub Pages, any signing, any Play Console work, and anything outside the brief. Play Console waits for Play, Inc.'s DUNS number. Do not touch the freeplayinc.org site; tell Bart when real screenshots exist.
+- End every phase with a short status for Bart: done, verified, next, blocking.
+- Every agent ends with a short report: files changed, how it was proven (command and result, test names, screenshot path), open questions, contract change requests.
+
+## Commands
+
+Run Godot commands from the repo root in the Bash tool.
+
+```bash
+godot --headless --path . --import                            # build the class cache (fresh clone, or after adding a class_name)
+godot --headless --path . --quit                              # project opens and runs
+godot --headless --path . --script res://tests/run_tests.gd   # all tests; exit code 0 means every test passed
+```
+
+## Writing tests
+
+- Put tests in `tests/<area>/test_*.gd`. Each file starts with `extends "res://tests/base_test.gd"`.
+- Every method named `test_*` runs on a fresh instance. Tests are synchronous.
+- Seed every random generator so results repeat. Use our own generator, never Godot's.
+- Optional hooks: `before_each()`, `after_each()`.
+- Helpers: `assert_true`, `assert_false`, `assert_eq`, `assert_ne`, `assert_null`, `assert_not_null`, `assert_near`, `fail`.
+- A script error raised while a test runs (a null access, for example) counts as a failure.
+- `-- --only=rules,solver` after the test command runs only those folders under tests/.
+- tests/project/ checks the source file header on every .gd and .gdshader file, the LICENSE MD5 and the NOTICE credit lines.
+
+## Environment notes (this Windows machine)
+
+- `godot` on PATH is a WinGet link to the Godot 4.7.2 exe. Use it from Bash, where it returns real exit codes. In PowerShell it does not wait or return an exit code unless its output is piped.
+- Do not use `godot_console.exe`. It fails with "CreateProcess failed, error 193" because of a stray installer log file directly in `C:\Users`. Bart wants that file left alone: never move, rename or delete it.
+- Other projects run Godot on this machine at the same time. Never end Godot processes by name (`taskkill /IM`, `pkill godot`, `Stop-Process -Name`). End only a process you started, by its PID, and wrap long Godot runs in `timeout`.
+- Paths in committed files: never write the Windows account name. Use `%TEMP%`, `%APPDATA%` or `%USERPROFILE%` style placeholders.
+- Android SDK at `C:\Android\Sdk`. adb is at `C:\Android\Sdk\platform-tools\adb.exe`, not on PATH. JDK 17 (Temurin) is on PATH. Export templates in `%APPDATA%\Godot\export_templates\4.7.2.stable`. The debug keystore lives in `%APPDATA%\Godot\keystores\`, outside the repo.
+- Pushing (DM only, after hard stop D): git's credential manager has no GitHub login here, so push through gh: `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin main`.

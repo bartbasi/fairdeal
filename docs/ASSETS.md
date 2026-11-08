@@ -1,0 +1,19 @@
+# Assets
+
+Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, effects and sounds are made in code. The only third party files are the GPL text and the Outfit font with its license.
+
+## Third party files
+
+| File | What | License | Source | Check |
+|---|---|---|---|---|
+| LICENSE | GNU GPL version 3, official text | (the license itself) | gnu.org, copied unmodified from Forkline | MD5 `1ebbd3e34237af26da5dc08a4e440464`, checked by tests/project/test_project_rules.gd. Ships in the APK. |
+| src/theme/fonts/Outfit[wght].ttf | Outfit font, variable weight, used everywhere (Bart, 2026-11-08) | SIL Open Font License 1.1 | Copied unmodified from Forkline's src/theme/fonts/, originally from the Outfit project (Google Fonts). Playbook approved default. | MD5 `e31a3aa5fce3366bcadb8e9027f26178`, checked by tests/project/test_project_rules.gd. Ships in the game. |
+| src/theme/fonts/OFL.txt | The font's license | (the license itself) | Same source, unmodified | MD5 `fc7bcc2f3d37195db3ea982ccfecd531`, checked by tests/project/test_project_rules.gd. Ships in the APK next to the font and will be readable in About. |
+
+## Made in code
+
+Nothing yet. The art director, render engineer and audio engineer add a row for each asset they make.
+
+## Generated and committed
+
+Nothing yet. The launcher icons and store graphics go here once their tool scripts exist.
