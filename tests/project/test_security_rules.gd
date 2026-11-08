@@ -40,9 +40,12 @@ const DEAL_DIRS: PackedStringArray = [
 ]
 ## Files scanned: scripts, shaders, and scenes and resources, which can hold scripts.
 const SCANNED: PackedStringArray = ["gd", "gdshader", "tscn", "tres"]
-## The only files allowed to call OS.shell_open. Empty until the contract names
-## the links file; the DM adds it here then.
-const LINKS_FILES: PackedStringArray = []
+## The only file allowed to call OS.shell_open (docs/ARCHITECTURE.md section 11).
+const LINKS_FILES: PackedStringArray = ["res://src/ui/links.gd"]
+## The rules engine and the solver run on a worker thread (docs/ARCHITECTURE.md
+## section 5), so they hold no Nodes and no shared static state.
+const THREAD_SAFE_DIRS: PackedStringArray = ["res://src/rules/", "res://src/solver/"]
+const THREAD_UNSAFE: String = "(\\bextends\\s+(?:Node\\w*|Control|CanvasItem)\\b|\\bstatic\\s+var\\b)"
 const SKIPPED_DIRS: PackedStringArray = [".godot", ".git", ".claude", "android", "build", "docs"]
 ## This folder names the forbidden words on purpose.
 const OWN_DIR: String = "res://tests/project"
@@ -73,6 +76,13 @@ func test_deals_solver_and_tests_never_use_godot_randomness() -> void:
 		"(\\b(?:" + "|".join(GODOT_RANDOM) + ")\\b|" + GODOT_SHUFFLE + ")")
 	for path: String in _scripts():
 		if _in_any(path, DEAL_DIRS):
+			_fail_on_match(path, regex)
+
+
+func test_rules_and_solver_hold_no_nodes_or_static_state() -> void:
+	var regex: RegEx = RegEx.create_from_string(THREAD_UNSAFE)
+	for path: String in _scripts():
+		if _in_any(path, THREAD_SAFE_DIRS):
 			_fail_on_match(path, regex)
 
 

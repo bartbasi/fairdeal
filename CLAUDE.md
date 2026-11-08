@@ -29,20 +29,20 @@ Each agent edits only what it owns, plus any path its task brief from the DM exp
 
 | Path | Owner |
 |---|---|
-| CLAUDE.md, docs/BRIEF.md, docs/ASSETS.md, .claude/agents/, project.godot, LICENSE, NOTICE, README.md, .gitignore, .gitattributes, docs/.gdignore, tests/run_tests.gd, tests/base_test.gd, tests/project/, git | DM |
+| CLAUDE.md, docs/BRIEF.md, docs/ASSETS.md, .claude/agents/, project.godot, LICENSE, NOTICE, README.md, .gitignore, .gitattributes, docs/.gdignore, tests/run_tests.gd, tests/base_test.gd, tests/project/, scenes/main.tscn, git | DM |
 | docs/design/ | game-designer |
 | docs/ARCHITECTURE.md | architect |
 | src/solver/, tools/deals/, data/deals/, tests/solver/ | solver-engineer |
-| src/rules/, tests/rules/ | rules-engineer |
-| docs/art/, src/theme/, prototypes/styles/ | art-director |
-| src/render/, shaders/ | render-engineer |
-| src/ui/, scenes/ui/, tests/ui/ | ui-engineer |
-| src/audio/ | audio-engineer |
+| src/rules/, tests/rules/, src/save/, tests/save/ | rules-engineer |
+| docs/art/, src/theme/, prototypes/styles/, tools/icon/, icons/, tests/theme/ | art-director |
+| src/render/, shaders/, tests/render/ | render-engineer |
+| src/ui/, scenes/ui/, tests/ui/, src/app/ | ui-engineer |
+| src/audio/, tests/audio/ | audio-engineer |
 | scripts/, export_presets.cfg, tools/store/, docs/store/, docs/release.md | release-engineer |
 | docs/reviews/qa-*.md | qa-reviewer |
 | docs/reviews/security-*.md | security-reviewer |
 
-Paths the brief gives no owner (the main scene and app glue, settings, statistics, unlocks and daily deal storage, the launcher icon tool, tests/render/, tests/audio/, tests/theme/) stay with the DM until the architect proposes owners in the contract. The DM then records them here. Autoload and input map entries in project.godot are added by the DM during integration, so two agents never edit that file at once.
+Owners for the paths the brief left open (app glue, saves, statistics, unlocks, daily deal storage, the links file src/ui/links.gd, the launcher icon tool and the test folders) come from docs/ARCHITECTURE.md section 1, recorded by the DM on 2026-11-08. The DM points scenes/main.tscn at src/app/app.gd once the ui-engineer creates it; the placeholder src/app/main.gd then goes.
 
 ## Decisions from Bart
 
