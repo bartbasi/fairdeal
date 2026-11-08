@@ -13,7 +13,7 @@ Words like "must" and "never" are exact. Anything marked "Proposal" waits for Ba
 | # | Decision | Options | Recommendation | Why |
 |---|---|---|---|---|
 | 0.1.1 | TriPeaks: do King and Ace wrap? | (a) Yes: an Ace plays on a King and a King on an Ace. (b) No: the ranks stop at Ace and King. | (a) Wrap. | The more common version. Runs last longer, which is the fun of TriPeaks, and more deals can be won. Rule 7.3.2. |
-| 0.1.2 | TriPeaks: can the stock be redealt? | (a) No: one pass through the stock. (b) Yes: once, or without limit. | (a) No redeal. | The traditional rule. It keeps games short and every draw a real choice. Every default deal is proven winnable with one pass, so nobody needs a redeal to win. Rule 7.4.3. |
+| 0.1.2 | TriPeaks: can the stock be redealt? | (a) No: one pass through the stock. (b1) Yes, once. (b2) Yes, without limit. | (a) No redeal. If Bart wants a redeal, (b1) once. | The traditional rule. It keeps games short and every draw a real choice. Every default deal is proven winnable with one pass, so nobody needs a redeal to win. (b2) means a TriPeaks game can never run out of moves, so it would only end by a win or Give up. Rules 7.4.3 and 7.6, which is written and ready if (b) is picked. |
 | 0.1.3 | Point values per game | The table in 9.3 to 9.6. | Approve as written. | Points only for progress that cannot be repeated, so neither undo nor going back and forth can farm points. |
 | 0.1.4 | Hint cost per game | Any value. | 20 points in every game. | One number is easy to learn and to show on the button. It is about 3% of a typical winning Klondike score, 4% in FreeCell and 2% in Spider and TriPeaks. Rule 10.2.1. |
 | 0.1.5 | Does "Can I still win?" cost points? | (a) Free. (b) Costs the same as a hint, charged only when it answers yes or no. | (b) Same as a hint. | A free check plus free undo lets a player find the winning line by trial without ever paying for a hint. Charging only for a real answer keeps it fair: "not sure" costs nothing because it told the player nothing. Rule 11.3. |
@@ -206,7 +206,7 @@ Each of these was not settled by the brief. I picked the option I recommend and 
 
 **4.2.5** There is no limit on recycles in either mode.
 
-**4.2.6** Tapping the empty stock while the waste is also empty does nothing and is not a move.
+**4.2.6** Tapping the empty stock while the waste is also empty does nothing and is not a move. No cue (8.1.4).
 
 **4.2.7** No card can ever be put onto the stock or the waste, except by draw and recycle.
 
@@ -220,7 +220,7 @@ Each of these was not settled by the brief. I picked the option I recommend and 
 
 **4.3.4** An Ace can go onto an opposite color 2 in a column. It is legal, though almost never useful.
 
-**4.3.5** When a move leaves a face-down card on top of a column, that card turns face up as part of the same move. The player never flips cards by hand. Tapping a face-down card does nothing.
+**4.3.5** When a move leaves a face-down card on top of a column, that card turns face up as part of the same move. The player never flips cards by hand. Tapping a face-down card does nothing, with no cue (8.1.4).
 
 **4.3.6** The face-up cards of a Klondike column always form a valid sequence, because cards only land on legal targets. The rules engine may rely on this but tests should check it.
 
@@ -256,7 +256,7 @@ Each of these was not settled by the brief. I picked the option I recommend and 
 
 **5.2.3** Face-up cards in a column do not have to form a sequence. For example, a 7 of hearts on an 8 of spades is a legal build, but in 2 or 4 suits the 8 and 7 cannot move together.
 
-**5.2.4** Tapping or dragging a face-down card, or a face-up card that does not head a same-suit sequence to the top of its column, does nothing.
+**5.2.4** Tapping or dragging a face-down card does nothing, with no cue (8.1.4). Tapping or dragging a face-up card that does not head a same-suit sequence to the top of its column moves nothing and shows the "no" cue (8.1.3).
 
 ### 5.3 Where cards can go
 
@@ -272,11 +272,11 @@ Each of these was not settled by the brief. I picked the option I recommend and 
 
 **5.4.1** Tapping the stock deals one row: one face-up card onto each of the ten columns, column 0 first, in the order of 3.4.3. A row deal is one move.
 
-**5.4.2** A row cannot be dealt while any column is empty. This is the traditional rule. The deal is refused, nothing changes, it is not a move, and the game shows: "Fill every empty column before you deal a new row."
+**5.4.2** A row cannot be dealt while any column is empty. This is the traditional rule. The deal is refused, nothing changes, it is not a move, and the game shows the "no" cue on the stock (8.1.3) with the message: "Fill every empty column before you deal a new row."
 
 **5.4.3** Proposal (0.2.4). Exception: if fewer than 10 cards are on the table, a row can be dealt even with empty columns. Reason: with fewer than 10 cards, the empty columns cannot all be filled, so without this rule the player would be stuck for good. With 10 or more cards on the table, the player can always fill every column by moving single top cards, so the traditional rule never traps anyone.
 
-**5.4.4** The stock holds five rows. When it is empty, tapping it does nothing and is not a move.
+**5.4.4** The stock holds five rows. When it is empty, tapping it does nothing and is not a move. No cue (8.1.4).
 
 **5.4.5** Dealt cards land on whatever is in each column, including Aces and Kings. Building rules do not apply to dealt cards.
 
@@ -338,7 +338,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **6.4.8** Showing the limit. The play screen always shows the current limit for a move onto a card, as "Move up to N cards" ("Move up to 1 card" when N is 1). When at least one column is empty, it also shows the lower limit into an empty column, as "Move up to N cards (M into an empty column)". Both update after every move.
 
-**6.4.9** A group that is a valid sequence but larger than the limit onto a card cannot be picked up. A group within that limit but larger than the limit into an empty column can be picked up, but a drop into an empty column fails. In both cases the card returns to its place and the game shows: "You can move up to N cards right now."
+**6.4.9** A group that is a valid sequence but larger than the limit onto a card cannot be picked up. A group within that limit but larger than the limit into an empty column can be picked up, but a drop into an empty column fails. In both cases the card returns to its place, the "no" cue shows (8.1.3) and the game shows: "You can move up to N cards right now."
 
 ### 6.5 Winning and losing
 
@@ -370,7 +370,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.3.3** Cards on the waste never move again, except by undo.
 
-**7.3.4** Tapping a covered card, or an uncovered card that does not fit, does nothing and is not a move.
+**7.3.4** Tapping a covered card does nothing, with no cue (8.1.4). Tapping an uncovered card that does not fit moves nothing and shows the "no" cue (8.1.3). Neither is a move.
 
 ### 7.4 Stock
 
@@ -378,7 +378,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.4.2** A draw ends the current run (9.6).
 
-**7.4.3** Proposal (0.1.2). No redeal. When the stock is empty, no more cards can be drawn, and tapping the empty stock does nothing.
+**7.4.3** Proposal (0.1.2), option (a). No redeal. If Bart picks option (b), 7.6 replaces this rule. When the stock is empty, no more cards can be drawn, and tapping the empty stock does nothing, with no cue (8.1.4).
 
 ### 7.5 Winning and losing
 
@@ -388,13 +388,49 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.5.3** When the stock is empty and no uncovered card fits on the waste, there are no moves left. The game shows "No more moves" with Undo, Restart and New deal (8.6). This is not yet a loss: the player can still undo. It becomes a loss only when the game ends under 14.1.
 
+### 7.6 Redeal (only if Bart picks 0.1.2 option b)
+
+This section is not in force while 0.1.2 is option (a). If Bart picks (b1) or (b2), it replaces 7.4.3, and the solver and library use it. The rules engine should build it behind one constant so the choice is a one line change before the library run.
+
+**7.6.1** Redeals allowed: (b1) one per game; (b2) no limit.
+
+**7.6.2** When the stock is empty, the waste holds 2 or more cards, and a redeal is still allowed, tapping the stock redeals. Every waste card except the top card is turned over, as one pile, to become the new stock. The waste's top card stays face up as the waste's top card, so play continues from it.
+
+**7.6.3** Order: turning the pile over puts the waste's bottom card on top of the new stock, so it is the first card drawn. This is the same as the Klondike recycle (4.2.4).
+
+**7.6.4** The new stock holds every card that went to the waste, including cards played from the tableau.
+
+**7.6.5** A redeal is one move. It earns 0 points and ends the current run, like a draw (9.6.5). Undo takes it back, including the count of redeals used.
+
+**7.6.6** When the stock is empty and the waste holds only its top card, or no redeal is left, tapping the stock does nothing (8.1.4).
+
+**7.6.7** "No more moves" (7.5.3) shows when the stock is empty, no redeal can be made under 7.6.2 and 7.6.6, and no uncovered card fits on the waste. Under (b2) it never shows: the stock and waste always hold at least 24 cards between them, so a redeal is always possible once the stock is empty.
+
+**7.6.8** Stock bonus (9.6.4): it is paid only in a game with no redeal in its current history. Otherwise it is 0. Without this, recycled cards would earn a bonus they did not earn.
+
+**7.6.9** Hints: the TriPeaks fallback (10.3.9) suggests a redeal after a draw, as item 4. Under (b2) it stops suggesting a redeal once a full pass through the stock and a redeal have passed with no card played, counted as in 10.3.10 with k = 1.
+
+**7.6.10** Info text, replacing the stock line in 18.6: (b1) "When the stock runs out, you can turn the pile over once to make a new stock." (b2) "When the stock runs out, you can turn the pile over to make a new stock."
+
 ## 8. Moves, undo and restart (all games)
 
 ### 8.1 Legal moves
 
 **8.1.1** The rules engine lists every legal move in a position, including ones that look pointless. Tap, hints and auto-complete pick from that list. A move that is not on the list never happens, from any source.
 
-**8.1.2** A failed tap or drop changes nothing, is not a move, and does not count for statistics. The game shows a small "no" cue: a short shake of the card, plus the invalid move sound. The cue respects reduced motion.
+**8.1.2** A refused tap, drag or drop changes nothing, is not a move, and does not count for statistics. Some refusals show a small "no" cue: a short shake of the card, plus the invalid move sound. The cue respects reduced motion. Which refusals show it is fixed by 8.1.3 and 8.1.4, and every other rule in this file follows them.
+
+**8.1.3** The "no" cue shows for:
+- a tap on a face-up card that cannot move or has no legal spot, including a waste card under the top card, a Spider card that does not head a same-suit sequence, a FreeCell foundation card, and an uncovered TriPeaks card that does not fit;
+- a drag that starts on a face-up card that cannot be lifted, including a FreeCell group over the limit (with its message, 6.4.9);
+- a refused stock tap that has a message: the Spider row deal refused under 5.4.2 (the cue shows on the stock, with the message);
+- every failed drop (the card returns to its place, 13.2.3), with the limit message when a FreeCell drop fails for size.
+
+**8.1.4** Nothing happens at all, with no cue and no sound, for:
+- a tap or drag on a face-down card, or on a covered TriPeaks card;
+- a tap on an empty pile, including an empty stock with nothing to recycle (Klondike with stock and waste both empty, Spider with no rows left, TriPeaks with no cards left to draw);
+- a drag dropped back on the pile it came from (the player changed their mind; the card simply settles back).
+Reason: these are almost always a finger landing near the right card, and a shake every time would feel like scolding.
 
 ### 8.2 What one undo takes back
 
@@ -675,7 +711,7 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 ### 13.1 Tap
 
-**13.1.1** Tapping a face-up card that can move tries to move it, with every card on top of it, to its best legal spot, in the fixed order for its game below. The first spot in the order that is legal wins. If none is legal, the "no" cue shows (8.1.2).
+**13.1.1** Tapping a face-up card that can move tries to move it, with every card on top of it, to its best legal spot, in the fixed order for its game below. The first spot in the order that is legal wins. If none is legal, the "no" cue shows (8.1.3).
 
 **13.1.2** The card's own pile is never a target. Pointless moves under 10.4.1 are never chosen.
 
@@ -683,7 +719,7 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 **13.1.4** Tapping the stock draws, recycles or deals, as that game's rules say.
 
-**13.1.5** Tapping a face-down card does nothing (Klondike and Spider flip cards by themselves).
+**13.1.5** Tapping a face-down card does nothing, with no cue (8.1.4). Klondike and Spider flip cards by themselves. Tapping an empty pile does nothing either (8.1.4).
 
 **13.1.6** While a hint is showing, tapping the hinted card or group makes the hinted move, even if the order below would pick another spot. Proposal 0.2.15.
 
@@ -708,9 +744,9 @@ A single card prefers a free cell to an empty column because an empty column is 
 
 **13.1.11** FreeCell order, for a free cell card: its foundation, then the leftmost non-empty column it fits, then the leftmost empty column. A free cell card never moves to another free cell.
 
-**13.1.12** FreeCell foundation cards do nothing when tapped.
+**13.1.12** FreeCell foundation cards never move (6.4.7). Tapping one moves nothing and shows the "no" cue (8.1.3).
 
-**13.1.13** TriPeaks: tapping an uncovered card plays it to the waste if it fits (7.3.1). Otherwise the "no" cue shows.
+**13.1.13** TriPeaks: tapping an uncovered card plays it to the waste if it fits (7.3.1). Otherwise the "no" cue shows (8.1.3). Tapping a covered card does nothing (8.1.4).
 
 ### 13.2 Drag
 
@@ -718,11 +754,11 @@ A single card prefers a free cell to an empty column because an empty column is 
 
 **13.2.2** Dropping it on a pile where the move is legal makes that move. A drop is allowed to make any legal move, including ones tap never picks (for example 10.4.2).
 
-**13.2.3** Dropping it anywhere else returns it to its place. Nothing changes. The UI engineer decides how a drop point maps to a pile; the rules only judge the pile.
+**13.2.3** Dropping it anywhere else returns it to its place with the "no" cue (8.1.3), except a drop back on its own pile, which returns it quietly (8.1.4). Nothing changes. The UI engineer decides how a drop point maps to a pile; the rules only judge the pile.
 
 **13.2.4** A drag that moves less than a small distance is a tap.
 
-**13.2.5** Trying to drag a card that cannot move (a face-down card, a Spider card that does not head a same-suit sequence, a FreeCell group over the limit, a covered TriPeaks card) does not lift it. The "no" cue shows.
+**13.2.5** Trying to drag a card that cannot move does not lift it. For a face-down card or a covered TriPeaks card nothing else happens (8.1.4). For a face-up card that cannot be lifted, such as a Spider card that does not head a same-suit sequence or a FreeCell group over the limit, the "no" cue shows (8.1.3).
 
 ## 14. How games end and statistics
 
@@ -816,13 +852,17 @@ A single card prefers a free cell to an empty column because an empty column is 
 - The daily deal is entry number ((D mod N) + N) mod N of the daily list. The extra step keeps it valid for dates before 2026.
 So every phone with the same date gets the same deal, with no network.
 
-**16.4** The day's result. For each of the four games, the phone keeps today's state: not played, in progress, won. A daily game belongs to the date it was dealt on. Finishing it after midnight still counts for that date.
+**16.4** The day's result. For each of the four games, the phone keeps today's state: not played, in progress, won, or played (a started daily game that ended under 14.1.2 without a win). A daily game belongs to the date it was dealt on. Finishing it after midnight still counts for that date.
+
+**16.4.1** The Daily Deal card shows each state plainly: "Not played yet" with Play, "In progress" with Continue, "Won" with the score and Play again, and "Played" with Play again. A lost daily is never labeled as lost or failed.
+
+**16.4.2** A won day stays won. A played day becomes won if the player later wins that day's deal, and that win counts for the streak (16.5) like any first win of the day.
 
 **16.5** Proposal (0.2.9). The daily streak: the number of days in a row on which the player won at least one daily deal. One streak across all four games, plus a best daily streak.
 - On a daily win for date W, with L the date of the last daily win: if W equals L, nothing changes. If W is the day after L, the streak goes up by 1. If W is later than that, the streak becomes 1. If W is before L, nothing changes.
 - The streak shown is the stored streak if today is L or the day after L, and 0 otherwise.
 
-**16.6** Playing it twice. The player can play today's daily deal again as often as they like, after a win or a loss. The day's result keeps the first win (its score, moves and time). Later plays count in that mode's statistics like any game but do not change the day's result or the streak.
+**16.6** Playing it twice. The player can play today's daily deal again as often as they like, after a win or a loss. The day's result keeps the first win (its score, moves and time), even if it came after a loss (16.4.2). Later plays count in that mode's statistics like any game but do not change the day's result or the streak.
 
 **16.7** Changing the clock. The daily deal always follows the date the phone shows now. A player who sets the clock to another date gets that date's deal. A win for an earlier date than L never changes the streak (16.5). This cannot be fully prevented without a network, and it harms no one, since there are no leaderboards. Dates outside a far range (before 2000 or after 2200) are refused as saved data, so a tampered save cannot break the game.
 
@@ -840,7 +880,13 @@ So every phone with the same date gets the same deal, with no network.
 
 **17.3** It never changes statistics, score, unlocks or the daily result.
 
-**17.4** For a random deal, if the solver proves it cannot be won: "This deal can't be won. That's why our default deals are checked first." If it runs out of time: "We couldn't find a winning line in time."
+**17.4** For a deal in the library, the stored winning line plays at once. For any other deal, the solver searches from the deal for up to 10 seconds. While it searches, the screen shows a quiet "Looking for a winning line" with a Cancel button.
+- If it finds a line, the replay starts.
+- If it proves the deal cannot be won: "This deal can't be won. That's why our default deals are checked first."
+- If the 10 seconds run out: "We couldn't find a winning line in time."
+- Cancel stops the search at once and returns to the end screen. Nothing else changes.
+
+**17.5** The limit is 10 seconds, not the 3 seconds of "Can I still win?", because the player has already finished the game and chose to wait, and the search starts from the deal rather than from a position near the end.
 
 ## 18. Info screen text
 
