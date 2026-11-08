@@ -62,6 +62,8 @@ Paths the brief gives no owner (the main scene and app glue, settings, statistic
 - 2026-11-08: Font: Outfit everywhere, for the UI and the card indices.
 - 2026-11-08: About has a tappable source code link (opens the browser) and a Send feedback button (opens the email app with a draft to bartbasi@gmail.com, subject "{App} feedback (version {v})", with the app version, phone model and Android version in the body, all editable). The privacy policy names all three outbound buttons.
 
+- 2026-11-08: The kickoff prompt (SOLITAIRE_KICKOFF_PROMPT.md) stays committed, as in Forkline. NOTICE uses `https://github.com/bartbasi/fairdeal` as the source address until hard stop A confirms the name and repo.
+
 ## Rules for every session and agent
 
 - Read docs/BRIEF.md, CLAUDE.md and docs/ARCHITECTURE.md (once it exists) before starting any task.
