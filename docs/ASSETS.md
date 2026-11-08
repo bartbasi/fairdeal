@@ -12,7 +12,11 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 
 ## Made in code
 
-Nothing yet. The art director, render engineer and audio engineer add a row for each asset they make.
+| Asset | Made by | Notes |
+|---|---|---|
+| Three style slices (Classic table, Lamplight, Modern clean): card faces, pips, court figures, card backs, tables, win effects and five sounds | prototypes/styles/ | Throwaway pitch for hard stop A. Drawn and synthesized in code. The two styles Bart does not pick are deleted after he picks. |
+
+The art director, render engineer and audio engineer add a row for each asset they make.
 
 ## Generated and committed
 
