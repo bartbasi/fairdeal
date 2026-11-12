@@ -14,10 +14,14 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 
 | Asset | Made by | Notes |
 |---|---|---|
-| Three style slices (Classic table, Lamplight, Modern clean): card faces, pips, court figures, card backs, tables, win effects and five sounds | prototypes/styles/ | Throwaway pitch for hard stop A. Drawn and synthesized in code. The two styles Bart does not pick are deleted after he picks. |
+| Three style slices (Classic table, Lamplight, Modern clean): card faces, pips, court figures, card backs, tables, win effects and five sounds | prototypes/styles/ | Pitch for hard stop A. Drawn and synthesized in code. Bart kept all three as player-selectable styles, Lamplight the default (2026-11-12), so they are the starting point for the design system in src/theme/. |
 
 The art director, render engineer and audio engineer add a row for each asset they make.
 
 ## Generated and committed
 
-Nothing yet. The launcher icons and store graphics go here once their tool scripts exist.
+| Files | Made by | Notes |
+|---|---|---|
+| docs/art/screens/lamplight_*.png, slices_menu_cover.png | prototypes/styles/capture.gd | Lamplight pitch screenshots from hard stop A. The Classic and Modern screenshots (about 16 MB) were left out of git; capture.gd makes them again. |
+
+The launcher icons and store graphics go here once their tool scripts exist.
