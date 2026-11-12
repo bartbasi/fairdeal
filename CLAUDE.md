@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: standing rules
 
-Fair Deal Solitaire (working name, confirmed at hard stop A) is a solitaire collection for Android phones, built in Godot 4.7.2: Klondike, Spider, FreeCell and TriPeaks, where every default deal is proven winnable by our own solver. Bart Basi owns the project. The main Claude Code session is the Development Manager (DM): it plans, launches every agent, integrates, commits, and is the only one who talks to Bart. Company rules come from C:\bart\playbook\PLAYINC_PLAYBOOK.md (version 1); the decisions that apply are copied below so this file stands on its own. The full kickoff brief is in docs/BRIEF.md. Read it before starting any phase.
+Fair Deal Solitaire is a solitaire collection for Android phones, built in Godot 4.7.2: Klondike, Spider, FreeCell and TriPeaks, where every default deal is proven winnable by our own solver. Bart Basi owns the project. The main Claude Code session is the Development Manager (DM): it plans, launches every agent, integrates, commits, and is the only one who talks to Bart. Company rules come from C:\bart\playbook\PLAYINC_PLAYBOOK.md (version 1); the decisions that apply are copied below so this file stands on its own. The full kickoff brief is in docs/BRIEF.md. Read it before starting any phase.
 
 ## Fixed decisions (ask Bart before revisiting any of these)
 
@@ -8,10 +8,10 @@ Fair Deal Solitaire (working name, confirmed at hard stop A) is a solitaire coll
 - Language: GDScript, statically typed everywhere (typed variables, parameters and return values). No C#, no GDExtension, no addons. project.godot treats untyped declarations as errors.
 - Platform for v1: Android first. Develop and iterate in the Godot editor on Windows. iOS, Windows and Linux builds are out of scope.
 - Orientation: portrait by default. On a foldable's inner screen, or any window close to square or wider than tall, the game switches to a landscape layout on its own, with no setting. Layout follows window size. The approach is written in docs/ARCHITECTURE.md before UI work starts. A readable Spider layout on the Fold5 cover screen is proven before the other screens are built.
-- Name: "Fair Deal Solitaire" is the working name until Bart confirms one at hard stop A (brief section 9). Folder C:\Bart\FairDeal. Package name scheme `io.github.bartbasi.{app}`, so `io.github.bartbasi.fairdeal` if Fair Deal is confirmed. The package name can never change once the app is on Play. Repo github.com/bartbasi/{repo}, public by default, named after the confirmed name, created only after Bart's go ahead at hard stop D.
+- Name: "Fair Deal Solitaire", confirmed by Bart at hard stop A (2026-11-12). Folder C:\Bart\FairDeal. Package `io.github.bartbasi.fairdeal`. The package name can never change once the app is on Play. Repo github.com/bartbasi/fairdeal, public by default, created only after Bart's go ahead at hard stop D.
 - Copyright line, exactly: `Copyright 2026 Play, Inc.` In NOTICE, README, About and anywhere else a copyright line shows. About also says "Made by Bart Basi". NOTICE and the attribution term say "Designed and written by Bart Basi, with assistance from Claude."
 - License: GNU GPL version 3 with the three section 7 terms in NOTICE (playbook template 16.1). LICENSE is the official gnu.org text, byte for byte (MD5 `1ebbd3e34237af26da5dc08a4e440464`). Never edit it. UI copy never counts the terms: say "with additional terms".
-- Source file header on every .gd and .gdshader file, checked by a test (the app name changes here if hard stop A picks another name):
+- Source file header on every .gd and .gdshader file, checked by a test:
   `# Fair Deal Solitaire. Copyright 2026 Play, Inc.`
   `# Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.`
 - Network: none. No network code anywhere. Release builds request no Android permissions, not even INTERNET (this is also why haptics are out). No ads, analytics, tracking, accounts, leaderboards, purchases or real money. Everything is earned by playing.
@@ -61,8 +61,11 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-11-08: Buy me a coffee appears on the front door, in About, as a quiet row in Pause, and as a quiet button on the play screen during a game. Bart: make it easy to reach during a game, never block or pause the game, "we aren't begging". The playbook rules for the play screen apply: it goes only into space nothing else uses, never moves or shrinks the table, the HUD or any control; it is hidden while any overlay, dialog or end screen is open; and on a layout with no spare room it is not shown, so the Pause row is the way to reach it there. Tapping it never pauses or changes the game.
 - 2026-11-08: Font: Outfit everywhere, for the UI and the card indices.
 - 2026-11-08: About has a tappable source code link (opens the browser) and a Send feedback button (opens the email app with a draft to bartbasi@gmail.com, subject "{App} feedback (version {v})", with the app version, phone model and Android version in the body, all editable). The privacy policy names all three outbound buttons.
-
 - 2026-11-08: The kickoff prompt (SOLITAIRE_KICKOFF_PROMPT.md) stays committed, as in Forkline. NOTICE uses `https://github.com/bartbasi/fairdeal` as the source address until hard stop A confirms the name and repo.
+- 2026-11-12 (hard stop A): Name Fair Deal Solitaire and package `io.github.bartbasi.fairdeal` confirmed. Source address in NOTICE and About: `https://github.com/bartbasi/fairdeal`.
+- 2026-11-12 (hard stop A): Lamplight is the default style. Bart asked whether players can switch styles while they play; the scope of that is still open, so the Classic table and Modern clean slices stay in prototypes/ until it is settled.
+- 2026-11-12 (hard stop A): Rules that decide which deals are winnable, final for the deal library: TriPeaks King and Ace wrap; TriPeaks stock is not redealt (one pass); Spider deals no row while any column is empty, except when fewer than 10 cards are left on the table; FreeCell cards never come back down from a foundation (docs/design/RULES.md 0.1.1, 0.1.2, 0.2.4, 0.2.5).
+- 2026-11-12 (hard stop A): Points and hints as in docs/design/RULES.md: point values in 9.3 to 9.6, hint cost 20 points in every game, "Can I still win?" costs the same as a hint only when it answers yes or no ("not sure" is free), a hint taken with too few points shows 0 and the rest is paid from the next points earned, and hints use the solver, which sees face-down cards, but only ever show a move (0.1.3, 0.1.4, 0.1.5, 0.2.2, 0.2.3).
 
 ## Rules for every session and agent
 

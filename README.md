@@ -1,6 +1,6 @@
 # Fair Deal Solitaire
 
-Fair Deal Solitaire (working name) is a solitaire collection for Android phones: Klondike, Spider, FreeCell and TriPeaks. Every default deal is proven winnable by the game's own solver, every deal has a number you can replay, and the game can show you how a deal is won. It is free and offline, with no ads, no accounts and no purchases.
+Fair Deal Solitaire is a solitaire collection for Android phones: Klondike, Spider, FreeCell and TriPeaks. Every default deal is proven winnable by the game's own solver, every deal has a number you can replay, and the game can show you how a deal is won. It is free and offline, with no ads, no accounts and no purchases.
 
 The project is in its early phases. The plan is in [docs/BRIEF.md](docs/BRIEF.md) and the standing rules are in [CLAUDE.md](CLAUDE.md).
 
