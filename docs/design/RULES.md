@@ -1,45 +1,54 @@
 # Fair Deal Solitaire: game rules
 
-Owner: game designer. Status: draft for hard stop A, 2026-11-08.
+Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12.
 
-This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section.
+This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section. The number of a removed rule is never used again: 7.6 (a TriPeaks redeal) was removed at hard stop A and is now an idea in LATER.md.
 
-Words like "must" and "never" are exact. Anything marked "Proposal" waits for Bart at hard stop A. Until he decides, build against the recommendation.
+Words like "must" and "never" are exact.
 
-## 0. Decisions for Bart at hard stop A
+## 0. Decisions made at hard stop A
 
-### 0.1 Decisions the brief asks for
+On 2026-11-12 Bart accepted every recommendation in this section as written. Nothing here is open. The numbers stay, because the contract cites them.
 
-| # | Decision | Options | Recommendation | Why |
-|---|---|---|---|---|
-| 0.1.1 | TriPeaks: do King and Ace wrap? | (a) Yes: an Ace plays on a King and a King on an Ace. (b) No: the ranks stop at Ace and King. | (a) Wrap. | The more common version. Runs last longer, which is the fun of TriPeaks, and more deals can be won. Rule 7.3.2. |
-| 0.1.2 | TriPeaks: can the stock be redealt? | (a) No: one pass through the stock. (b1) Yes, once. (b2) Yes, without limit. | (a) No redeal. If Bart wants a redeal, (b1) once. | The traditional rule. It keeps games short and every draw a real choice. Every default deal is proven winnable with one pass, so nobody needs a redeal to win. (b2) means a TriPeaks game can never run out of moves, so it would only end by a win or Give up. Rules 7.4.3 and 7.6, which is written and ready if (b) is picked. |
-| 0.1.3 | Point values per game | The table in 9.3 to 9.6. | Approve as written. | Points only for progress that cannot be repeated, so neither undo nor going back and forth can farm points. |
-| 0.1.4 | Hint cost per game | Any value. | 20 points in every game. | One number is easy to learn and to show on the button. It is about 3% of a typical winning Klondike score, 4% in FreeCell and 2% in Spider and TriPeaks. Rule 10.2.1. |
-| 0.1.5 | Does "Can I still win?" cost points? | (a) Free. (b) Costs the same as a hint, charged only when it answers yes or no. | (b) Same as a hint. | A free check plus free undo lets a player find the winning line by trial without ever paying for a hint. Charging only for a real answer keeps it fair: "not sure" costs nothing because it told the player nothing. Rule 11.3. |
+### 0.1 Decisions the brief asked for
 
-### 0.2 Calls I made that Bart should confirm
+| # | Decision | Rule |
+|---|---|---|
+| 0.1.1 | TriPeaks: King and Ace wrap. An Ace plays on a King and a King on an Ace. | 7.3.2 |
+| 0.1.2 | TriPeaks: the stock is not redealt. One pass through the stock. | 7.4.3 |
+| 0.1.3 | Point values as written. | 9.3 to 9.6 |
+| 0.1.4 | A hint costs 20 points in every game and mode. | 10.2.1 |
+| 0.1.5 | "Can I still win?" costs the same as a hint, charged only when it answers yes or no. "Not sure" is free. | 11.3 |
 
-Each of these was not settled by the brief. I picked the option I recommend and wrote the rules that way. Bart can change any of them.
+### 0.2 Other calls
 
-| # | Question | Recommendation | Rule |
-|---|---|---|---|
-| 0.2.1 | What "proven winnable" means. | A winning line exists for the actual order of the cards, found by our solver while seeing every card, including face-down cards and the stock order. It does not promise the deal is easy. | 2 |
-| 0.2.2 | A hint taken with fewer points than its cost. | The score shows 0 and the rest of the cost is paid from the next points earned. This is the only way to stop the undo trick that makes hints free (explained in 9.2). | 9.2 |
-| 0.2.3 | May hints use face-down cards? | Yes. A hint asks the solver for a move on a winning line, so it may use what the solver sees. It only ever shows a move, never a hidden card. If the solver proves the position lost, the hint says so. | 10.3 |
-| 0.2.4 | Spider: dealing a row when fewer than 10 cards are left on the table. | Allow the deal even with empty columns in that one case, so a player is never stuck with no way to deal. Otherwise the traditional rule holds: no deal while any column is empty. | 5.4.3 |
-| 0.2.5 | FreeCell: can cards come back down from a foundation? | No. That is the traditional FreeCell rule. Klondike allows it because the brief says so. | 6.4.7 |
-| 0.2.6 | Spider: are completed runs removed by themselves? | Yes, always, as soon as a run is complete. It is part of the rules, not an aid, so the auto-move setting does not change it. | 5.5 |
-| 0.2.7 | TriPeaks: are covered cards face down? | Yes, traditional. A card turns face up when both cards covering it are gone. | 7.2.4 |
-| 0.2.8 | Which mode is the daily deal for games with modes? | Klondike Draw 1 and Spider 1 suit, the gentlest modes, so the daily suits every player. | 16.2 |
-| 0.2.9 | What keeps the daily streak alive? | Winning at least one of the four daily deals on that day. | 16.5 |
-| 0.2.10 | Is a restarted game a loss? | No. Restart is the same as undoing back to the start. The game goes on. | 8.4, 14.2 |
-| 0.2.11 | Leaving a started game for another game or deal. | Ends it as a loss, after a confirm that says so plainly. One game in progress at a time, as the brief's single Continue card suggests. | 14.1.2, 14.1.6 |
-| 0.2.12 | Do random deals and replays count in the statistics? | Yes, in the same statistics as every other game of that mode. | 14.4 |
-| 0.2.13 | Winning scores without hints are nearly the same every time in Klondike, Spider and FreeCell. | Accept it. Skill shows in fewest moves and best time. A move based bonus is in LATER.md if Bart wants one. | 9 |
-| 0.2.14 | Unlocks: which, and how many wins. | 4 table colors and 4 card backs, by total wins: 1, 3, 6, 10, 20, 35, 50, 75. | 15 |
-| 0.2.15 | While a hint shows, a tap on the hinted card makes the hinted move. | Yes. It keeps tap predictable and makes hints easy to follow. | 13.1.6 |
-| 0.2.16 | Klondike auto-move: which cards count as safe, and does Draw 3 auto-move take cards from the waste? | A stricter safe rule than FreeCell's, because Klondike cards can come back down from a foundation. In Draw 3, auto-move takes column cards only, never the waste, because taking a waste card changes how the stock groups into threes. Both keep the promise that auto-move never turns a winnable game into a lost one. The cost: in Draw 3 an Ace can sit on the waste until the player taps it. | 12.1.2 to 12.1.4 |
+| # | Decision | Rule |
+|---|---|---|
+| 0.2.1 | "Proven winnable" means a winning line exists for the actual order of the cards, found by our solver while seeing every card, including face-down cards and the stock order. It does not promise the deal is easy. | 2 |
+| 0.2.2 | A hint taken with fewer points than its cost: the score shows 0 and the rest is paid from the next points earned. | 9.2 |
+| 0.2.3 | Hints use the solver, which sees face-down cards. A hint only ever shows a move, never a hidden card. | 10.3 |
+| 0.2.4 | Spider: a row can be dealt with empty columns when fewer than 10 cards are left on the table. Otherwise no deal while any column is empty. | 5.4.3 |
+| 0.2.5 | FreeCell: cards never come back down from a foundation. | 6.4.7 |
+| 0.2.6 | Spider: completed runs leave the table by themselves, whatever the auto-move setting. | 5.5 |
+| 0.2.7 | TriPeaks: covered cards are face down. | 7.2.4 |
+| 0.2.8 | Daily deals: Klondike Draw 1, Spider 1 suit, FreeCell and TriPeaks. | 16.2 |
+| 0.2.9 | A win in any one of the four daily deals keeps the daily streak. | 16.5 |
+| 0.2.10 | Restart is not a loss. | 8.4, 14.2 |
+| 0.2.11 | Leaving a started game for another game or deal ends it as a loss, after a plain confirm. One game in progress at a time. | 14.1.2, 14.1.6 |
+| 0.2.12 | Random deals and replays count in the statistics of their mode. | 14.4 |
+| 0.2.13 | No move bonus in scores. Skill shows in fewest moves and best time. | 9 |
+| 0.2.14 | 4 tables and 4 card backs unlock at 1, 3, 6, 10, 20, 35, 50 and 75 total wins. | 15 |
+| 0.2.15 | While a hint shows, a tap on the hinted card makes the hinted move. | 13.1.6 |
+| 0.2.16 | Klondike auto-move uses the strict safe rule, and in Draw 3 takes column cards only, never the waste. | 12.1.2 to 12.1.4 |
+
+### 0.3 Looks and settings
+
+| # | Decision | Rule |
+|---|---|---|
+| 0.3.1 | Lamplight is the default card style. Players can switch to Classic table or Modern clean at any time. All three are open from the start. A switch changes the whole look at once and never changes the game. | 19.3 |
+| 0.3.2 | Unlocked tables and card backs are separate choices that work with any style. Each style's own table and back are always available. | 15, 19.4 |
+| 0.3.3 | Settings has a Reduce motion row. The phone's own setting is honored too. | 19.6 |
+| 0.3.4 | Large cards in portrait means a bigger index, not wider cards. | 19.5 |
 
 ## 1. Terms
 
@@ -274,7 +283,7 @@ Each of these was not settled by the brief. I picked the option I recommend and 
 
 **5.4.2** A row cannot be dealt while any column is empty. This is the traditional rule. The deal is refused, nothing changes, it is not a move, and the game shows the "no" cue on the stock (8.1.3) with the message: "Fill every empty column before you deal a new row."
 
-**5.4.3** Proposal (0.2.4). Exception: if fewer than 10 cards are on the table, a row can be dealt even with empty columns. Reason: with fewer than 10 cards, the empty columns cannot all be filled, so without this rule the player would be stuck for good. With 10 or more cards on the table, the player can always fill every column by moving single top cards, so the traditional rule never traps anyone.
+**5.4.3** Exception (0.2.4): if fewer than 10 cards are on the table, a row can be dealt even with empty columns. Reason: with fewer than 10 cards, the empty columns cannot all be filled, so without this rule the player would be stuck for good. With 10 or more cards on the table, the player can always fill every column by moving single top cards, so the traditional rule never traps anyone.
 
 **5.4.4** The stock holds five rows. When it is empty, tapping it does nothing and is not a move. No cue (8.1.4).
 
@@ -360,13 +369,13 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.2.3** A card that covers two cards (for example T19 covers T9 and T10) must be gone before either of them is uncovered. Each card needs both of its covering cards gone.
 
-**7.2.4** Proposal (0.2.7). Covered cards are face down. A card turns face up the moment it is uncovered, as part of the move that uncovered it.
+**7.2.4** Covered cards are face down. A card turns face up the moment it is uncovered, as part of the move that uncovered it.
 
 ### 7.3 Playing a card
 
 **7.3.1** An uncovered tableau card can be played onto the waste if its rank is exactly one higher or one lower than the waste's top card. Suit and color do not matter. Playing a card is one move.
 
-**7.3.2** Proposal (0.1.1). King and Ace wrap: an Ace can be played on a King, and a King on an Ace. So the King's neighbors are Queen and Ace, and the Ace's neighbors are King and 2.
+**7.3.2** King and Ace wrap (0.1.1): an Ace can be played on a King, and a King on an Ace. So the King's neighbors are Queen and Ace, and the Ace's neighbors are King and 2.
 
 **7.3.3** Cards on the waste never move again, except by undo.
 
@@ -378,7 +387,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.4.2** A draw ends the current run (9.6).
 
-**7.4.3** Proposal (0.1.2), option (a). No redeal. If Bart picks option (b), 7.6 replaces this rule. When the stock is empty, no more cards can be drawn, and tapping the empty stock does nothing, with no cue (8.1.4).
+**7.4.3** No redeal (0.1.2). The stock is played through once. When the stock is empty, no more cards can be drawn, and tapping the empty stock does nothing, with no cue (8.1.4). The waste is never turned over to make a new stock.
 
 ### 7.5 Winning and losing
 
@@ -388,37 +397,13 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.5.3** When the stock is empty and no uncovered card fits on the waste, there are no moves left. The game shows "No more moves" with Undo, Restart and New deal (8.6). This is not yet a loss: the player can still undo. It becomes a loss only when the game ends under 14.1.
 
-### 7.6 Redeal (only if Bart picks 0.1.2 option b)
-
-This section is not in force while 0.1.2 is option (a). If Bart picks (b1) or (b2), it replaces 7.4.3, and the solver and library use it. The rules engine should build it behind one constant so the choice is a one line change before the library run.
-
-**7.6.1** Redeals allowed: (b1) one per game; (b2) no limit.
-
-**7.6.2** When the stock is empty, the waste holds 2 or more cards, and a redeal is still allowed, tapping the stock redeals. Every waste card except the top card is turned over, as one pile, to become the new stock. The waste's top card stays face up as the waste's top card, so play continues from it.
-
-**7.6.3** Order: turning the pile over puts the waste's bottom card on top of the new stock, so it is the first card drawn. This is the same as the Klondike recycle (4.2.4).
-
-**7.6.4** The new stock holds every card that went to the waste, including cards played from the tableau.
-
-**7.6.5** A redeal is one move. It earns 0 points and ends the current run, like a draw (9.6.5). Undo takes it back, including the count of redeals used.
-
-**7.6.6** When the stock is empty and the waste holds only its top card, or no redeal is left, tapping the stock does nothing (8.1.4).
-
-**7.6.7** "No more moves" (7.5.3) shows when the stock is empty, no redeal can be made under 7.6.2 and 7.6.6, and no uncovered card fits on the waste. Under (b2) it never shows: the stock and waste always hold at least 24 cards between them, so a redeal is always possible once the stock is empty.
-
-**7.6.8** Stock bonus (9.6.4): it is paid only in a game with no redeal in its current history. Otherwise it is 0. Without this, recycled cards would earn a bonus they did not earn.
-
-**7.6.9** Hints: the TriPeaks fallback (10.3.9) suggests a redeal after a draw, as item 4. Under (b2) it stops suggesting a redeal once a full pass through the stock and a redeal have passed with no card played, counted as in 10.3.10 with k = 1.
-
-**7.6.10** Info text, replacing the stock line in 18.6: (b1) "When the stock runs out, you can turn the pile over once to make a new stock." (b2) "When the stock runs out, you can turn the pile over to make a new stock."
-
 ## 8. Moves, undo and restart (all games)
 
 ### 8.1 Legal moves
 
 **8.1.1** The rules engine lists every legal move in a position, including ones that look pointless. Tap, hints and auto-complete pick from that list. A move that is not on the list never happens, from any source.
 
-**8.1.2** A refused tap, drag or drop changes nothing, is not a move, and does not count for statistics. Some refusals show a small "no" cue: a short shake of the card, plus the invalid move sound. The cue respects reduced motion. Which refusals show it is fixed by 8.1.3 and 8.1.4, and every other rule in this file follows them.
+**8.1.2** A refused tap, drag or drop changes nothing, is not a move, and does not count for statistics. Some refusals show a small "no" cue: a short shake of the card, plus the invalid move sound. Under reduced motion the shake is a brief outline instead (19.6). Which refusals show it is fixed by 8.1.3 and 8.1.4, and every other rule in this file follows them.
 
 **8.1.3** The "no" cue shows for:
 - a tap on a face-up card that cannot move or has no legal spot, including a waste card under the top card, a Spider card that does not head a same-suit sequence, a FreeCell foundation card, and an uncovered TriPeaks card that does not fit;
@@ -509,7 +494,7 @@ Reason: these are almost always a finger landing near the right card, and a shak
 - A hint is never refused: Paid can grow past Earned.
 - Undo cannot farm points: the score depends only on the current history and on Paid, so undoing and redoing a move returns the same score.
 
-**9.2.6** Why not just stop the score at 0 when a hint costs more than the player has, and forget the rest? Because then undo becomes a free hint. Example: a move earns 10, a 20 point hint drops the score to 0, the player undoes the move and plays it again, and is back at 10 as if the hint were free. With 9.2.3 the score after that is still 0, and the 10 points still owed are paid from the next points earned. Proposal 0.2.2.
+**9.2.6** Why not just stop the score at 0 when a hint costs more than the player has, and forget the rest? Because then undo becomes a free hint. Example: a move earns 10, a 20 point hint drops the score to 0, the player undoes the move and plays it again, and is back at 10 as if the hint were free. With 9.2.3 the score after that is still 0, and the 10 points still owed are paid from the next points earned (0.2.2).
 
 **9.2.7** Info explains it plainly: "A hint costs points. If you have fewer points than the cost, your score shows 0 and the rest comes out of the next points you earn."
 
@@ -587,7 +572,7 @@ Reason: these are almost always a finger landing near the right card, and a shak
 
 ### 10.2 What a hint costs
 
-**10.2.1** Proposal (0.1.4). 20 points in every game and mode.
+**10.2.1** 20 points in every game and mode (0.1.4).
 
 **10.2.2** The cost is added to Paid (9.2.2) when a hint is shown, including the "no way to win from here" answer in 10.3.3.
 
@@ -597,11 +582,11 @@ Reason: these are almost always a finger landing near the right card, and a shak
 
 ### 10.3 How the hint picks a move
 
-**10.3.1** Step 1, the solver. The hint asks the solver for a winning line from the current position, with a short time limit (proposal: 1 second; the architect confirms it fits the phone). If it finds one, the hint is the first move of that line. A "good" move therefore means: a move after which the position can still be won.
+**10.3.1** Step 1, the solver. The hint asks the solver for a winning line from the current position, with a time limit of 1 second. If it finds one, the hint is the first move of that line. A "good" move therefore means: a move after which the position can still be won.
 
 **10.3.2** The solver may use face-down cards and the stock order (0.2.3). The hint shows only the move, never a hidden card.
 
-**10.3.3** If the solver proves no winning line exists from here, the hint says: "There is no way to win from here. Undo can take you back." It costs the same as any hint (10.2.2). It is real help, so it is paid like any hint, whatever Bart decides for the check in 0.1.5.
+**10.3.3** If the solver proves no winning line exists from here, the hint says: "There is no way to win from here. Undo can take you back." It costs the same as any hint (10.2.2), because it is real help.
 
 **10.3.4** Step 2, the fallback. If the solver runs out of time, the hint uses a move from the first category in that game's list below that has one. Unless the list says otherwise, ties are broken by lowest card rank first, then by source in pile order (1.8), then by target in pile order. The fallback never suggests a pointless move (10.4).
 
@@ -652,13 +637,11 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 - "No, this position can't be won. Undo can take you back." The solver searched every possibility and proved there is no win.
 - "Not sure. We couldn't finish checking in time." Time ran out before either.
 
-**11.3** Proposal (0.1.5). Cost options:
-- (a) Free every time.
-- (b) Recommended: the same cost as a hint (20 points), added to Paid only when the answer is yes or no. "Not sure" is free. The button shows the cost before the tap, like the hint button. It is never refused for lack of points.
+**11.3** Cost (0.1.5): the same as a hint, 20 points, added to Paid only when the answer is yes or no. "Not sure" is free, because it told the player nothing. The button shows the cost before the tap, like the hint button. It is never refused for lack of points.
 
 **11.4** The check never changes the board. It is not a move.
 
-**11.5** A paid check adds 1 to the game's hint count, since it is a kind of help. Proposal; if Bart wants a separate count, statistics get a "Checks used" row.
+**11.5** A paid check adds 1 to the game's hint count, since it is a kind of help. There is no separate count for checks.
 
 **11.6** The check is available at any time during a game, including on random deals, where the answer may be no from the very first move.
 
@@ -676,7 +659,7 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 **12.1.4** Where auto-move looks:
 - Klondike Draw 1: the waste's top card and every column's top card.
-- Klondike Draw 3: every column's top card only, never the waste. Taking a card out of the waste changes how the remaining cards group into threes on the next pass, which in rare cases could turn a winnable game into a lost one. In Draw 1 every card in the stock and waste can still be reached, so the waste is safe there. Proposal 0.2.16.
+- Klondike Draw 3: every column's top card only, never the waste. Taking a card out of the waste changes how the remaining cards group into threes on the next pass, which in rare cases could turn a winnable game into a lost one. In Draw 1 every card in the stock and waste can still be reached, so the waste is safe there (0.2.16).
 - FreeCell: every free cell card and every column's top card.
 
 **12.1.5** After each player action, while auto-move is on, the game moves safe cards to the foundations one at a time, until none is left. Each time it picks the lowest rank safe card, then by pile order (1.8). Each auto-move is a move (8.5.3). All of them are undone together with the player action that set them off (8.2.1).
@@ -705,7 +688,7 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 **12.2.8** FreeCell finishing play. Repeat until won: move the lowest rank card that can go to a foundation, ties in pile order.
 
-**12.2.9** Auto-complete moves count as moves and earn points. They play with a short animation per card, faster under reduced motion.
+**12.2.9** Auto-complete moves count as moves and earn points. They play with a short animation per card. Under reduced motion each card fades into place instead (19.6).
 
 ## 13. Tap and drag
 
@@ -721,7 +704,7 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 **13.1.5** Tapping a face-down card does nothing, with no cue (8.1.4). Klondike and Spider flip cards by themselves. Tapping an empty pile does nothing either (8.1.4).
 
-**13.1.6** While a hint is showing, tapping the hinted card or group makes the hinted move, even if the order below would pick another spot. Proposal 0.2.15.
+**13.1.6** While a hint is showing, tapping the hinted card or group makes the hinted move, even if the order below would pick another spot (0.2.15).
 
 **13.1.7** Klondike order, for a card from the waste or a column:
 1. Its foundation, if it is a single card that fits. An Ace goes to the leftmost empty foundation.
@@ -818,32 +801,38 @@ A single card prefers a free cell to an empty column because an empty column is 
 
 ## 15. Unlocks
 
-**15.1** Table colors and card backs unlock by total wins: every won game in every mode, including replays and daily deals. Nothing is bought. Nothing is ever locked again.
+**15.1** Tables and card backs unlock by total wins: every won game in every mode, including replays and daily deals. Nothing is bought. Nothing is ever locked again.
 
-**15.2** Proposal (0.2.14). The default table and default card back of the chosen style are always open. Then:
+**15.2** Each card style's own table and own card back are always open (19.4). Four more tables and four more card backs unlock by total wins (0.2.14):
 
-| Total wins | Unlock |
-|---|---|
-| 1 | Card back 2 |
-| 3 | Table color 2 |
-| 6 | Card back 3 |
-| 10 | Table color 3 |
-| 20 | Card back 4 |
-| 35 | Table color 4 |
-| 50 | Card back 5 |
-| 75 | Table color 5 |
+| Total wins | Unlock | Id |
+|---|---|---|
+| 1 | A card back | back_2 |
+| 3 | A table | table_2 |
+| 6 | A card back | back_3 |
+| 10 | A table | table_3 |
+| 20 | A card back | back_4 |
+| 35 | A table | table_4 |
+| 50 | A card back | back_5 |
+| 75 | A table | table_5 |
 
-**15.3** The art director names and draws them in the chosen style. Every table color must keep text and cards at 4.5:1 contrast, and every card back must read clearly as a card back on every table.
+The ids are the contract's. table_1 and back_1 stand for "Style's own" (19.4).
 
-**15.4** When a win reaches a threshold, the win screen says, for example: "New card back unlocked. Choose it in Settings."
+**15.3** The art director designs and names each unlocked table and back. Each is one design that works with all three card styles, so it looks the same whichever style is on. A table may be a color, a cloth, a wood or a pattern; the word "table" covers them all. Contrast rules, checked by the contrast script:
+- Every unlocked table keeps text and cards at 4.5:1 with the card faces of every style, with High contrast on and off.
+- Every card back reads clearly as a card back on every table it can be shown on (19.4.4): a style's own back on its own style's table and on every unlocked table; an unlocked back on every style's own table and on every unlocked table.
 
-**15.5** Settings shows locked items with the number of wins still needed, for example "Win 4 more games". No locked item hints at a purchase.
+**15.4** When a win reaches a threshold, the win screen says, for example: "New card back unlocked. Choose it in Settings." For a table: "New table unlocked. Choose it in Settings."
+
+**15.5** Settings shows locked items with the number of wins still needed, for example "Win 4 more games", or "Win 1 more game". No locked item hints at a purchase.
+
+**15.6** Unlocks do not depend on the card style. Switching the style never locks, unlocks or resets anything.
 
 ## 16. Daily deal
 
 **16.1** One daily deal per game, four in total, shown on the game choice screen's Daily Deal card.
 
-**16.2** Proposal (0.2.8). Modes: Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks.
+**16.2** Modes (0.2.8): Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks.
 
 **16.3** Choosing the deal.
 - Read the phone's local calendar date: year, month and day, in the phone's own time zone.
@@ -858,7 +847,7 @@ So every phone with the same date gets the same deal, with no network.
 
 **16.4.2** A won day stays won. A played day becomes won if the player later wins that day's deal, and that win counts for the streak (16.5) like any first win of the day.
 
-**16.5** Proposal (0.2.9). The daily streak: the number of days in a row on which the player won at least one daily deal. One streak across all four games, plus a best daily streak.
+**16.5** The daily streak (0.2.9): the number of days in a row on which the player won at least one daily deal. One streak across all four games, plus a best daily streak.
 - On a daily win for date W, with L the date of the last daily win: if W equals L, nothing changes. If W is the day after L, the streak goes up by 1. If W is later than that, the streak becomes 1. If W is before L, nothing changes.
 - The streak shown is the stored streak if today is L or the day after L, and 0 otherwise.
 
@@ -908,7 +897,7 @@ You earn points for real progress, like a card reaching a foundation. Undo takes
 
 A hint shows one good move and costs 20 points. If you have fewer points than that, your score shows 0 and the rest comes out of the next points you earn. You can always take a hint.
 
-"Can I still win?" checks your game for a few seconds and answers yes, no, or not sure. [If Bart chooses 0.1.5 (b): "A yes or no costs 20 points, like a hint. Not sure is free."]
+"Can I still win?" checks your game for a few seconds and answers yes, no, or not sure. A yes or no costs 20 points, like a hint. Not sure is free.
 
 ### 18.3 Klondike
 
@@ -933,7 +922,7 @@ Full rules:
 - Put a card on any card one rank higher, of any suit.
 - You can move a group of cards together only when they are all the same suit and in order.
 - Any card or group can go into an empty column.
-- You can deal a new row only when no column is empty. [If 0.2.4 is approved: "If fewer than ten cards are left on the table, you can deal anyway."]
+- You can deal a new row only when no column is empty. If fewer than ten cards are left on the table, you can deal anyway.
 - A face-down card turns over when it is uncovered.
 - 1 suit uses only spades. 2 suits uses spades and hearts. 4 suits uses all four.
 - Points: 100 for each finished run, 5 for each card you turn face up.
@@ -957,8 +946,100 @@ How to play: Clear the three peaks. Tap any open card that is one rank higher or
 
 Full rules:
 - 28 cards make three overlapping peaks. A card opens when both cards covering it are gone.
-- Play an open card onto the pile if it is one higher or one lower, in any suit. [If 0.1.1 (a): "A King and an Ace count as next to each other."]
+- Play an open card onto the pile if it is one higher or one lower, in any suit. A King and an Ace count as next to each other.
 - Tapping the stock turns over a new card for the pile and ends your run.
-- [If 0.1.2 (a): "You can go through the stock once."]
+- You can go through the stock once.
 - You win when all three peaks are cleared.
 - Points: each card in a run is worth 10 more than the one before: 10, 20, 30 and so on. Clearing the top of a peak adds 100. When you win, each card left in the stock adds 20.
+
+## 19. Settings
+
+### 19.1 The rows
+
+**19.1.1** Settings has these rows, top to bottom:
+
+| Row | Choices | Default | Rule |
+|---|---|---|---|
+| Card style | Lamplight, Classic table, Modern clean | Lamplight | 19.3 |
+| Table | Style's own, then the four unlockable tables in unlock order | Style's own | 19.4 |
+| Card back | Style's own, then the four unlockable card backs in unlock order | Style's own | 19.4 |
+| Card size | Normal, Large | Normal | 19.5 |
+| Four-color suits | On, Off | Off | 19.7 |
+| High contrast | On, Off | Off | 19.7 |
+| Reduce motion | On, Off | Off | 19.6 |
+| Auto-move safe cards | On, Off | On | 12.1 |
+| Left-handed layout | On, Off | Off | 19.7 |
+| Show timer | On, Off | Off | 19.7 |
+| Sound | On, Off | On | 19.7 |
+| Ambient track | On, Off | Off | 19.7 |
+
+**19.1.2** Every change takes effect at once, even in the middle of a game, and is saved on the phone.
+
+### 19.2 Settings never change the game
+
+**19.2.1** No setting changes the game in progress: the cards, their places, the moves, the score, the history, the timer, the hint and undo counts, the statistics, the unlocks or the daily result.
+
+**19.2.2** Auto-move is the one row that changes play, and only from the next player action (12.1.6).
+
+### 19.3 Card style
+
+**19.3.1** There are three card styles: Lamplight (the default), Classic table and Modern clean. All three are open from the start. They are never locked and never earned.
+
+**19.3.2** A style sets the whole look and sound of play at once: the card faces, the court cards, its own table, its own card back, the empty pile marks, the win animation and the sounds.
+
+**19.3.3** A switch takes effect at once, even in the middle of a game. Every card is drawn again where it lies, with no animation. Nothing about the game changes (19.2.1).
+
+**19.3.4** All three styles use the same layout and the same card sizes. So a switch never moves a card and never changes how many cards fit in a column.
+
+**19.3.5** Card size, Four-color suits, High contrast and Reduce motion work the same way in every style. Every style meets the contrast rules and reads suits by shape on its own.
+
+### 19.4 Table and Card back
+
+**19.4.1** The Table row lists "Style's own" first, then the four unlockable tables (15.2) in unlock order. The Card back row lists "Style's own" first, then the four unlockable card backs in unlock order.
+
+**19.4.2** "Style's own" means the table, or the card back, of the card style chosen now. It is always open and is the default. When the style changes, it follows the new style.
+
+**19.4.3** An unlocked table or back stays chosen when the style changes. The Table, Card back and Card style rows are separate choices; changing one never changes another.
+
+**19.4.4** So a table on screen is either the current style's own table or one of the four unlockable tables, and the same holds for backs. Another style's own table or back is not in the lists. Switching the style is the way to get it.
+
+**19.4.5** Locked items show the wins still needed (15.5) and cannot be chosen. If a saved choice is not open, for example in a damaged save, "Style's own" is used.
+
+### 19.5 Card size
+
+**19.5.1** Normal or Large. Large means a bigger index: the rank and suit in the card's corner. It does not mean wider cards. In portrait the card width comes from the screen width and the number of columns, and is the same in Normal and Large.
+
+**19.5.2** With Large, a long column squeezes its cards sooner, because each index needs more room. The contract's layout keeps every rank readable.
+
+**19.5.3** In landscape, Large also means a bigger index. The layout sets the card width there too.
+
+### 19.6 Reduce motion
+
+**19.6.1** Off by default. The game uses less motion when this row is on, or when the phone's own accessibility setting asks for less motion. Either one is enough. When the phone asks for it, a short line under the row says: "Your phone asks for less motion, so this is on."
+
+**19.6.2** What changes under reduced motion:
+- A card or group moving, from any source (a player move, undo, restart, an auto-move, auto-complete, a draw, a recycle, a Spider row deal, "Show me how"): no slide. It fades in at its new place, quickly (about 100 ms).
+- A card turning face up: no turning over. Its face fades in.
+- A completed Spider run leaving: it fades out where it lies, and the completed runs count goes up.
+- The deal, and Restart: no cards flying from the stock. All cards fade in at their places together.
+- A failed drop: the card is back in its place at once, with no slide.
+- The "no" cue: no shake. A brief outline shows around the card, with the usual sound.
+- The hint highlight: steady, with no pulse or bounce.
+- The win: no flying cards, falling shapes or ripples. The cards stay still and the end screen fades in.
+- Screens, panels and dialogs: they fade in and out, with no slide or zoom.
+
+**19.6.3** What does not change: dragging (the card follows the finger), the sounds, and the order of moves. Auto-complete and "Show me how" still play one move at a time so the player can follow them.
+
+**19.6.4** Reduce motion never changes the rules, the score or the timer.
+
+### 19.7 The other rows
+
+**19.7.1** Four-color suits: adds a color of its own to clubs and diamonds. Suits still read by shape alone.
+
+**19.7.2** High contrast: stronger contrast for cards, table and text. It is also used when the phone's own setting asks for more contrast.
+
+**19.7.3** Left-handed layout: mirrors the places of the stock, waste, foundations, free cells and the play screen controls. Columns, foundations and free cells keep their left to right order (1.8).
+
+**19.7.4** Show timer: shows the time on the play screen and the win screen. The time is counted either way (14.3.2).
+
+**19.7.5** Sound: all sounds on or off. Ambient track: a quiet background sound, heard only while Sound is on.

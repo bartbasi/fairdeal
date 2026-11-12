@@ -21,6 +21,7 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 - **A move based win bonus**, for example a bonus that shrinks with each move, so winning scores without hints differ by skill. Never time based.
 - **Separate statistics for winnable and random deals**, if players feel random losses hurt their win rate.
 - **Statistics reset**, with a confirm step, if players ask for it.
+- **A separate "Checks used" count** for paid "Can I still win?" checks. In version 1 a paid check counts as a hint (RULES 11.5).
 
 ## Daily deal
 
@@ -32,3 +33,14 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 - Klondike with a limit on stock passes.
 - FreeCell with fewer free cells, as a harder mode.
 - TriPeaks with all cards face up.
+- TriPeaks with a redeal. Version 1 plays the stock once (RULES 7.4.3, decided at hard stop A on 2026-11-12). This was RULES 7.6 before that, written out so it is ready if it is ever wanted:
+  - Two forms: one redeal per game, or no limit. With no limit a game can never run out of moves, so it ends only by a win or Give up.
+  - When the stock is empty, the waste holds 2 or more cards, and a redeal is still allowed, tapping the stock redeals. Every waste card except the top card is turned over, as one pile, to become the new stock. The waste's top card stays face up as the waste's top card, so play continues from it.
+  - Turning the pile over puts the waste's bottom card on top of the new stock, so it is the first card drawn, the same as the Klondike recycle (RULES 4.2.4). The new stock holds every card that went to the waste, including cards played from the tableau.
+  - A redeal is one move. It earns 0 points and ends the current run, like a draw (RULES 9.6.5). Undo takes it back, including the count of redeals used.
+  - When the stock is empty and the waste holds only its top card, or no redeal is left, tapping the stock does nothing, with no cue (RULES 8.1.4).
+  - "No more moves" (RULES 7.5.3) shows when the stock is empty, no redeal can be made, and no uncovered card fits on the waste. With no limit it never shows: the stock and waste always hold at least 24 cards between them, so a redeal is always possible once the stock is empty.
+  - The stock bonus (RULES 9.6.4) is paid only in a game with no redeal in its current history. Otherwise recycled cards would earn a bonus they did not earn.
+  - Hints: the TriPeaks fallback (RULES 10.3.9) suggests a redeal after a draw, as a fourth item. With no limit it stops suggesting a redeal once a full pass through the stock and a redeal have passed with no card played, counted as in RULES 10.3.10 with k = 1.
+  - Info text, replacing the stock line: one redeal, "When the stock runs out, you can turn the pile over once to make a new stock."; no limit, "When the stock runs out, you can turn the pile over to make a new stock."
+  - It would be a separate mode with its own solver library and its own statistics, because a redeal changes which deals can be won.
