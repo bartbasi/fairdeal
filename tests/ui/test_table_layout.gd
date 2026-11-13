@@ -708,29 +708,97 @@ func test_slots_gives_one_mark_per_pile_and_the_stock_follows_the_board() -> voi
 		for pile: int in board.pile_count():
 			match board.kind(pile):
 				Board.Kind.STOCK:
-					assert_eq(marks[pile], TableLayout.SLOT_STOCK, "%s: a stock with cards" % mode)
+					assert_eq(marks[pile], int(CardArt.Slot.STOCK), "%s: a stock with cards" % mode)
 				Board.Kind.COLUMN:
-					assert_eq(marks[pile], TableLayout.SLOT_COLUMN)
+					assert_eq(marks[pile], int(CardArt.Slot.COLUMN))
 				Board.Kind.FOUNDATION:
-					assert_eq(marks[pile], TableLayout.SLOT_FOUNDATION)
+					assert_eq(marks[pile], int(CardArt.Slot.FOUNDATION))
 				Board.Kind.CELL:
-					assert_eq(marks[pile], TableLayout.SLOT_CELL)
+					assert_eq(marks[pile], int(CardArt.Slot.CELL))
 				Board.Kind.WASTE:
-					assert_eq(marks[pile], TableLayout.SLOT_WASTE)
+					assert_eq(marks[pile], int(CardArt.Slot.WASTE))
 				Board.Kind.SPOT:
-					assert_eq(marks[pile], TableLayout.SLOT_SPOT)
+					assert_eq(marks[pile], int(CardArt.Slot.SPOT))
 				Board.Kind.RUNS:
-					assert_eq(marks[pile], TableLayout.SLOT_RUNS)
+					assert_eq(marks[pile], int(CardArt.Slot.RUNS))
 
 
 func test_an_empty_stock_shows_recycle_only_when_klondike_can_recycle() -> void:
 	var layout: TableLayout = Helper.cover(&"klondike_1")
 	var board: Board = Deal.layout(&"klondike_1", 1)
 	board.set_pile(0, PackedInt32Array())
-	assert_eq(layout.slots(board)[0], TableLayout.SLOT_STOCK_EMPTY, "nothing to recycle")
+	assert_eq(layout.slots(board)[0], int(CardArt.Slot.STOCK_EMPTY), "nothing to recycle")
 	board.set_pile(1, PackedInt32Array([Card.make(0, 1) | Card.UP, Card.make(1, 5) | Card.UP]))
-	assert_eq(layout.slots(board)[0], TableLayout.SLOT_STOCK_RECYCLE, "a waste to turn back")
+	assert_eq(layout.slots(board)[0], int(CardArt.Slot.STOCK_RECYCLE), "a waste to turn back")
 	for mode: StringName in [&"spider_1", &"spider_4", &"tripeaks"]:
 		var other: Board = Deal.layout(mode, 1)
 		other.set_pile(0, PackedInt32Array())
-		assert_eq(Helper.cover(mode).slots(other)[0], TableLayout.SLOT_STOCK_EMPTY, "%s: an empty stock is just empty" % mode)
+		assert_eq(Helper.cover(mode).slots(other)[0], int(CardArt.Slot.STOCK_EMPTY), "%s: an empty stock is just empty" % mode)
+
+
+# build() with a CardLook, and the CardArt numbers -----------------------------------------------------------
+
+
+func _look(size: int, style: StringName = &"lamplight") -> CardLook:
+	var look: CardLook = CardLook.new()
+	look.size = size
+	look.style = style
+	return look
+
+
+func test_build_with_a_look_equals_build_sized() -> void:
+	for mode: StringName in Modes.ALL:
+		for left: bool in [false, true]:
+			for large: bool in [false, true]:
+				var look: CardLook = _look(CardLook.LARGE if large else CardLook.NORMAL)
+				for screen: int in 2:
+					var viewport: Vector2 = Helper.COVER_VIEWPORT if screen == 0 else Helper.INNER_VIEWPORT
+					var safe: Rect2 = Helper.COVER_SAFE if screen == 0 else Helper.INNER_SAFE
+					var built: TableLayout = TableLayout.build(mode, viewport, safe, look, left)
+					var sized: TableLayout = TableLayout.build_sized(mode, viewport, safe, Helper.LARGE_STRIP if large else Helper.NORMAL_STRIP, Helper.LARGE_PEEK if large else Helper.NORMAL_PEEK, left)
+					assert_eq(built.pile_rects, sized.pile_rects, String(mode))
+					assert_eq(built.strip, sized.strip)
+					assert_eq(built.peek, sized.peek)
+					assert_eq(built.card_size, sized.card_size)
+					assert_eq(built.spare, sized.spare)
+
+
+func test_build_reads_the_index_heights_from_the_card_size() -> void:
+	var normal: TableLayout = TableLayout.build(&"spider_4", Helper.COVER_VIEWPORT, Helper.COVER_SAFE, _look(CardLook.NORMAL), false)
+	var large: TableLayout = TableLayout.build(&"spider_4", Helper.COVER_VIEWPORT, Helper.COVER_SAFE, _look(CardLook.LARGE), false)
+	assert_eq(normal.strip, 60.0)
+	assert_eq(normal.peek, 60.0)
+	assert_eq(large.strip, 110.0)
+	assert_eq(large.peek, 66.0)
+	assert_eq(normal.card_size, large.card_size, "Large is a bigger index, not wider cards")
+	# The cover Spider design column, through build() with a real look.
+	var ys: PackedFloat32Array = large.fan_offsets(_column(5, 25), large.columns.size.y)
+	assert_near(_bottom(large, ys), 2224.0, 0.001)
+	var ys_normal: PackedFloat32Array = normal.fan_offsets(_column(5, 25), normal.columns.size.y)
+	assert_near(_bottom(normal, ys_normal), 1700.0, 0.001)
+
+
+func test_the_style_never_changes_the_layout() -> void:
+	for mode: StringName in Modes.ALL:
+		var base: TableLayout = TableLayout.build(mode, Helper.COVER_VIEWPORT, Helper.COVER_SAFE, _look(CardLook.NORMAL, &"lamplight"), false)
+		for style: StringName in CardLook.STYLES:
+			var other: TableLayout = TableLayout.build(mode, Helper.COVER_VIEWPORT, Helper.COVER_SAFE, _look(CardLook.NORMAL, style), false)
+			assert_eq(other.pile_rects, base.pile_rects, "%s in %s" % [mode, style])
+			assert_eq(other.card_size, base.card_size)
+
+
+func test_the_card_art_numbers_the_layout_depends_on() -> void:
+	assert_eq(CardArt.ASPECT, 1.4)
+	assert_eq(CardArt.DOWN, 24.0)
+	assert_eq(CardArt.DOWN_MIN, 12.0)
+	assert_eq(CardArt.TIGHT, 24.0)
+	assert_eq(CardArt.MIN_WIDTH, 100.0)
+	assert_eq(CardArt.strip_height(_look(CardLook.NORMAL)), Helper.NORMAL_STRIP)
+	assert_eq(CardArt.peek_height(_look(CardLook.NORMAL)), Helper.NORMAL_PEEK)
+	assert_eq(CardArt.strip_height(_look(CardLook.LARGE)), Helper.LARGE_STRIP)
+	assert_eq(CardArt.peek_height(_look(CardLook.LARGE)), Helper.LARGE_PEEK)
+	# The narrowest card any layout uses is the Spider and TriPeaks cover card.
+	for mode: StringName in Modes.ALL:
+		for layout: TableLayout in Helper.all_layouts(mode):
+			assert_true(layout.card_size.x >= CardArt.MIN_WIDTH, "%s: card %s" % [mode, layout.card_size])
+			assert_eq(layout.card_size.y, roundf(layout.card_size.x * CardArt.ASPECT))

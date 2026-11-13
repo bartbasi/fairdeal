@@ -5,10 +5,8 @@ class_name TableLayout extends RefCounted
 ## which card or pile is under a finger, and where a drop lands (docs/ARCHITECTURE.md
 ## sections 9 and 10.3). No drawing, no input, no nodes. Every number is in lpx.
 ##
-## Build it with build_sized(). The contract's build() takes a CardLook and reads
-## CardArt.strip_height() and CardArt.peek_height() from it (exactly 60 and 60 for Normal,
-## 110 and 66 for Large, ARCH 9.3). CardLook and CardArt are not in src/theme/ yet, so
-## build_sized() takes the two heights directly. build() will be a short wrapper over it.
+## Build it with build(), or with build_sized() when you have the two index heights
+## (exactly 60 and 60 for Normal, 110 and 66 for Large, ARCH 9.3) and no CardLook.
 ##
 ## Layout, in short:
 ##   Portrait: a top bar for the HUD, the table, and a bottom band for the HUD buttons
@@ -20,23 +18,6 @@ class_name TableLayout extends RefCounted
 ## Left handed play mirrors the side column, the HUD, the stock, the waste, the free
 ## cells and the foundations. Columns never mirror, and foundations and free cells keep
 ## their left to right order (docs/design/RULES.md 1.8).
-
-## Kept equal to CardArt.ASPECT, DOWN, DOWN_MIN and TIGHT (ARCH 10.1, 9.4) until src/theme/ exists.
-const ASPECT: float = 1.4
-const DOWN: float = 24.0
-const DOWN_MIN: float = 12.0
-const TIGHT: float = 24.0
-
-## Kept equal to the order of CardArt.Slot (ARCH 10.1) until src/theme/ exists.
-const SLOT_COLUMN: int = 0
-const SLOT_FOUNDATION: int = 1
-const SLOT_CELL: int = 2
-const SLOT_STOCK: int = 3
-const SLOT_STOCK_RECYCLE: int = 4
-const SLOT_STOCK_EMPTY: int = 5
-const SLOT_WASTE: int = 6
-const SLOT_SPOT: int = 7
-const SLOT_RUNS: int = 8
 
 const MARGIN_PORTRAIT: float = 13.0
 const MARGIN_LANDSCAPE: float = 16.0
@@ -82,7 +63,13 @@ var _spot_row: PackedInt32Array = PackedInt32Array()   # TriPeaks: the row (1 to
 var _safe: Rect2 = Rect2()
 
 
-## Builds the layout, or null for an unknown mode. `strip_height` and `peek_height` are
+## The contract's entry point: the index heights come from the look's card size
+## (CardArt.strip_height and CardArt.peek_height); nothing else of the look is read.
+static func build(mode_id: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_hand: bool) -> TableLayout:
+	return build_sized(mode_id, viewport, safe, CardArt.strip_height(look), CardArt.peek_height(look), left_hand)
+
+
+## A second entry point, for tests and callers that have the heights but no look. Builds the layout, or null for an unknown mode. `strip_height` and `peek_height` are
 ## CardArt.strip_height(look) and CardArt.peek_height(look) of the current card size.
 static func build_sized(mode_id: StringName, viewport: Vector2, safe: Rect2, strip_height: float, peek_height: float, left_hand: bool) -> TableLayout:
 	if not Modes.is_mode(mode_id):
@@ -126,14 +113,14 @@ func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Arra
 			steps[i] = strip
 			up_count += 1
 		else:
-			steps[i] = DOWN
+			steps[i] = CardArt.DOWN
 			down_count += 1
 		total += steps[i]
 	if total > available:   # 2: face down cards close up
 		for i: int in n - 1:
 			if is_up[i] == 0:
-				total += DOWN_MIN - steps[i]
-				steps[i] = DOWN_MIN
+				total += CardArt.DOWN_MIN - steps[i]
+				steps[i] = CardArt.DOWN_MIN
 	if total > available:   # 3: face up cards show the rank only, deepest first
 		for i: int in n - 1:
 			if total <= available:
@@ -145,11 +132,11 @@ func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Arra
 		for i: int in n - 1:
 			if total <= available:
 				break
-			if is_up[i] == 1 and TIGHT < steps[i]:
-				total += TIGHT - steps[i]
-				steps[i] = TIGHT
+			if is_up[i] == 1 and CardArt.TIGHT < steps[i]:
+				total += CardArt.TIGHT - steps[i]
+				steps[i] = CardArt.TIGHT
 	if total > available and up_count > 0:   # 5: one offset for all, ending at the bottom
-		var each: float = maxf(1.0, (available - card_size.y - float(down_count) * DOWN_MIN) / float(up_count))
+		var each: float = maxf(1.0, (available - card_size.y - float(down_count) * CardArt.DOWN_MIN) / float(up_count))
 		for i: int in n - 1:
 			if is_up[i] == 1:
 				steps[i] = each
@@ -201,23 +188,23 @@ func slots(board: Board) -> PackedInt32Array:
 		match board.kind(pile):
 			Board.Kind.STOCK:
 				if board.size(pile) > 0:
-					result.append(SLOT_STOCK)
+					result.append(CardArt.Slot.STOCK)
 				elif Modes.game_of(board.mode) == &"klondike" and board.size(1) > 0 and Rules.is_legal(board, Move.make(1, 0, board.size(1))):
-					result.append(SLOT_STOCK_RECYCLE)
+					result.append(CardArt.Slot.STOCK_RECYCLE)
 				else:
-					result.append(SLOT_STOCK_EMPTY)
+					result.append(CardArt.Slot.STOCK_EMPTY)
 			Board.Kind.WASTE:
-				result.append(SLOT_WASTE)
+				result.append(CardArt.Slot.WASTE)
 			Board.Kind.CELL:
-				result.append(SLOT_CELL)
+				result.append(CardArt.Slot.CELL)
 			Board.Kind.FOUNDATION:
-				result.append(SLOT_FOUNDATION)
+				result.append(CardArt.Slot.FOUNDATION)
 			Board.Kind.COLUMN:
-				result.append(SLOT_COLUMN)
+				result.append(CardArt.Slot.COLUMN)
 			Board.Kind.RUNS:
-				result.append(SLOT_RUNS)
+				result.append(CardArt.Slot.RUNS)
 			_:
-				result.append(SLOT_SPOT)
+				result.append(CardArt.Slot.SPOT)
 	return result
 
 
@@ -367,7 +354,7 @@ func _setup(mode_id: StringName, viewport: Vector2, safe: Rect2, strip_height: f
 	if game == &"spider" and landscape:
 		cw = minf(cw, floorf((SIDE_WIDTH - _gap) / 2.0))
 	cw = maxf(cw, 1.0)
-	var ch: float = roundf(cw * ASPECT)
+	var ch: float = roundf(cw * CardArt.ASPECT)
 	card_size = Vector2(cw, ch)
 	pitch = cw + _gap
 	var used_w: float = float(_slots) * cw + float(_slots - 1) * _gap
