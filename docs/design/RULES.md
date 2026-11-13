@@ -10,6 +10,9 @@ Words like "must" and "never" are exact.
 
 On 2026-11-12 Bart accepted every recommendation in this section as written. Nothing here is open. The numbers stay, because the contract cites them.
 
+Changes since hard stop A:
+- 2026-11-12: Bart decided the game makes no call into Android to read the phone's own settings. The phone's reduced motion and contrast settings are no longer used. 0.3.3, 19.6.1 and 19.7.2 changed.
+
 ### 0.1 Decisions the brief asked for
 
 | # | Decision | Rule |
@@ -47,7 +50,7 @@ On 2026-11-12 Bart accepted every recommendation in this section as written. Not
 |---|---|---|
 | 0.3.1 | Lamplight is the default card style. Players can switch to Classic table or Modern clean at any time. All three are open from the start. A switch changes the whole look at once and never changes the game. | 19.3 |
 | 0.3.2 | Unlocked tables and card backs are separate choices that work with any style. Each style's own table and back are always available. | 15, 19.4 |
-| 0.3.3 | Settings has a Reduce motion row. The phone's own setting is honored too. | 19.6 |
+| 0.3.3 | Settings has a Reduce motion row. Changed by Bart on 2026-11-12, after hard stop A: the game reads no setting from the phone. Reduce motion and High contrast are on only when their rows in Settings are on. | 19.6, 19.7.2 |
 | 0.3.4 | Large cards in portrait means a bigger index, not wider cards. | 19.5 |
 
 ## 1. Terms
@@ -403,7 +406,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **8.1.1** The rules engine lists every legal move in a position, including ones that look pointless. Tap, hints and auto-complete pick from that list. A move that is not on the list never happens, from any source.
 
-**8.1.2** A refused tap, drag or drop changes nothing, is not a move, and does not count for statistics. Some refusals show a small "no" cue: a short shake of the card, plus the invalid move sound. Under reduced motion the shake is a brief outline instead (19.6). Which refusals show it is fixed by 8.1.3 and 8.1.4, and every other rule in this file follows them.
+**8.1.2** A refused tap, drag or drop changes nothing, is not a move, and does not count for statistics. Some refusals show a small "no" cue: a short shake of the card, plus the invalid move sound. With Reduce motion on, the shake is a brief outline instead (19.6). Which refusals show it is fixed by 8.1.3 and 8.1.4, and every other rule in this file follows them.
 
 **8.1.3** The "no" cue shows for:
 - a tap on a face-up card that cannot move or has no legal spot, including a waste card under the top card, a Spider card that does not head a same-suit sequence, a FreeCell foundation card, and an uncovered TriPeaks card that does not fit;
@@ -588,7 +591,13 @@ Reason: these are almost always a finger landing near the right card, and a shak
 
 **10.3.3** If the solver proves no winning line exists from here, the hint says: "There is no way to win from here. Undo can take you back." It costs the same as any hint (10.2.2), because it is real help.
 
-**10.3.4** Step 2, the fallback. If the solver runs out of time, the hint uses a move from the first category in that game's list below that has one. Unless the list says otherwise, ties are broken by lowest card rank first, then by source in pile order (1.8), then by target in pile order. The fallback never suggests a pointless move (10.4).
+**10.3.4** Step 2, the fallback. If the solver runs out of time, the hint uses a move from the first category in that game's list below that has one. Unless the list says otherwise, ties within a category are broken by these keys, in this order:
+1. A move onto a card comes before a move into an empty column. An empty column is worth more than a spot on a card, so the fallback never spends one when a move in the same category does without it.
+2. Lowest card rank. For a group, the rank of its bottom card, the card that lands on the target.
+3. Source in pile order (1.8).
+4. Target in pile order (1.8).
+
+The fallback never suggests a pointless move (10.4).
 
 **10.3.5** If neither step finds a move, the game shows "No helpful move found. Try Undo or Restart." Nothing is paid.
 
@@ -601,7 +610,7 @@ Reason: these are almost always a finger landing near the right card, and a shak
 
 **10.3.7** Fallback order, Spider:
 1. A move that completes a run.
-2. A move that turns a face-down card face up or empties a column. Same-suit targets first.
+2. A move that turns a face-down card face up or empties a column. Same-suit targets first, then other cards, then empty columns. Within each of those three, ties follow keys 2 to 4 of 10.3.4.
 3. A move onto a same-suit card one rank higher, when the group is not already sitting on a same-suit card one rank higher.
 4. When the stock is not empty and a column is empty: a single top card from a column of 2 or more cards into the empty column.
 5. A row deal, if it is allowed.
@@ -697,7 +706,7 @@ Step 1 is always checked first, so the position after the last counted action is
 
 **12.2.8** FreeCell finishing play. Repeat until won: move the lowest rank card that can go to a foundation, ties in pile order.
 
-**12.2.9** Auto-complete moves count as moves and earn points. They play with a short animation per card. Under reduced motion each card fades into place instead (19.6).
+**12.2.9** Auto-complete moves count as moves and earn points. They play with a short animation per card. With Reduce motion on, each card fades into place instead (19.6).
 
 ## 13. Tap and drag
 
@@ -1024,9 +1033,9 @@ Full rules:
 
 ### 19.6 Reduce motion
 
-**19.6.1** Off by default. The game uses less motion when this row is on, or when the phone's own accessibility setting asks for less motion. Either one is enough. When the phone asks for it, a short line under the row says: "Your phone asks for less motion, so this is on."
+**19.6.1** Off by default. The game uses less motion when this row is on, and only then. The game does not read the phone's own motion setting (0.3.3).
 
-**19.6.2** What changes under reduced motion:
+**19.6.2** What changes when Reduce motion is on:
 - A card or group moving, from any source (a player move, undo, restart, an auto-move, auto-complete, a draw, a recycle, a Spider row deal, "Show me how"): no slide. It fades in at its new place, quickly (about 100 ms).
 - A card turning face up: no turning over. Its face fades in.
 - A completed Spider run leaving: it fades out where it lies, and the completed runs count goes up.
@@ -1045,7 +1054,7 @@ Full rules:
 
 **19.7.1** Four-color suits: adds a color of its own to clubs and diamonds. Suits still read by shape alone.
 
-**19.7.2** High contrast: stronger contrast for cards, table and text. It is also used when the phone's own setting asks for more contrast.
+**19.7.2** High contrast: stronger contrast for cards, table and text, when this row is on, and only then. The game does not read the phone's own contrast setting (0.3.3).
 
 **19.7.3** Left-handed layout: mirrors the places of the stock, waste, foundations, free cells and the play screen controls. Columns, foundations and free cells keep their left to right order (1.8).
 
