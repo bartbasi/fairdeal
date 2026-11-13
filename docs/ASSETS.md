@@ -15,6 +15,7 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 | Asset | Made by | Notes |
 |---|---|---|
 | Three style slices (Classic table, Lamplight, Modern clean): card faces, pips, court figures, card backs, tables, win effects and five sounds | prototypes/styles/ | Pitch for hard stop A. Drawn and synthesized in code. Bart kept all three as player-selectable styles, Lamplight the default (2026-11-12), so they are the starting point for the design system in src/theme/. |
+| Card faces, suit marks and pips, Lamplight's card back, the wood table with the lamp light, the empty pile marks | src/theme/ (CardArt, TableArt and their helpers) | Drawn in code. The suit shapes come from math curves and circles. No image files. Classic and Modern draw Lamplight's art until their rounds. |
 
 The art director, render engineer and audio engineer add a row for each asset they make.
 
@@ -23,5 +24,6 @@ The art director, render engineer and audio engineer add a row for each asset th
 | Files | Made by | Notes |
 |---|---|---|
 | docs/art/screens/lamplight_*.png, slices_menu_cover.png | prototypes/styles/capture.gd | Lamplight pitch screenshots from hard stop A. The Classic and Modern screenshots (about 16 MB) were left out of git; capture.gd makes them again. |
+| docs/art/screens/lamplight_index_sheet.png | prototypes/styles/theme_sheet.gd | Review picture of the Lamplight index at the Fold5 cover's real size. Not shipped. |
 
 The launcher icons and store graphics go here once their tool scripts exist.
