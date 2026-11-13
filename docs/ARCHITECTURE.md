@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: Architecture
 
-Owner: architect. Status: third version, 2026-11-12, after hard stop B, updated the same day after phase 5 round 1. Every hard stop A answer is in (ARCH 14), and the hard stop B answers are in ARCH 6.5, 10.5 and 15. Sections 2 to 7 are built. Section 15 step 3, the cover Spider slice, is the brief for phase 5. Round 1 of it is built (`Layout`, `TableLayout`, `CardLook`, `CardArt`, `TableArt`, `Palette`, `UiTheme`), and ARCH 9, 10.1 to 10.3 and 12 now say what that code does. Card shadows are settled (ARCH 10.1: there are none).
+Owner: architect. Status: third version, 2026-11-12, after hard stop B, updated the same day after phase 5 round 1. Every hard stop A answer is in (ARCH 14), and the hard stop B answers are in ARCH 6.5, 10.5 and 15. Sections 2 to 7 are built. Section 15 step 3, the cover Spider slice, is the brief for phase 5. Round 1 of it is built (`Layout`, `TableLayout`, `CardLook`, `CardArt`, `TableArt`, `Palette`, `UiTheme`), and ARCH 9, 10.1 to 10.3 and 12 now say what that code does. Card shadows are settled (ARCH 10.1: there are none). Updated again on 2026-11-12 after rounds 2 and 3 of phase 5: `TableView`, `CardAtlas` and `PerfProbe` are built (ARCH 10.2, 12), all three styles and the unlockable tables and backs are drawn (ARCH 10.1), Q4 is answered (ARCH 10.2), and the build order is current (ARCH 15).
 
 This is the contract every agent builds against: folders and owners, the data model, every public class, method, signal and data shape that crosses an area boundary, the seeded generator and the deals, the solver, the deal library, saves, orientation and layout, the Spider portrait proof for the Fold5 cover screen, outbound links, the performance budget and the tests. Do not invent a public method that another area must call. If you need a change here, put it in your report for the DM.
 
@@ -1123,9 +1123,9 @@ static func safe_in_viewport(full: Vector2, window_px: Vector2, window_pos: Vect
 1. Android resizes the window. Godot keeps running (8.1).
 2. The App gets `size_changed` and calls `apply_layout(window, safe)` on every open screen and modal.
 3. The play screen builds a new `TableLayout` (ARCH 10.3) for the new size, calls `TableView.set_layout_rects()` and `TableView.show_cards(placements, false)`, which places every card at once. It never frees a node that holds state and never touches the `Game`.
-4. What stays: the game, its history and score, the hint highlight (redrawn at the new place), a running hint or check (the board did not change), open dialogs, the timer.
+4. What stays: the game, its history and score, the hint highlight, a running hint or check (the board did not change), open dialogs, the timer. `TableView` places the hint from the cards' rects at the moment of `show_hint()`, so the play screen calls `show_hint()` again, with the new target rect, after `show_cards()` (ARCH 10.2).
 5. A touch in progress is cancelled: a lifted group goes back to its pile, with no move made.
-6. If the card size in pixels changed, the card atlas is drawn again (ARCH 12.3). A one time hitch of up to 150 ms during the fold is allowed; Android animates the fold itself.
+6. If the card size in pixels changed, the card atlas is drawn again, and the table texture is drawn again whenever its rect or the pixel scale changed (ARCH 12.3). A one time hitch of up to 150 ms during the fold is allowed; Android animates the fold itself.
 7. If the fold comes with a focus loss, the App saves as on any focus loss (8.1, ARCH 7.7). If Android ever recreates the activity anyway, the save brings the game back.
 8. tests/ui/ proves it: resize the play screen between the cover and inner sizes mid-game, several times, with a drag and a hint active, and check `game.to_data()` is unchanged and every card is placed (ARCH 13).
 
@@ -1317,10 +1317,16 @@ const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 static func build(high_contrast: bool) -> Theme        # every screen's Theme, the HUD included: one shared look, Outfit throughout
 ```
 
-src/theme/lamplight_art.gd and src/theme/shapes.gd have no class name. They are internal to src/theme/ and tests/theme/, reached through the preload constants in `CardArt` and `TableArt`. No other area uses them.
+**Internal scripts.** src/theme/lamplight_art.gd, classic_art.gd, modern_art.gd (one per style), figure.gd (the court figure Lamplight and Classic table share), unlockables.gd (the four unlockable tables and backs) and shapes.gd (the suit marks, the pips, the face rule and drawing helpers) have no class name. They are internal to src/theme/ and tests/theme/, reached through the preload constants in `CardArt` and `TableArt`. No other area uses them, and their members can change without a contract change.
+
+**Palette's constants.** Besides `color()`, `Palette` has eight public constants, each a `Dictionary[StringName, Color]` of tokens: `LAMPLIGHT`, `CLASSIC`, `MODERN` (one per style), `SHARED` (the unlockable tables and backs, the same in every style), and the `_HIGH` form of each for High contrast. `color()` looks in the style's dictionary first, then in `SHARED`, so a shared token answers under any style. Other areas call `color()`; the constants are public for tests/theme/ and tools. The tokens are listed in docs/art/.
 
 - The ids are the ones in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` (ARCH 7.8), copied in `CardLook.STYLES`, `TABLES` and `BACKS`. An unknown id is a programming error: `push_error`, then draw the default (`lamplight`, `table_1`, `back_1`).
-- **Ids not drawn yet.** Until its round, a known id that has no art of its own (`classic`, `modern`, `table_2` to `table_5`, `back_2` to `back_5`) draws Lamplight's own art, with no error. The names of the unlockable tables and backs in `TableArt.NAMES` are the art-director's working names; Bart may change them.
+- **Every id is drawn** (phase 5 round 3): the three styles, each with its own faces, court cards, back, table and slot marks, and the four unlockable tables and four backs, each one design in every style (RULES 15.3; only a back's corner rounding follows the style, to match the faces).
+- **Names** (`TableArt.NAMES`, the art-director's working names; Bart may change them): tables `table_2` Pine felt, `table_3` Harbor blue, `table_4` Plum velvet, `table_5` Charcoal; backs `back_2` Tartan, `back_3` Blue waves, `back_4` Golden leaves, `back_5` Night sky. No unlockable repeats a style's own table or back, so no unlock looks like a style's own.
+- **The face rule**, the same in every style (src/theme/shapes.gd). Below the index strip, a face shows its full art (pips, the Ace, a court portrait) only when the room left is at least 0.6 of the card's width tall (`FULL_ART`). That room starts 4 lpx below the strip (at 100 lpx wide) and ends 0.06 of the width above the card's foot. With less room, the face shows the index plus one suit mark upside down in the bottom right corner, as on the lower half of a traditional card. With Normal's 60 lpx strip every card from `MIN_WIDTH` up shows its full art. With Large's 110 lpx strip a card needs about 155 lpx of width: so Large shows no pips and no court portraits on any card on the cover (Spider and TriPeaks 100, FreeCell 126, Klondike 143) or in Spider and TriPeaks on the inner screen (145), while Klondike on the inner screen (211) shows full faces. In Large on narrow cards, the big index is the face.
+- **Index weight.** The index is Outfit at the sizes of ARCH 9.3 in every style, at weight 600 in Lamplight and Classic table and 680 in Modern clean. The sizes, and so `strip_height()` and `peek_height()`, do not change with the style.
+- **Number cards in Modern clean** show one big suit mark instead of pips; the index gives the rank. Lamplight and Classic table use traditional pips.
 - **Units.** `CardArt` and `TableArt` draw in lpx: every rect they take is in lpx, and the index is sized in lpx so it fits `strip_height()` and `peek_height()` exactly. Render bakes at device pixels by calling them in lpx under a scaling transform (ARCH 10.2, 12.3). Below `MIN_WIDTH` the index shrinks with the card; from `MIN_WIDTH` up it keeps its size.
 - **One piece of state.** `CardArt` keeps one static font cache (`_fonts`, one `FontVariation` of Outfit per weight, kept for the life of the app). It never changes what is drawn. This is allowed in src/theme/: the rule against `static var` (ARCH 13) covers src/rules/ and src/solver/ only. `CardArt` and `TableArt` run on the main thread only.
 - **Card edges and shadows (Q12, settled 2026-11-12).** There are no card shadows in version 1, in any style. Cards are told apart by their own edge:
@@ -1331,22 +1337,29 @@ src/theme/lamplight_art.gd and src/theme/shapes.gd have no class name. They are 
   - Why: on the cover, a shadow under each fanned card would fall on the strip of the card below it, the very place the index is read, and stacked piles (the stock, foundations, the runs area) would need their hidden cards' shadows hidden too. One shadow sprite per card doubles Spider's sprites to 208. That fits the GPU budget, but it buys a look, not readability, and the outline already carries the separation. So the simplest answer wins.
 - Suits read by shape alone in every style; `four_color` adds color (clubs green and diamonds blue, for example), never replaces shape (brief 3.5, RULES 19.7.1).
 - High contrast changes cards, table and UI text, in every style.
-- **Contrast checks** (tests/theme/ and the contrast script, RULES 15.3), each with High contrast off and on:
-  - every text pair at 4.5:1 and every graphic pair at 3:1 for each style on its own table, with its own back;
-  - each unlocked table (`table_2` to `table_5`) against the card faces of all three styles, text and cards at 4.5:1;
-  - each back on every table it can appear on (RULES 19.4.4): a style's own back on that style's own table and on every unlocked table; each unlocked back on every style's own table and on every unlocked table;
-  - the shared UI theme.
+- **Contrast checks** (RULES 15.3). The contrast script, tests/theme/contrast_check.gd, prints every check and exits 1 if any fails: `godot --headless --path . --script res://tests/theme/contrast_check.gd`. tests/theme/test_contrast.gd runs the same checks (tests/theme/contrast.gd) in the suite. It uses the WCAG 2 formula, reads every color from `Palette`, and checks a table at both its lightest and its darkest tone, as drawn. Today it makes 378 checks, each with High contrast off and on:
+  - each style's index inks on its face (red, black, four-color green clubs and blue diamonds) at 4.5:1;
+  - each style's card edge on its own face (a face on a face) at 3:1;
+  - on each style's own table: its face, its pile marks and its own back's rim, at 3:1;
+  - on each unlocked table (`table_2` to `table_5`): every style's face at 4.5:1, and every style's pile marks and own back's rim at 3:1;
+  - a back on a back: every back's rim against its own field, at 3:1, for the three styles' own backs and the four unlocked backs;
+  - a face lying on a back: every style's face on every back's field (the three own backs and the four unlocked ones) at 3:1;
+  - each unlocked back's rim on every table it can appear on (RULES 19.4.4): every style's own table and every unlocked table, at 3:1.
+  - Not yet checked: the UI's text on a table (the HUD over the table art). It joins the script when `UiTheme` gets its colors, at 4.5:1 on every table at its lightest and darkest tone, with the shared UI theme's own text pairs.
 
 ### 10.2 Render: src/render/, shaders/ (render-engineer)
 
 ```gdscript
 class_name TableView extends Node2D                    # src/render/table_view.gd: the table and every card
-signal settled()                                       # every queued animation has finished
+signal settled()                                       # the view went from busy to idle (the exact rules are below)
 func set_look(look: CardLook) -> void                  # applies a new look at once, with no animation (below)
-func set_reduced_motion(on: bool) -> void              # Settings.reduce_motion (ARCH 10.5)
+func set_reduced_motion(on: bool) -> void              # Settings.reduce_motion (ARCH 10.5); turning it on flushes
 func set_layout_rects(table: Rect2, piles: Array[Rect2], card_size: Vector2) -> void
-                                                       # the table area and each pile's resting rect for its bottom card, by
-                                                       # pile number; card_size in lpx (re-bakes the atlas when it changed)
+                                                       # table: where the table art is drawn (pass the full viewport rect for
+                                                       # art under the HUD too); each pile's resting rect for its bottom card,
+                                                       # by pile number; card_size in lpx. Re-bakes the atlas when the card
+                                                       # size in lpx or in pixels changed, and the table when its rect or the
+                                                       # pixel scale changed. The view must be in the tree first.
 func set_slots(slots: PackedInt32Array) -> void        # the CardArt.Slot mark under each pile, by pile number, from
                                                        # TableLayout.slots(board); redraws only the marks that changed
 func show_cards(placements: Dictionary, animate: bool) -> void   # not show(): CanvasItem.show() exists
@@ -1354,21 +1367,77 @@ func show_cards(placements: Dictionary, animate: bool) -> void   # not show(): C
                                                        # animate false: every card goes to its place now and the queue is cleared.
                                                        # animate true: queued after any running step; each step moves the cards
                                                        # that changed place or face, in STEP_MS (Q4). Reduced motion: below.
-func flush() -> void                                   # ends every running and queued step at once
-func lift(uids: PackedInt32Array) -> void              # a drag starts: these cards follow drag_to(), drawn above everything
+func flush() -> void                                   # ends every running and queued step at once, in the last queued state
+func lift(uids: PackedInt32Array) -> void              # a drag starts: flushes first, then these cards follow drag_to(),
+                                                       # drawn above everything
 func drag_to(offset: Vector2) -> void                  # from where the drag started; follows the finger under reduced motion too
 func put_back() -> void                                # a drop that made no move: the lifted cards slide home
 func shake(uids: PackedInt32Array) -> void             # the "no" cue (RULES 8.1.2): a short shake
-func show_hint(uids: PackedInt32Array, target: Rect2) -> void   # the hint highlight: a shape as well as a color
+func show_hint(uids: PackedInt32Array, target: Rect2) -> void   # the hint highlight: a shape as well as a color (below)
 func clear_hint() -> void
 func play_deal(placements: Dictionary) -> void         # a deal or a Restart: cards fly from the stock to their places
-func play_win() -> void                                # the win animation of the current style
-func stop_win() -> void
-func is_busy() -> bool                                 # a step, the deal or the win is animating
+func play_win() -> void                                # the win animation of the current style; a stub until the play screen
+func stop_win() -> void                                # a stub until the play screen
+func is_busy() -> bool                                 # a step, the deal, a put back, a shake or the reduced motion outline is
+                                                       # running or queued (the win too, once built); a showing hint is not busy
 
 class_name PerfProbe extends Node                      # src/render/perf_probe.gd: debug builds only (ARCH 12.4)
 func set_scene(scene: String) -> void                  # "deal", "drag", "win", "idle", "style"; starts a new summary
 ```
+
+**Read only members for tests and tools.** These exist so tests/render/ and the performance log can look inside. No other area's game code uses them: the UI asks `TableLayout` where a card is, never `TableView`.
+
+```gdscript
+# TableView
+const STEP_MS: int = 150                               # with FADE_MS, ROW_STAGGER_MS, DEAL_FLY_MS, DEAL_STAGGER_MS,
+                                                       # DEAL_MAX_SPREAD_MS, PUT_BACK_MS, SHAKE_MS, CUE_MS (below)
+const Z_TABLE: int = -1000                             # the draw order: Z_TABLE -1000, Z_MARKS -500, resting cards 1 and up,
+                                                       # Z_FLY 1000, Z_DRAG 2000, Z_HINT 3000, Z_CUE 3100
+const TABLE_MAX_PX: int = 4096                         # the most pixels a table texture has along one side
+var pixel_scale_override: float = 0.0                  # tests and tools set it; 0 reads the pixel scale from the screen
+var bake_count: int                                    # atlases drawn
+var table_draw_count: int                              # times the table was drawn into its texture
+var table_bake_usec: int                               # time the last table bake spent recording its draw commands
+var mark_change_count: int                             # times an empty pile mark changed its cell
+func atlas() -> CardAtlas
+func atlas_texture() -> Texture2D
+func card_count() -> int                               # cards shown now
+func sprite_count() -> int                             # card sprites, pooled ones included
+func card_sprite(uid: int) -> Sprite2D
+func card_rect(uid: int) -> Rect2                      # where the card is drawn now, in lpx; Rect2() for an unknown uid
+func card_shows_face(uid: int) -> bool                 # its sprite shows a face cell, not the back
+func mark_sprite(pile: int) -> Sprite2D
+func sprite_offset() -> Vector2                        # from a card's top left to its sprite's position, in lpx
+
+# PerfProbe
+const REPORT_SECONDS: float = 2.0
+const MAX_SAMPLES: int = 36000                         # ten minutes at 60 fps, kept as a ring
+var last_summary: String                               # the last summary line
+func record_frame(ms: float) -> void                   # _process() calls it; tests call it with made up times
+static func percentile_99(values: PackedFloat32Array, count: int) -> float
+```
+
+`CardAtlas` (src/render/card_atlas.gd) has a class name but is internal to src/render/ and tests/render/: `TableView` plans, bakes and releases it. Its cell layout: an 8 x 8 grid of cells, each the card in pixels plus `PAD` (2 px) of transparent padding all round, so linear filtering never bleeds. Cells 0 to 51 are the faces (`Card.face()`), 52 the back, 53 to 61 the nine slot marks in `CardArt.Slot` order, and 62 and 63 stay empty. The layout depends on the card size in pixels only.
+
+- **Animation timings** (Q4, answered by the render-engineer in phase 5). The same in every style:
+  - A move: `STEP_MS` 150 ms, cubic ease out. Auto-moves and "Show me how" play one step after another at this length.
+  - A card turning over during a step narrows to nothing about its middle, switches face, and widens again: two halves of 75 ms, during the slide.
+  - A step whose cards land on 3 or more piles (a Spider row deal) starts each pile 25 ms after the one to its left (`ROW_STAGGER_MS`), in pile order. A group move lands on one pile and never staggers.
+  - The deal and a Restart (`play_deal()`): each card flies 240 ms (`DEAL_FLY_MS`) from the stock, turning over on the way if it lands face up, each starting 11 ms (`DEAL_STAGGER_MS`) after the one before, row by row and left to right. The stagger shrinks so the spread is at most 700 ms (`DEAL_MAX_SPREAD_MS`), so a deal ends within about 0.95 s. Cards that stay in the stock do not fly. With no stock (FreeCell) cards come from above the middle of the table.
+  - Put back 160 ms (`PUT_BACK_MS`). The shake 260 ms (`SHAKE_MS`), 3 cycles of 9 lpx, fading out.
+  - Reduced motion: a fade of 100 ms (`FADE_MS`) for each step and for the deal, and the outline in place of the shake for 320 ms (`CUE_MS`).
+  - The hint pulses its opacity between 0.72 and 1 about once a second, and is steady under reduced motion.
+- **How it animates.** A small stepper in `_process()`, not `Tween` nodes: it allocates nothing per frame, runs only while something moves (or a hint pulses), and sleeps when idle. Tests drive it by calling `_process(delta)` with a delta; a frame's delta is capped at 0.1 s. Every step ends in exactly the state `show_cards(placements, false)` gives.
+- **`settled`**, exactly:
+  - It fires once each time the view goes from busy to idle.
+  - N calls queued behind each other give one emission, after the last.
+  - A call with nothing to animate (`show_cards(..., true)` with no card changed, `put_back()` with nothing lifted, `shake()` with no card, `play_win()`, `play_deal()` with every card in the stock) emits before it returns. So a caller awaits `settled` only when `is_busy()` is true after the call.
+  - `show_cards(..., false)` and `flush()` emit once if they ended running or queued work, and not at all when the view was idle. `set_reduced_motion(true)` flushes, so it can emit too.
+  - `lift()` flushes first, so it emits if it ended a running step.
+  - `set_look()`, `set_slots()`, `show_hint()`, `clear_hint()` and `drag_to()` never emit, and the hint's pulse never makes the view busy.
+- **The hint** (`show_hint()`, built): a solid outline around the hinted cards and a dashed outline with an arrow at `target`, so it reads by shape as well as color, drawn above every card. The outline goes around the cards' resting rects as they are at the call, and `target` is in lpx, so after any `show_cards()` that moves the hinted cards for another reason (a resize, a card size or left-handed change) the play screen calls `show_hint()` again. A style or high contrast change redraws it in place.
+- **The win** (`play_win()`, `stop_win()`): stubs until the play screen is built. `play_win()` returns at once, `is_busy()` stays false and `settled` is emitted, as under reduced motion; `stop_win()` does nothing.
+- **The pixel scale** comes from the screen: render reads its own final transform to the window (the viewport's stretch included), clamped to 0.25 to 8. So `TableView` must be in the tree before `set_layout_rects()`. Tests and tools set `pixel_scale_override` instead and need no tree.
 
 - **Reduced motion** (RULES 19.6.2). Under `set_reduced_motion(true)`:
   - `show_cards(..., true)`: a card whose place changed does not slide. It shows at its new place with a quick fade in, about 100 ms (`FADE_MS`, render's constant). A card turning face up does not turn over: its face fades in. Cards whose new `pile` has the `RUNS` slot (a completed Spider run leaving) fade out where they lie, then show in the runs area with no motion. Steps still play one after another, so auto-complete and "Show me how" stay one move at a time (RULES 19.6.3).
@@ -1384,7 +1453,8 @@ func set_scene(scene: String) -> void                  # "deal", "drag", "win", 
   - No card node is created, freed, moved or reordered, and no queued step is cleared or restarted. A step that is running finishes with the new texture. A face down card stays face down. The game is never read or written (RULES 19.2.1, 19.3.3).
   - The new atlas is baked before the old one is freed, so no frame shows a missing card.
 - **Baking at device pixels.** `CardArt` draws in lpx (ARCH 10.1). Render bakes each atlas cell at the card's size in device pixels by calling `CardArt` with lpx rects (`Rect2(Vector2.ZERO, card_size)`, offset to the cell) under a transform that scales lpx to pixels. One way: a `SubViewport` sized in pixels, with `size_2d_override` set to the same area in lpx and `size_2d_override_stretch` on. The scale (pixels per lpx) is the window's size in pixels over the viewport's visible size in lpx, read by render from its own viewport: about 0.84 on the cover and 0.91 on the inner screen. It changes on a fold, so `set_layout_rects()` re-bakes when the card size in pixels changed, even if `card_size` in lpx did not. If the index looks soft on the phone at this scale, render reports it; a change to `CardArt` goes through the DM.
-- **No shadows** (ARCH 10.1, Q12). One `Sprite2D` per card and nothing under it, at rest or lifted. The sprite covers exactly the placement's `rect`. The atlas has no shadow cell.
+- **No shadows** (ARCH 10.1, Q12). One `Sprite2D` per card and nothing under it, at rest or lifted. The atlas has no shadow cell.
+- **A sprite is exactly its rect.** Each card's sprite covers exactly the placement's `rect`, no more: its cell holds the card in `card_px` pixels (the card size in lpx times the pixel scale, rounded up), and the sprite's scale is `card_lpx / card_px`. So what the player sees matches `TableLayout`'s hit testing.
 - Render keys every card node by `Card.uid()`, which is unique in a deal, Spider included (ARCH 2.2). That is how it knows which card went where, for a move, an undo, a restart or a resume, without knowing the move.
 - Face up comes from `Card.is_up()` of each placement's card. A face down card always draws its back: render never draws the face of a face down card.
 - Input never waits for an animation. The play screen calls `flush()` before it shows a new player action, so a quick player never waits.
@@ -1494,7 +1564,7 @@ func set_enabled(on: bool) -> void                     # Settings.sound: off sil
 func set_ambient(on: bool) -> void                     # Settings.ambient; heard only while set_enabled is on too
 func play(sound: StringName) -> void                   # &"deal", &"flip", &"place", &"invalid", &"win" (brief section 4)
 func play_events(events: Array[Dictionary]) -> void    # the events of ARCH 4.3, mapped as below, staggered to match the animation
-func is_in_front() -> bool
+func is_in_front() -> bool                             # the app is in front, or the service is not gated
 ```
 
 | Event | Sound |
@@ -1505,7 +1575,11 @@ func is_in_front() -> bool
 | `flipped` true | flip, just after the move's sound |
 | `won` true | nothing here: the play screen calls `play(&"win")` with the win animation |
 
-The play screen calls `play(&"deal")` when a deal is dealt or restarted, and `play(&"invalid")` with the "no" cue. At most 3 voices of one sound at once, 8 in all. The App creates the service as its own child, calls `set_style()`, `set_enabled()` and `set_ambient()` at boot and on every change, and passes it down. The service makes its buses at run time. Sound stops when the app leaves the front and starts again when it comes back, as Forkline's does (its ARCH 3.8). Reduced motion never changes the sounds (RULES 19.6.3).
+The play screen calls `play(&"deal")` when a deal is dealt or restarted, and `play(&"invalid")` with the "no" cue. At most 3 voices of one sound at once, 8 in all. The App creates the service as its own child, calls `set_style()`, `set_enabled()` and `set_ambient()` at boot and on every change, and passes it down. The service makes its buses at run time. Reduced motion never changes the sounds (RULES 19.6.3).
+
+**The stagger.** The play screen passes all the events of one player action (the move and its auto-moves, or a whole Finish) in one call, and queues one `TableView` step per event. So the sound of event i starts i x 150 ms after the call (render's `STEP_MS`, ARCH 10.2), and a `flipped` sound starts 75 ms after its move's sound, at the middle of the turn-over. Audio keeps its own copies of the two numbers, since src/audio/ uses nothing outside Godot's core types (ARCH 1.1). A Spider row deal is always the only event of its call. Reduced motion is open (Q13).
+
+**Sound only in front**, on phones, as in Forkline (its ARCH 3.8, QA 2026-10-26). A service made on a phone (`OS.has_feature("mobile")`) is gated: it starts silent and comes to the front on `NOTIFICATION_APPLICATION_RESUMED` or `NOTIFICATION_APPLICATION_FOCUS_IN`. If neither arrives, its second frame counts as in front, because a frame is drawn only once the activity has a surface; that fallback ends at the first leave. `NOTIFICATION_APPLICATION_PAUSED` and `NOTIFICATION_APPLICATION_FOCUS_OUT` stop every voice and the ambient track at once, with no fade. Back in front, the ambient track starts again if it is on. Sound plays only while it is enabled and in front. The node gets these notifications itself, so the App forwards nothing. On a desktop the service is not gated unless a test passes `gated` true, so it is always in front. Why: Android logs "AudioHardening background playback" when audio starts a moment before the activity shows or plays on after it leaves, and a future Android may mute that.
 
 **Sounds per style.** Each style has its own set of the five sounds, synthesized in code from that style's settings (as the prototypes do: Lamplight lower and softer, Modern brighter). Only the current style's set is in memory, about 100 KB of 16 bit mono at 22,050 Hz. `set_style()` builds the new set first, then swaps it in; a sound already playing finishes with the old stream. The same style again does nothing. An unknown style is a programming error: `push_error`, and the current set stays. The ambient track is one track shared by all three styles (Q10); `set_style()` never restarts it.
 
@@ -1587,17 +1661,21 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 | Moving cards at once | 104 (the deal, a restart, the win) |
 | Particles alive | 300 in the win animation of any style, pooled `CPUParticles2D`, none during play |
 | Sound voices | 8, at most 3 of one sound |
-| Draw calls per frame | about 40 during play, about 80 during the win animation |
-| Card atlas memory | one atlas, for the current look only: 62 cells (52 faces, the back, the 9 slot marks). About 2.5 MB at the cover's Spider card (84 x 117 px), about 14 MB at the largest card (about 200 x 280 px, Klondike on the inner screen), at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
+| Draw calls per frame | about 40 during play, about 80 during the win animation. Measured on the PC: the whole view at rest is 2 (the table texture, then the cards and marks from one atlas) |
+| Card atlas memory | one atlas, for the current look only: an 8 x 8 grid, 62 cells used (52 faces, the back, the 9 slot marks), each cell the card plus 2 px of padding, 4 bytes a pixel. 2.6 MB at the cover's Spider card (84 x 118 px, a 704 x 976 texture); 13.0 MB at the largest card (Klondike on the inner screen, 192 x 268 px, 1568 x 2176); at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
+| Table texture memory | one texture, the table rect at device pixels, 4 bytes a pixel, at most 4096 px a side (`TABLE_MAX_PX`; a bigger rect is drawn smaller and stretched). 904 x 2317 px, 8.0 MB on the cover; 1812 x 2176 px, about 15 MB on the inner screen (the full viewport in both). While a new table bakes the old one stays until the end of that frame. |
+| Baked textures in all | the atlas plus the table: about 11 MB on the cover and at most about 28 MB on the inner screen (Klondike's atlas; Spider's is 6.3 MB). Ceiling at rest: 32 MB. For the one frame of a fold or a style switch, when both are baked again while the old ones are still held, at most twice that, 64 MB. Other phones land in the same range, since both textures follow the window's pixels. |
 | Sound memory | the current style's five sounds, about 100 KB, plus the shared ambient track |
 | Solver threads | 1, at low priority |
 | Solver memory | at most about 150 MB for `PHONE_MAX_STATES` positions. Measured (docs/reviews/solver-speed.md): 400,000 positions is about 101 MB in four suit Spider, about 70 MB in Klondike; a 3 s check keeps far fewer |
 
-**Only the current style is kept, not all three.** Keeping three baked atlases would hold about 43 MB at the largest card size for a choice players make rarely, and every atlas would still need baking again after every fold and every change of card size, four-color or high contrast. One atlas means one code path: a style switch is the same re-bake as a fold.
+**Only the current style is kept, not all three.** Keeping three baked atlases would hold about 39 MB at the largest card size for a choice players make rarely, and every atlas would still need baking again after every fold and every change of card size, four-color or high contrast. One atlas means one code path: a style switch is the same re-bake as a fold.
+
+**The table texture is kept at full resolution** (decided 2026-11-12, after round 2). Before the bake, the Lamplight table drawn as retained draw commands cost 624 draw calls a frame. Baked once, it is one draw call, at the price of 8 to 15 MB on the Fold5. With it the memory still fits: at rest at most about 28 MB of the 32 MB ceiling, and the brief peak of a re-bake is a frame, not a steady state, on a phone with 12 GB. So nothing gives now. **The fallback**, if the Fold5 shows memory pressure or the table bake takes more than its 30 ms (ARCH 12.2): bake the table at half resolution (a quarter of the memory, about 4 MB on the inner screen) and stretch it. The table art is soft (grain, cloth, a lamp's glow), so it loses little. The render-engineer measures, and the DM decides.
 
 ### 12.2 Time per frame on the Fold5 (16.7 ms)
 
-- Main thread scripts (input, layout, tweens, HUD): at most 4 ms.
+- Main thread scripts (input, layout, the animation stepper, HUD): at most 4 ms.
 - GPU: at most 8 ms.
 - The 99th percentile frame in each measured scene: at most 20 ms.
 - A worker thread solve must not move the main thread's numbers: the same scenes are measured with a check running.
@@ -1606,6 +1684,11 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
   - **a style switch**, from the tap on the Settings row to the new look and sounds: at most 300 ms in all (the atlas at most 150 ms, the table layer at most 30 ms, the new sound set at most 100 ms). It happens on the Settings screen, where nothing animates, as with a fold. If the sound set takes longer, the audio-engineer builds it right after the new look shows, and the old sounds play until then;
   - loading a saved game: under 100 ms for a real game.
 
+**Measured on the dev PC, under load (round 2):** the atlas bake about 75 to 80 ms warm, and 230 to 310 ms the first time, which includes warming up the font (Outfit at each weight and size); the table bake about 18 ms. The first bake is over the 150 ms above even on the PC, and a phone may be slower, so this is a risk until the Fold5 numbers come in (the slice, ARCH 15.1 item 6, and phase 6). Two mitigations, kept ready, used only if the Fold5 is over budget:
+
+1. **Bake the atlas a row at a time over a few frames** (8 rows of 8 cells). The old atlas stays on every sprite until the last row is drawn, then all sprites switch at once, so no frame shows a missing or half drawn card. At launch, with no old atlas, the table shows first and the cards appear when the atlas is whole. A new `set_layout_rects()` or `set_look()` during the bake starts it again. This is the one to use if the atlas alone is over 150 ms.
+2. **Bake the table and the atlas in separate frames**, so a fold or a style switch, which redo both, pays the two costs in two frames instead of one. This is the one to use if each fits but the sum does not.
+
 ### 12.3 How cards are drawn: baked once
 
 - Every card face the deal can show (52 faces, in the current look), the current back and the empty pile marks are drawn once with `CardArt` into one atlas texture (src/render/card_atlas.gd), at the card's real pixel size on this screen, so they stay sharp. The same approach as Forkline's MapAtlas.
@@ -1613,14 +1696,14 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 - No shadows: the card's own outline separates fanned cards (ARCH 10.1, Q12).
 - Baking renders a `SubViewport` once (`UPDATE_ONCE`) and keeps its texture. It runs again only when the card size in pixels or the `CardLook` changes (ARCH 10.2). The cell layout depends on the card size only, so a new atlas swaps in under every card at once.
 - Each card is a pooled `Sprite2D` showing a region of the atlas. During play a card only moves; its region changes when it turns over. No card is drawn with `_draw()` per frame.
-- All cards share one texture and one material, so the Compatibility renderer batches them into very few draw calls.
-- The table is drawn once into its own layer and again only on a resize, a table change, a style change or a high contrast change.
-- Animations are `Tween`s on sprite positions, or on their alpha under reduced motion; at most one step's worth at a time (ARCH 10.2).
+- All cards share one texture and one material, so the Compatibility renderer batches them into very few draw calls. The empty pile marks are cells of the same atlas.
+- **The table is baked into a texture of its own**: a `SubViewport` rendered once (`UPDATE_ONCE`) at device pixels, at most 4096 px a side, shown by one `Sprite2D`. It is drawn again only when its rect, the pixel scale, the style, the table or high contrast change. Left as retained draw commands, the Lamplight table cost 624 draw calls a frame; baked, the whole view at rest is 2. Its memory is in ARCH 12.1.
+- **Animations are a small stepper in `_process()`**, not `Tween` nodes: it moves sprite positions, scales (the turn-over) and alpha (reduced motion), allocates nothing per frame, and sleeps when nothing moves and no hint pulses. At most one step's worth of cards moves at a time (ARCH 10.2).
 - No `Light2D`, no screen reading shaders (`SCREEN_TEXTURE`, `BackBufferCopy`), no full screen transparent layers beyond one.
 
 ### 12.4 How it is measured
 
-1. **PerfProbe** (debug builds only, render-engineer) prints a line every 2 seconds: fps, the 99th percentile frame ms, process ms, draw calls, objects; and a summary per scene: mean, 99th percentile and worst frame. Read it with `adb logcat -s godot`.
+1. **PerfProbe** (debug builds only, render-engineer) prints a line every 2 seconds: fps, the 99th percentile frame ms, process ms, draw calls, objects and texture memory; and a summary per scene: mean, 99th percentile and worst frame. In debug builds `TableView` also prints a line for each atlas bake (card and texture size in pixels, MB, ms of draw commands, style, size) and each table bake (texture size, MB, ms). Read them with `adb logcat -s godot`.
 2. **Scenes**, on the cover and the inner screen, in each of the three styles: a Spider 4 suits deal; a drag of a 12 card group across the table; the win animation; a fold and an unfold mid-game; and each of these again with "Can I still win?" running. Plus a style switch mid-game: the time from the tap to the new look, and the atlas size.
 3. Godot renders at the display rate by default (`application/run/max_fps=0`), up to 120 fps on the Fold5. The render-engineer measures both, and the DM sets `application/run/max_fps=60` if 120 costs too much heat or paces badly.
 4. The dev PC is only an early warning. The Fold5 numbers decide, in phase 6.
@@ -1645,9 +1728,9 @@ General rules (CLAUDE.md "Writing tests" applies):
 | tests/save/ | rules-engineer | Atomic write; a failed rename keeps the newest save in `.tmp`; `.tmp` wins on load; the `.bak` fallback; a locked file is never overwritten; a newer format is left alone (game.json deleted); hostile files (empty, truncated, huge, NUL, high bytes, wrong types, out of range, deep nesting, past ceilings); defaults per field, every settings key of ARCH 7.5 included (an unknown style, table or back id takes its default); counters saturate; serial and `recorded` count a game once (ARCH 7.7); statistics rows of RULES 14.4.2 and win percent rounding; library positions (RULES 3.1.6); the day number vectors of ARCH 7.8; daily streak and results (RULES 16.4 to 16.7), including a played day that later becomes won and moves the streak, a second win of the same day that changes nothing, and a result for an older date that never replaces a newer day; unlock thresholds and ids (RULES 15), `table_1` and `back_1` always open. |
 | tests/solver/ | solver-engineer | WIN lines replay to a win through `Rules`; NO_WIN only on positions built to be lost, small enough to search fully; UNKNOWN at tiny node limits; the same board and limits give the same line; `SolveTask` start and finish, and cancel within its bound; `DealLibrary` loads every shipped file with no problems, and refuses hostile fixtures; every deals.json has `daily_count` as frozen (after the first release, a pinned list of the first entries); a fixed sample of 20 stored lines per mode replays to a win (`tools/deals/` verifies all of them before a release); `Replay` steps and failure. |
 | tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; `TableLayout.slots()` for a stock with cards, an empty Klondike stock with and without a waste to recycle, and an empty Spider and TriPeaks stock; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
-| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; `set_slots()` changes only the marks that changed; under reduced motion nothing slides and `play_win()` returns at once. |
+| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; `set_slots()` changes only the marks that changed; under reduced motion nothing slides and `play_win()` returns at once; the animated path ends where the instant path does, steps play one after another, and a running step allocates nothing per frame; every `settled` rule of ARCH 10.2; a sprite is exactly its rect; the table is drawn again only when it must; the deal flies from the stock; the hint never makes the view busy; `PerfProbe`'s percentile and summary. |
 | tests/audio/ | audio-engineer | Every sound of every style renders, is not silent and never clips; `set_style()` swaps the set and an unknown style keeps the current one; voice caps hold; disabled means silent; every event `kind` of ARCH 4.3 maps to a sound. |
-| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on, the card edges of ARCH 10.1 (Q12) included; `CardLook.STYLES`, `TABLES` and `BACKS` equal `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS`, and every id has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
+| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on, the card edges of ARCH 10.1 (Q12) included: tests/theme/test_contrast.gd runs the same 378 checks as the contrast script, tests/theme/contrast_check.gd; `CardLook.STYLES`, `TABLES` and `BACKS` equal `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS`, and every id has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
 
 ## 14. Hard stop A answers (2026-11-12)
 
@@ -1698,8 +1781,14 @@ Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Noth
 
 1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). `Rules.event_kind()` followed in phase 5 round 1 (ARCH 4.1).
 2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh solve of a sample; the release check is ARCH 6.5), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
-3. **Phase 5, first: the cover Spider slice** (ARCH 15.1), proving ARCH 9 on the phone before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
-4. **Phase 5, then in parallel:** the theme with all three styles, `Palette` and `UiTheme` (art-director), the rest of render (render-engineer), every screen and the App (ui-engineer), audio. **The full size library run** was approved at hard stop B and started on 2026-11-12: 5,000 proven deals in each of the seven modes, at the limits in tools/deals/limits.gd. The DM runs it as a local script (CLAUDE.md), then the release check of ARCH 6.5. Its files replace the 100 deal library in data/deals/ with no code change.
+3. **Phase 5, first: the cover Spider slice** (ARCH 15.1), proving ARCH 9 on the phone before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3). Rounds 1 and 2 are done. Round 3, the slice scene (ui-engineer), is running.
+4. **Phase 5, then.** Where each part stands:
+   - **Done, art-director:** the theme with all three styles (Lamplight, Classic table, Modern clean), each with its own faces, court cards, back, table and slot marks; the four unlockable tables and four backs, with their names; `Palette` for all of them; the contrast script (ARCH 10.1). Still to come from the art-director: `UiTheme`'s colors, sizes and boxes, before or with the screens, and the UI's text on a table joins the contrast checks then. Later: the launcher icon tool (tools/icon/, icons/).
+   - **Done, render-engineer:** `TableView`, `CardAtlas` and `PerfProbe` (ARCH 10.2, 12), with reduced motion, the deal, the hint, the shake and every timing of Q4. Left for the play screen: the win animation of each style (`play_win()`, `stop_win()`, within ARCH 12.1), and the Fold5 numbers of ARCH 12.2 and 12.4, the atlas bake time first.
+   - **Running now, ui-engineer:** the cover slice scene (step 3, round 3). Then Bart judges it on the phone.
+   - **Starting now, audio-engineer:** `AudioService` and the three styles' sound sets (ARCH 10.4), with tests/audio/.
+   - **Next, ui-engineer:** every screen and the App (ARCH 10.3), once the slice is judged and `UiTheme` has its colors. The DM then points scenes/main.tscn at src/app/app.gd and deletes the slice (ARCH 15.1).
+   - **The full size library run** was approved at hard stop B and started on 2026-11-12: 5,000 proven deals in each of the seven modes, at the limits in tools/deals/limits.gd. The DM runs it as a local script (CLAUDE.md), then the release check of ARCH 6.5. Its files replace the 100 deal library in data/deals/ with no code change. TriPeaks and Spider 1 suit have landed; the other five modes still ship 100 deals until theirs do.
 
 ### 15.1 The cover Spider slice
 
@@ -1716,11 +1805,11 @@ Round 1. The art-director first, with a small delivery the DM integrates at once
 
 Round 2. Three agents in parallel (one on Opus, two on Sonnet).
 
-- **art-director:** the Lamplight look, ported from prototypes/styles/lamplight/ and prototypes/styles/shared/ into src/theme/: faces, the original court cards, Lamplight's own back and table, and all nine slot marks. The API does not change, so nothing else changes when it lands. Until step 4, the ids not drawn yet (`classic`, `modern`, `table_2` to `table_5`, `back_2` to `back_5`) draw Lamplight's own with no error, since they are known ids.
+- **art-director:** the Lamplight look, ported from prototypes/styles/lamplight/ and prototypes/styles/shared/ into src/theme/: faces, the original court cards, Lamplight's own back and table, and all nine slot marks. The API does not change, so nothing else changes when it lands. Done; the other two styles and the unlockables followed in round 3 (step 4).
 - **ui-engineer:** `Layout` (ARCH 8.3) and `TableLayout` (ARCH 10.3) for the three Spider modes, in the portrait layout of ARCH 9.1 and the landscape layout of ARCH 9.8, with `placements()`, `hit()`, `slots()` and `drop_target()`, and `left_handed` honored. `TableLayout.build()` for the other modes comes in step 4. Tests: the tests/ui/ items for ARCH 8.2, 9 and 9.5, `slots()` for Spider, and drop snapping. Done in round 1, and ahead of plan: `TableLayout` already lays out all seven modes in both layouts (ARCH 10.3.1); step 4 only checks them on the phone.
-- **render-engineer:** `TableView`, src/render/card_atlas.gd and `PerfProbe`. The slice needs `set_look()`, `set_layout_rects()`, `set_slots()`, `show_cards()` in both forms, `flush()`, `lift()`, `drag_to()`, `put_back()`, `shake()`, `is_busy()` and `settled`, built as ARCH 10.2 says. The other methods exist with their signatures and do the simplest correct thing until step 4: `set_reduced_motion()` stores the flag; `play_deal()` does what `show_cards(placements, false)` does, then emits `settled`; `show_hint()` draws a plain outline; `play_win()` returns at once and emits `settled`, as under reduced motion; `stop_win()` does nothing. No card shadows, now or later (ARCH 10.1, Q12). Render proposes `STEP_MS` (Q4) here. Render tests `TableView` with placements built by hand, so it does not wait for `TableLayout`. Tests: the tests/render/ items of ARCH 13 that these methods cover, with the atlas checked for Lamplight only.
+- **render-engineer:** `TableView`, src/render/card_atlas.gd and `PerfProbe`. The slice needs `set_look()`, `set_layout_rects()`, `set_slots()`, `show_cards()` in both forms, `flush()`, `lift()`, `drag_to()`, `put_back()`, `shake()`, `is_busy()` and `settled`, built as ARCH 10.2 says. The other methods exist with their signatures and do the simplest correct thing until step 4: `set_reduced_motion()` stores the flag; `play_deal()` does what `show_cards(placements, false)` does, then emits `settled`; `show_hint()` draws a plain outline; `play_win()` returns at once and emits `settled`, as under reduced motion; `stop_win()` does nothing. No card shadows, now or later (ARCH 10.1, Q12). Render proposes `STEP_MS` (Q4) here. Render tests `TableView` with placements built by hand, so it does not wait for `TableLayout`. Tests: the tests/render/ items of ARCH 13 that these methods cover, with the atlas checked for Lamplight only. Done, and ahead of plan: reduced motion, the deal, the hint and every timing are built (ARCH 10.2); only `play_win()` and `stop_win()` are still stubs.
 
-Round 3. **ui-engineer:** the slice scene, once rounds 1 and 2 are in. Then the DM builds it for the phone and Bart judges it.
+Round 3. **ui-engineer:** the slice scene, once rounds 1 and 2 are in (running now). Then the DM builds it for the phone and Bart judges it.
 
 **The slice scene.** scenes/ui/cover_slice.tscn with src/ui/cover_slice.gd, owned by the ui-engineer. The scene holds no script of its own (tests/project/). For the phone builds of this step the DM points `application/run/main_scene` at it, and back at scenes/main.tscn when the App lands in step 4. Both files are deleted once the play screen plays Spider in step 4 and Bart's verdict is recorded in ARCH 9.3. Its Long columns view may build a board with `Board.new()` and `set_pile()`: the one exception to ARCH 2.3, and it goes with the file. The slice saves nothing.
 
@@ -1748,7 +1837,11 @@ The DM also compares the PerfProbe numbers with ARCH 12.2. That is an early warn
 
 ## 16. Open questions
 
-None blocks phase 5. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4. Q6 was answered at hard stop B (the release check, ARCH 6.5), and Q11 was closed the same day: the phone's own settings are not read (ARCH 10.5). Q12, card shadows, was settled after phase 5 round 1: there are none, and the card's outline separates fanned cards (ARCH 10.1). Their numbers are not used again.
+Only Q13 blocks anything: the audio-engineer needs it before it builds `play_events()`. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4. Q6 was answered at hard stop B (the release check, ARCH 6.5), and Q11 was closed the same day: the phone's own settings are not read (ARCH 10.5). Q12, card shadows, was settled after phase 5 round 1: there are none, and the card's outline separates fanned cards (ARCH 10.1). Q4, the animation step length, was answered by the render-engineer in phase 5 round 2: 150 ms, with every other timing in ARCH 10.2. Their numbers are not used again.
 
-- **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight in the cover slice and used by all three styles, with auto-moves playing one after another.
 - **Q10. The ambient track and the style**, phase 5, for Bart. RULES 19.3.2 says a style sets "the sounds"; this contract gives each style its own five sounds and keeps one quiet ambient track for all three (ARCH 10.4), because the ambient track is the costly one to synthesize and is off by default. Recommendation: one shared ambient track. If Bart wants one per style, only src/audio/ changes: `set_style()` also swaps the ambient track, which then needs its own time budget.
+- **Q13. Audio details**, phase 5, for the DM, before the audio-engineer builds `play_events()`. Points ARCH 10.4 does not settle:
+  1. Under reduced motion a step is a 100 ms fade, not a 150 ms slide, so sounds spaced at 150 ms drift behind the cards on a long chain (a 50 move Finish: 7.5 s of sound for 5 s of cards). Recommendation: `play_events(events: Array[Dictionary], step_ms: int)`, where the play screen passes `TableView.STEP_MS`, or `FADE_MS` under reduced motion; audio spaces events by `step_ms` and plays a flip at half of it. The sounds stay the same (RULES 19.6.3); only their spacing follows the cards.
+  2. A new player action flushes the view (ARCH 10.2), so the cards of the last chain jump home, but sounds of that chain still waiting would play late. Recommendation: each `play_events()` call first drops the sounds still waiting from the call before. A sound already playing finishes, and `play()` drops nothing, so the win sound never cuts the last move's.
+  3. At a voice cap (3 of one sound, 8 in all), which sound loses? Recommendation, as Forkline's service does: the new sound takes the voice of the oldest playing copy of the same sound, else the oldest voice of all, so the newest action is always heard.
+  4. The ambient track has no length, memory or build time budget. Recommendation: a loop of at most 20 s of 16 bit mono at 22,050 Hz (under 1 MB), built the first time it is turned on, in time slices or on a worker thread so no frame takes more than the 4 ms of ARCH 12.2, and silent until built.
