@@ -19,6 +19,8 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 | Classic table: card faces, pips, Aces, original court figures (King with sceptre, Queen with flower, Jack with pennant), red lattice back, green felt table | src/theme/classic_art.gd, figure.gd, palette.gd | Drawn in code. Original, not traced from any deck or app. |
 | Modern clean: card faces, one-suit number cards, Aces, original geometric court figures, coral back, slate table | src/theme/modern_art.gd, palette.gd | Drawn in code. Original. |
 | The unlockable tables (Pine felt, Harbor blue, Plum velvet, Charcoal) and card backs (Tartan, Blue waves, Golden leaves, Night sky) | src/theme/unlockables.gd, palette.gd | Drawn in code. Original. One design for all three styles. |
+| Card sounds, 3 styles x 5 (deal, flip, place, invalid, win) | src/audio/sound_synth.gd | Synthesized in code at startup or on a style switch. Original. 16 bit mono at 22,050 Hz, about 92 KB per style, only the current style kept. No audio files. |
+| Ambient track, one loop shared by all styles | src/audio/sound_synth.gd | Synthesized in code on a worker thread when first switched on. Original. A 12 second loop, 529 KB, off by default. No audio files. |
 
 The art director, render engineer and audio engineer add a row for each asset they make.
 
