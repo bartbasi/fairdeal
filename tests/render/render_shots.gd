@@ -51,6 +51,24 @@ func _run() -> void:
 	_build_layout()
 	await _frames(4)
 	_shot("render_cover_normal.png")
+	# Bake time of each style, Normal and Large, each twice (the first pays the font cache).
+	for style: StringName in CardLook.STYLES:
+		for size: int in [CardLook.NORMAL, CardLook.LARGE]:
+			for pass_number: int in 2:
+				var other: CardLook = _look.copy()
+				other.style = style
+				other.size = size
+				other.four_color = pass_number == 1
+				_view.set_look(other)
+				await _frames(3)
+				print("bake %s size %d pass %d: atlas %.1f ms, table %.1f ms" % [style, size, pass_number, float(_view.atlas().bake_usec) / 1000.0, float(_view.table_bake_usec) / 1000.0])
+		var shown: CardLook = _look.copy()
+		shown.style = style
+		_view.set_look(shown)
+		await _frames(3)
+		_shot("render_cover_style_%s.png" % style)
+	_view.set_look(_look)
+	await _frames(3)
 
 	# A look change: a new atlas, no card moves. One frame later the table must be whole.
 	var before: Dictionary = _positions()

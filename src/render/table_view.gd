@@ -32,6 +32,8 @@ const FADE_MS: int = 100
 ## Cards of one step that land on three or more different piles (a Spider row deal) start
 ## this far apart, left to right. A group move lands on one pile and never staggers.
 const ROW_STAGGER_MS: int = 25
+## The cards of a completed Spider run slide to the runs area this far apart.
+const RUN_STAGGER_MS: int = 15
 ## The deal: each card flies this long, and starts this far after the one before it.
 const DEAL_FLY_MS: int = 240
 const DEAL_STAGGER_MS: int = 11
@@ -158,8 +160,13 @@ func _init() -> void:
 
 
 func _enter_tree() -> void:
-	if _card_size != Vector2.ZERO and (_atlas == null or absf(_pixel_scale() - _scale) > 0.0005):
+	if _card_size == Vector2.ZERO:
+		return
+	if _atlas == null or absf(_pixel_scale() - _scale) > 0.0005:
 		_rebuild_atlas()
+	# A table baked before the tree was there had no pixel scale to bake at.
+	if _table_view == null or absf(_pixel_scale() - _table_scale) > 0.0005:
+		_rebuild_table()
 
 
 # The contract -----------------------------------------------------------------------
@@ -587,6 +594,15 @@ func _begin_step(placements: Dictionary) -> void:
 		for node: CardNode in _moving:
 			if (node.kind & _K_SLIDE) != 0:
 				node.delay = float(landing.find(node.pile)) * ROW_STAGGER_MS * 0.001
+	# A completed run leaves one card after another, King first.
+	var leaving: Array[CardNode] = []
+	for node: CardNode in _moving:
+		if (node.kind & _K_SLIDE) != 0 and _is_runs(node.pile):
+			leaving.append(node)
+	if leaving.size() > 1:
+		leaving.sort_custom(_deals_before)
+		for i: int in leaving.size():
+			leaving[i].delay = float(i) * RUN_STAGGER_MS * 0.001
 	_step_active = not _moving.is_empty()
 
 

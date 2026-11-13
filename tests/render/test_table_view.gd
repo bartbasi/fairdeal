@@ -787,3 +787,46 @@ func test_the_table_is_drawn_again_only_when_it_must() -> void:
 	view.pixel_scale_override = 0.907
 	view.set_layout_rects(Rect2(0.0, 0.0, 1998.0, 2400.0), Helper.spider_piles(), Helper.CARD)
 	assert_eq(view.table_draw_count, 6, "a new pixel scale")
+
+
+func test_a_view_that_enters_the_tree_after_set_layout_rects_bakes_the_atlas_and_the_table() -> void:
+	var view: TableView = TableView.new()
+	_views.append(view)
+	Helper.setup(view)
+	assert_null(view.atlas(), "no pixel scale yet, so nothing baked")
+	assert_eq(view.table_draw_count, 0)
+	# The tree is still starting up while tests run, so enter it by hand with a known scale.
+	view.pixel_scale_override = Helper.SCALE
+	view._enter_tree()
+	assert_eq(view.bake_count, 1)
+	assert_eq(view.table_draw_count, 1)
+	assert_not_null(view.atlas_texture())
+	view._enter_tree()
+	assert_eq(view.bake_count, 1, "entering again with the same scale redoes nothing")
+	assert_eq(view.table_draw_count, 1)
+
+
+func test_a_leaving_run_slides_one_card_after_another() -> void:
+	var piles: Array[Rect2] = Helper.spider_piles()
+	var before: Dictionary = {}
+	var after: Dictionary = {}
+	var uids: Array[int] = []
+	for k: int in 13:
+		var card: int = Card.make(3, 13 - k, 0) | Card.UP
+		uids.append(Card.uid(card))
+		before[Card.uid(card)] = {"card": card, "rect": Rect2(piles[1].position + Vector2(0.0, 30.0 * float(k)), Helper.CARD), "z": k + 1, "pile": 1}
+		after[Card.uid(card)] = {"card": card, "rect": piles[11], "z": k + 1, "pile": 11}
+	var view: TableView = _view()
+	view.show_cards(before, false)
+	view.show_cards(after, true)
+	view._process(0.05)
+	assert_ne(view.card_rect(uids[0]), before[uids[0]]["rect"], "the King is on its way")
+	assert_eq(view.card_rect(uids[12]), before[uids[12]]["rect"], "the Ace has not started")
+	# The whole run is down within the step plus twelve staggers.
+	var longest: float = (TableView.STEP_MS + 12 * TableView.RUN_STAGGER_MS) * 0.001
+	var frames: int = 0
+	while view.is_busy() and frames < 120:
+		view._process(0.016)
+		frames += 1
+	assert_true(float(frames) * 0.016 <= longest + 0.05, "%d frames" % frames)
+	_check_matches(view, after, "in the runs area")
