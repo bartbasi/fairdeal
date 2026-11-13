@@ -69,6 +69,70 @@ Sheet: screens/lamplight_court_sheet.png (Ace, Jack, Queen, King of each suit, a
 
 Same original figures as Classic (see CLASSIC.md: crown, beard and sceptre for the King; pearl crown, long hair and flower for the Queen; feathered cap for the Jack; suit on the chest; skin and hair tones by suit). What changes is the setting: a gold edged arch and a soft glow behind each head, as if the lamp lights the portrait. Drawn in code from simple shapes, not traced from any deck or app.
 
+## Design system (phase 5)
+
+Bart chose Lamplight as the default style at hard stop A (2026-11-12). The pitch above is kept as it was. This section is the built design system in src/theme/.
+
+### Faces
+
+- Index: Outfit at weight 600. Normal has the rank and the suit on one line (rank capitals 44 lpx, 2.3 mm on the cover). Large has the rank above the suit (capitals 54 lpx, 2.85 mm). The sizes are the same on every card width, so the strip and peek heights of ARCH 9.3 hold everywhere. The 10 is drawn as two glyphs set close.
+- Below the index, one rule on every card size. When the room left below the strip is at least 0.6 of the card's width tall, the face is full: traditional pips for 2 to 10, one large suit in a soft warm glow for the Ace, and the court figure for J, Q and K. When there is less room, the face shows a suit mark upside down in the bottom right corner, as on the lower half of a traditional card. That is Large on every cover card (100, 126 and 143 lpx wide) and on the inner screen's Spider card (145). Squeezed pips or figures would be too small to read there.
+- The card edge is a firm tan line (3.4:1 on the face), so fanned columns read without shadows.
+
+| Card | Normal | Large |
+|---|---|---|
+| 100 x 140 (Spider, TriPeaks, cover) | full | corner suit |
+| 126 x 176 (FreeCell, cover) | full | corner suit |
+| 143 x 200 (Klondike, cover) | full | corner suit |
+| 145 x 203 (Spider, inner) | full | corner suit |
+| 212 x 297 | full | full |
+
+### Court cards
+
+Original figures, drawn in code from simple shapes, each standing in a gold edged arch with the lamp's glow behind the head. Each holds a small light of its own, which is what makes them Lamplight's:
+
+- King: pointed crown with a jewel, beard, a pale collar with dark tufts, and a lantern on a staff.
+- Queen: tiara with pearls, long hair, a necklace, and a flower.
+- Jack: feathered cap and a candle in a dish.
+
+Each wears its suit on the chest, so the figure names its suit by shape. Skin and hair tones change with the suit. With High contrast on, the lines are darker and thicker.
+
+### Back, table and pile marks
+
+- Back: a cream border, a deep green field with a gold double line, small warm dots across the field like windows at dusk, a sun of soft rays in the middle and the four suits around it.
+- Table: vertical planks with gentle shade changes and fine, faint grain, a warm pool of lamp light near the top and darker edges. Kept quiet behind the cards: the grain is about half as strong as in the pitch. With High contrast on, the wood is darker and flat, with no grain.
+- Empty pile marks, each a different shape: column (outline only), foundation (a ring), free cell (a smaller card inside), stock and waste (a faint outline), recycle (a circular arrow), empty stock (a cross), runs (three bars). A cleared TriPeaks spot shows plain wood.
+
+### Tokens
+
+In src/theme/palette.gd, High contrast off and on.
+
+| Token | Off | On | Use |
+|---|---|---|---|
+| face | `#fbf3e1` | `#fffdf7` | Card face |
+| face_edge | `#9a8159` | `#4a3824` | Card edge |
+| red | `#a62b24` | `#8e1f19` | Hearts, diamonds |
+| black | `#2b231e` | `#15100c` | Spades, clubs |
+| club_four | `#2e6b34` | `#1f5525` | Clubs, four-color |
+| diamond_four | `#2a5596` | `#1d4580` | Diamonds, four-color |
+| ace_glow | `#f5c97a` | `#f8d89c` | Glow behind the Ace |
+| court_frame, court_line, gold, glow, trim | | | Court arch and figure details |
+| robe_k, robe_q, robe_j | `#8e2b22`, `#2f5a6b`, `#5d6b2e` | darker | Court robes |
+| leaf, flame, cheek | | | Flower stem, candle flame, cheeks and petals |
+| skin_0 to skin_3, hair_0 to hair_3 | | | Skin and hair by suit |
+| back, back_gold, back_edge, back_sun | `#2f4a3b`, `#c9a35b`, `#f6ecd6`, `#f2c46d` | `#22382c`, `#e0bd72`, `#fffaf0`, `#ffd27a` | Card back |
+| wood, wood_dark, grain, seam | `#6a4329`, `#5a3820`, `#3a2213`, `#2a160a` | `#4a2e1b`, `#3f2716`, `#2a180c`, `#140902` | Table |
+| lamp, lamp_edge | `#ffd185` at 24%, `#0d0500` at 50% | 13%, 50% | Lamp light, shaded edges |
+| slot, slot_fill | `#f9ebcc` at 85%, `#1a0d00` at 22% | opaque, 30% | Empty pile marks |
+
+### Contrast checks
+
+`godot --headless --path . --script res://tests/theme/contrast_check.gd` prints every check and exits 1 if any fails. tests/theme/test_contrast.gd runs the same checks with the suite. For Lamplight, with High contrast off and on: the four index colors on the face (4.5:1), and as graphics (3:1) the face on the lit and the dark table, the card edge on a face, a face on a card back, the back's border on both tables, the back's field on its border, the back's gold on its field, and the pile marks on both tables. The lowest are 3.36:1 (the card edge) and 4.66:1 (a face on the lit table) with High contrast off. Classic table, Modern clean and the unlockable tables and backs join the checks when they are drawn.
+
+### Sheets
+
+Drawn by prototypes/styles/theme_sheet.gd at the cover's pixel scale: screens/lamplight_index_sheet.png, screens/lamplight_deck_100.png, screens/lamplight_deck_143.png, screens/lamplight_spider_normal.png, screens/lamplight_spider_large.png, and screens/lamplight_court_sheet_v2.png (court cards at 212 x 297, High contrast, four-color and every pile mark).
+
 ## Store icon (512 x 512)
 
 Mockup: screens/lamplight_icon.png, and at store list size: screens/lamplight_icon_96.png.

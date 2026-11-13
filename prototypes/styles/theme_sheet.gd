@@ -1,22 +1,22 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 extends SceneTree
-## Draws a sheet of src/theme/ card faces for checking the index: 100 x 140
-## lpx cards (the cover's Spider card) fanned at strip_height, Normal on the
-## left and Large on the right, rendered at the Fold5 cover's real pixel size
-## (1080 x 2767 lpx shown on 904 x 2316 px). Needs a display, so no
-## --headless. From the repo root:
+## Draws review sheets of the src/theme/ art, the way render bakes it: in lpx
+## under a scaling transform. Most sheets are at the Fold5 cover's real pixel
+## scale (1080 lpx shown on 904 px). Needs a display, so no --headless. From
+## the repo root:
 ##
 ##     godot --path . --script res://prototypes/styles/theme_sheet.gd -- --out=docs/art/screens
 ##
 ## A tool for the art director, not part of the game.
 
-const PHYS: Vector2i = Vector2i(904, 2316)
-const LOGICAL: Vector2i = Vector2i(1080, 2767)
-const CARD: Vector2 = Vector2(100.0, 140.0)
-const PITCH: float = 106.0
+const COVER_SCALE: float = 904.0 / 1080.0
 const LPX_MM: float = 57.0 / 1080.0  # the cover is 57 mm wide
+const SMALL: Vector2 = Vector2(100.0, 140.0)  # Spider and TriPeaks on the cover
+const KLONDIKE: Vector2 = Vector2(143.0, 200.0)  # Klondike on the cover
+const BIG: Vector2 = Vector2(212.0, 297.0)  # a large card on the inner screen
 const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
+const TEXT: Color = Color("#f7e9cc")
 
 var _out: String = ""
 var _canvas: Node2D = null
@@ -42,27 +42,38 @@ func _run() -> void:
 	_label_font.base_font = OUTFIT
 	_label_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
 	_report()
+	await _shoot("lamplight_index_sheet.png", Vector2i(1080, 2767), COVER_SCALE, _draw_index_sheet)
+	await _shoot("lamplight_deck_100.png", Vector2i(1080, 2620), COVER_SCALE, _draw_deck.bind(SMALL))
+	await _shoot("lamplight_deck_143.png", Vector2i(1080, 3560), COVER_SCALE, _draw_deck.bind(KLONDIKE))
+	await _shoot("lamplight_spider_normal.png", Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.NORMAL))
+	await _shoot("lamplight_spider_large.png", Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.LARGE))
+	await _shoot("lamplight_court_sheet_v2.png", Vector2i(1080, 2080), 1.0, _draw_courts)
+	quit(0)
+
+
+## Draws one sheet at logical size, scaled by scale, and saves it.
+func _shoot(file_name: String, logical: Vector2i, scale: float, draw: Callable) -> void:
 	var sv: SubViewport = SubViewport.new()
-	sv.size = PHYS
-	sv.size_2d_override = LOGICAL
+	sv.size = Vector2i(roundi(float(logical.x) * scale), roundi(float(logical.y) * scale))
+	sv.size_2d_override = logical
 	sv.size_2d_override_stretch = true
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(sv)
 	_canvas = Node2D.new()
-	_canvas.draw.connect(_draw_sheet)
+	_canvas.draw.connect(draw)
 	sv.add_child(_canvas)
 	for i: int in 4:
 		await process_frame
 	var img: Image = sv.get_texture().get_image()
-	var path: String = _out.path_join("lamplight_index_sheet.png")
+	var path: String = _out.path_join(file_name)
 	print("%s %dx%d: %s" % [path, img.get_width(), img.get_height(), error_string(img.save_png(path))])
 	sv.queue_free()
-	quit(0)
+	await process_frame
 
 
 ## Prints the index sizes on the cover in lpx, dp and mm.
 func _report() -> void:
-	var card: Rect2 = Rect2(Vector2.ZERO, CARD)
+	var card: Rect2 = Rect2(Vector2.ZERO, SMALL)
 	for size: int in [CardLook.NORMAL, CardLook.LARGE]:
 		var look: CardLook = CardLook.new()
 		look.size = size
@@ -81,67 +92,157 @@ func _report() -> void:
 			widest, lowest, suit_ink.size.x, suit_ink.size.y, CardArt.strip_height(look), CardArt.peek_height(look)])
 
 
-func _draw_sheet() -> void:
+func _look(size: int, four: bool = false, high: bool = false) -> CardLook:
 	var look: CardLook = CardLook.new()
-	TableArt.draw_table(_canvas, Rect2(Vector2.ZERO, Vector2(LOGICAL)), look)
-	var text: Color = Color("#f7e9cc")
-	_label(Vector2(13, 140), "Lamplight index on the Fold5 cover, cards 100 x 140 lpx", text, 40)
-	_label(Vector2(13, 230), "Normal: fanned at 60", text, 34)
-	_label(Vector2(553, 230), "Large: fanned at 110", text, 34)
-	var normal: CardLook = CardLook.new()
-	var large: CardLook = CardLook.new()
-	large.size = CardLook.LARGE
-	# Four columns per size, one suit each, Ace to King, the King on top.
+	look.size = size
+	look.four_color = four
+	look.high_contrast = high
+	return look
+
+
+func _table(size: Vector2i, look: CardLook) -> void:
+	TableArt.draw_table(_canvas, Rect2(Vector2.ZERO, Vector2(size)), look)
+
+
+func _draw_index_sheet() -> void:
+	var normal: CardLook = _look(CardLook.NORMAL)
+	var large: CardLook = _look(CardLook.LARGE)
+	_table(Vector2i(1080, 2767), normal)
+	_label(Vector2(13, 140), "Lamplight index on the Fold5 cover, cards 100 x 140 lpx", 40)
+	_label(Vector2(13, 230), "Normal: fanned at 60", 34)
+	_label(Vector2(553, 230), "Large: fanned at 110", 34)
 	for suit: int in 4:
-		_fan(Vector2(13.0 + PITCH * float(suit), 260.0), suit, range(1, 14), normal)
-		_fan(Vector2(553.0 + PITCH * float(suit), 260.0), suit, range(1, 14), large)
-	# Under Normal: four-color and High contrast, short columns.
-	var four: CardLook = CardLook.new()
-	four.four_color = true
-	var high: CardLook = CardLook.new()
-	high.high_contrast = true
-	_label(Vector2(13, 1195), "Four-color suits", text, 34)
+		_fan(Vector2(13.0 + 106.0 * float(suit), 260.0), SMALL, suit, range(1, 14), normal)
+		_fan(Vector2(553.0 + 106.0 * float(suit), 260.0), SMALL, suit, range(1, 14), large)
+	_label(Vector2(13, 1195), "Four-color suits", 34)
 	for suit: int in 4:
-		_fan(Vector2(13.0 + PITCH * float(suit), 1225.0), suit, [9, 10, 11, 12], four)
-	_label(Vector2(13, 1675), "High contrast", text, 34)
+		_fan(Vector2(13.0 + 106.0 * float(suit), 1225.0), SMALL, suit, [9, 10, 11, 12], _look(CardLook.NORMAL, true))
+	_label(Vector2(13, 1675), "High contrast", 34)
 	for suit: int in 4:
-		_fan(Vector2(13.0 + PITCH * float(suit), 1705.0), suit, [9, 10, 11, 12], high)
-	# Under Large: whole cards.
-	_label(Vector2(553, 1795), "Whole cards, Large", text, 34)
+		_fan(Vector2(13.0 + 106.0 * float(suit), 1705.0), SMALL, suit, [9, 10, 11, 12], _look(CardLook.NORMAL, false, true))
+	_label(Vector2(553, 1795), "Whole cards, Large", 34)
 	for i: int in 4:
-		CardArt.draw_face(_canvas, Rect2(Vector2(553.0 + PITCH * float(i), 1825.0), CARD), i, [1, 10, 12, 7][i], large)
-	# Whole cards in Normal, the back and the slot marks, plus the two
-	# styles not drawn yet, which must draw Lamplight's with no error.
-	_label(Vector2(13, 2155), "Whole cards, Normal; back; empty pile marks", text, 34)
+		CardArt.draw_face(_canvas, Rect2(Vector2(553.0 + 106.0 * float(i), 1825.0), SMALL), i, [1, 10, 12, 7][i], large)
+	_label(Vector2(13, 2155), "Whole cards, Normal; back; empty pile marks", 34)
 	var y: float = 2185.0
 	for i: int in 5:
-		CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + PITCH * float(i), y), CARD), i % 4, [1, 10, 11, 13, 8][i], normal)
-	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + PITCH * 5.0, y), CARD), normal)
+		CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + 106.0 * float(i), y), SMALL), i % 4, [1, 10, 11, 13, 8][i], normal)
+	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + 106.0 * 5.0, y), SMALL), normal)
 	var slots: Array[CardArt.Slot] = [CardArt.Slot.COLUMN, CardArt.Slot.FOUNDATION, CardArt.Slot.STOCK_RECYCLE, CardArt.Slot.STOCK_EMPTY]
 	for i: int in slots.size():
-		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + PITCH * float(6 + i), y), CARD), slots[i], normal)
+		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + 106.0 * float(6 + i), y), SMALL), slots[i], normal)
 	y = 2345.0
-	_label(Vector2(13, y + 30.0), "Classic and Modern ids (Lamplight until their rounds):", text, 28)
+	_label(Vector2(13, y + 30.0), "Classic and Modern ids (Lamplight until their round):", 28)
 	var others: Array[StringName] = [&"classic", &"modern"]
 	for i: int in 2:
 		var other: CardLook = CardLook.new()
 		other.style = others[i]
 		other.table = &"table_%d" % (i + 2)
 		other.back = &"back_%d" % (i + 4)
-		var x: float = 13.0 + PITCH * float(i * 3)
-		CardArt.draw_face(_canvas, Rect2(Vector2(x, y + 50.0), CARD), 2, 12, other)
-		CardArt.draw_back(_canvas, Rect2(Vector2(x + PITCH, y + 50.0), CARD), other)
-		CardArt.draw_slot(_canvas, Rect2(Vector2(x + PITCH * 2.0, y + 50.0), CARD), CardArt.Slot.CELL, other)
-		TableArt.draw_table(_canvas, Rect2(Vector2(13.0 + PITCH * float(6 + i * 2), y + 50.0), Vector2(PITCH * 2.0 - 6.0, 140.0)), other)
+		var x: float = 13.0 + 106.0 * float(i * 3)
+		CardArt.draw_face(_canvas, Rect2(Vector2(x, y + 50.0), SMALL), 2, 12, other)
+		CardArt.draw_back(_canvas, Rect2(Vector2(x + 106.0, y + 50.0), SMALL), other)
+		CardArt.draw_slot(_canvas, Rect2(Vector2(x + 212.0, y + 50.0), SMALL), CardArt.Slot.CELL, other)
+		TableArt.draw_table(_canvas, Rect2(Vector2(13.0 + 106.0 * float(6 + i * 2), y + 50.0), Vector2(206.0, 140.0)), other)
+
+
+## The whole deck, seven cards a row, a suit in two rows: Normal, then Large.
+func _draw_deck(card: Vector2) -> void:
+	var size: Vector2i = Vector2i(1080, 2620 if card.x < 120.0 else 3560)
+	_table(size, _look(CardLook.NORMAL))
+	var pitch: Vector2 = card + Vector2(6.0, 10.0)
+	var y: float = 70.0
+	for look_size: int in [CardLook.NORMAL, CardLook.LARGE]:
+		var look: CardLook = _look(look_size)
+		_label(Vector2(13, y), "%s, cards %d x %d lpx" % ["Normal" if look_size == CardLook.NORMAL else "Large", card.x, card.y], 34)
+		y += 20.0
+		for suit: int in 4:
+			for rank: int in range(1, 14):
+				var i: int = rank - 1
+				var at: Vector2 = Vector2(13.0 + pitch.x * float(i % 7), y + pitch.y * float(suit * 2 + i / 7))
+				CardArt.draw_face(_canvas, Rect2(at, card), suit, rank, look)
+		# The back after the sixth card of the last row.
+		CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch.x * 6.0, y + pitch.y * 7.0), card), look)
+		y += pitch.y * 8.0 + 60.0
+
+
+## A Spider tableau on the cover: ten columns, 100 x 140 cards on a 106 pitch,
+## fanned as ARCH 9.4 says, under the 102 lpx cutout and a 160 lpx top bar.
+func _draw_spider(look_size: int) -> void:
+	var look: CardLook = _look(look_size)
+	_table(Vector2i(1080, 2767), look)
+	_canvas.draw_rect(Rect2(0, 0, 1080, 262), Color(0.08, 0.04, 0.02, 0.55))
+	_canvas.draw_rect(Rect2(0, 2527, 1080, 240), Color(0.08, 0.04, 0.02, 0.55))
+	_label(Vector2(30, 200), "Spider on the cover, %s" % ("Normal" if look_size == CardLook.NORMAL else "Large"), 44)
+	# Columns as text: down count, then face up cards as suit and rank pairs.
+	var columns: Array = [
+		[5, [3, 13, 3, 12, 3, 11, 3, 10, 3, 9, 3, 8, 3, 7, 3, 6, 3, 5, 3, 4, 3, 3, 3, 2, 3, 1]],
+		[5, [2, 12, 2, 11, 2, 10, 2, 9, 2, 8]],
+		[5, [1, 7]],
+		[5, [0, 13, 0, 12, 1, 11, 1, 10, 2, 9]],
+		[4, [3, 3]],
+		[4, [1, 11, 0, 10, 2, 9]],
+		[4, [2, 1]],
+		[4, [3, 10, 3, 9, 2, 8, 0, 7]],
+		[0, []],
+		[4, [2, 13, 1, 12, 3, 11, 2, 10, 0, 9, 1, 8, 3, 7, 2, 6, 0, 5, 1, 4]],
+	]
+	var strip: float = CardArt.strip_height(look)
+	for c: int in columns.size():
+		var x: float = 13.0 + 106.0 * float(c)
+		var y: float = 274.0
+		var down: int = columns[c][0]
+		var ups: Array = columns[c][1]
+		if down == 0 and ups.is_empty():
+			CardArt.draw_slot(_canvas, Rect2(Vector2(x, y), SMALL), CardArt.Slot.COLUMN, look)
+			continue
+		for i: int in down:
+			CardArt.draw_back(_canvas, Rect2(Vector2(x, y), SMALL), look)
+			y += CardArt.DOWN
+		for i: int in range(0, ups.size(), 2):
+			CardArt.draw_face(_canvas, Rect2(Vector2(x, y), SMALL), ups[i], ups[i + 1], look)
+			y += strip
+	# The bottom bar: the runs area and the stock.
+	CardArt.draw_slot(_canvas, Rect2(Vector2(30, 2545), SMALL), CardArt.Slot.RUNS, look)
+	for i: int in 3:
+		CardArt.draw_back(_canvas, Rect2(Vector2(930.0 - 12.0 * float(i), 2545.0), SMALL), look)
+
+
+## Court cards and Aces at a large inner screen size, High contrast and
+## four-color, the backs, and every empty pile mark.
+func _draw_courts() -> void:
+	_table(Vector2i(1080, 2080), _look(CardLook.NORMAL))
+	var normal: CardLook = _look(CardLook.NORMAL)
+	var pitch: float = BIG.x + 8.0
+	for suit: int in 4:
+		var y: float = 20.0 + float(suit) * (BIG.y + 10.0)
+		for i: int in 4:
+			CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + pitch * float(i), y), BIG), suit, [1, 11, 12, 13][i], normal)
+	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch * 4.0, 20.0), BIG), normal)
+	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y + 10.0), BIG), _look(CardLook.NORMAL, false, true))
+	_label(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y * 2.0 + 60.0), "Back, and with", 26)
+	_label(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y * 2.0 + 90.0), "High contrast", 26)
+	var y2: float = 20.0 + 4.0 * (BIG.y + 10.0)
+	_label(Vector2(13, y2 + 30.0), "High contrast, and four-color suits (right)", 30)
+	var high: CardLook = _look(CardLook.NORMAL, false, true)
+	var four: CardLook = _look(CardLook.NORMAL, true)
+	var small_pitch: float = 106.0
+	for i: int in 4:
+		CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + small_pitch * float(i), y2 + 50.0), SMALL), i, [13, 12, 11, 1][i], high)
+		CardArt.draw_face(_canvas, Rect2(Vector2(553.0 + small_pitch * float(i), y2 + 50.0), SMALL), i, [10, 12, 13, 1][i], four)
+	_label(Vector2(13, y2 + 240.0), "Empty pile marks: column, foundation, cell, stock, recycle, empty stock, waste, spot, runs", 26)
+	for slot: int in 9:
+		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + small_pitch * float(slot), y2 + 260.0), SMALL), slot as CardArt.Slot, normal)
+		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + small_pitch * float(slot), y2 + 410.0), SMALL), slot as CardArt.Slot, high)
 
 
 ## A column fanned at the look's strip height, the last rank on top.
-func _fan(at: Vector2, suit: int, ranks: Array, look: CardLook) -> void:
+func _fan(at: Vector2, card: Vector2, suit: int, ranks: Array, look: CardLook) -> void:
 	var step: float = CardArt.strip_height(look)
 	for i: int in ranks.size():
 		var rank: int = ranks[i]
-		CardArt.draw_face(_canvas, Rect2(at + Vector2(0.0, step * float(i)), CARD), suit, rank, look)
+		CardArt.draw_face(_canvas, Rect2(at + Vector2(0.0, step * float(i)), card), suit, rank, look)
 
 
-func _label(at: Vector2, text: String, color: Color, size: int) -> void:
-	_canvas.draw_string(_label_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+func _label(at: Vector2, text: String, size: int) -> void:
+	_canvas.draw_string(_label_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, TEXT)

@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: Architecture
 
-Owner: architect. Status: third version, 2026-11-12, after hard stop B. Every hard stop A answer is in (ARCH 14), and the hard stop B answers are in ARCH 6.5, 10.5 and 15. Sections 2 to 7 are built. Section 15 step 3, the cover Spider slice, is the brief for phase 5's first round.
+Owner: architect. Status: third version, 2026-11-12, after hard stop B, updated the same day after phase 5 round 1. Every hard stop A answer is in (ARCH 14), and the hard stop B answers are in ARCH 6.5, 10.5 and 15. Sections 2 to 7 are built. Section 15 step 3, the cover Spider slice, is the brief for phase 5. Round 1 of it is built (`Layout`, `TableLayout`, `CardLook`, `CardArt`, `TableArt`, `Palette`, `UiTheme`), and ARCH 9, 10.1 to 10.3 and 12 now say what that code does. Card shadows are settled (ARCH 10.1: there are none).
 
 This is the contract every agent builds against: folders and owners, the data model, every public class, method, signal and data shape that crosses an area boundary, the seeded generator and the deals, the solver, the deal library, saves, orientation and layout, the Spider portrait proof for the Fold5 cover screen, outbound links, the performance budget and the tests. Do not invent a public method that another area must call. If you need a change here, put it in your report for the DM.
 
@@ -500,7 +500,7 @@ static func drop_move(board: Board, pile: int, index: int, target: int) -> int
 - **FreeCell taps.** A tap on a group larger than the limit onto a card gives `OVER_LIMIT` (from `can_lift()`, RULES 6.4.9). A group that can be lifted but fits no spot gives `NO_TARGET`, also when its only spot is an empty column it is too large for. Only a drag shows the limit message for an empty column (RULES 8.1.3).
 - **Klondike full pass** (RULES 10.3.10): `KlondikeRules.full_pass_limit(board) -> int` gives the limit, with T the cards in the stock plus the waste: Draw 1 is T + 1, Draw 3 is 2 x ceil(T / 3) + 1. `finish_line()` and `Hints.fallback()` both use it, so the two never disagree.
 - **Klondike Finish** (`finish_line()`, RULES 12.2.6): the play counts stock actions from 0 at its start and resets the count at each foundation move. When no foundation move exists and the count has reached `full_pass_limit()`, or the stock and waste are both empty, the play fails and the line is empty.
-- **Event kinds** (`event_kind()`): Klondike gives `draw` from the stock, `recycle` to the stock, `to_foundation`, `from_foundation`, else `to_column`. Spider gives `deal_row` from the stock, else `to_column`. FreeCell gives `to_cell`, `to_foundation`, else `to_column`. TriPeaks gives `draw` from the stock, else `to_waste`. Today `Game._kind_of()` and `Replay._kind_of()` each hold a private copy of this mapping. The rules-engineer adds `event_kind()` and the solver-engineer switches `Replay` to it in the next round; then both private copies go.
+- **Event kinds** (`event_kind()`): Klondike gives `draw` from the stock, `recycle` to the stock, `to_foundation`, `from_foundation`, else `to_column`. Spider gives `deal_row` from the stock, else `to_column`. FreeCell gives `to_cell`, `to_foundation`, else `to_column`. TriPeaks gives `draw` from the stock, else `to_waste`. `Game` uses `event_kind()`. `Replay._kind_of()` still holds a private copy of this mapping until the solver-engineer's next round, which switches `Replay` to `event_kind()` and deletes the copy.
 - Each refusal code maps to exactly one reaction, fixed by RULES 8.1.3 and 8.1.4. The UI follows this table; the rules only return the code.
 
 | Code | From | Reaction |
@@ -598,7 +598,7 @@ class_name Hints extends RefCounted                    # src/rules/hints.gd
 static func fallback(game: Game) -> int                # RULES 10.3.4 to 10.3.10 and 10.4: a move, or -1 for "No helpful move found"
 ```
 
-The solver half of a hint is in ARCH 5.3. `fallback` never suggests a pointless move (RULES 10.4) and stops offering the Klondike stock once `game.stock_streak()` reaches `KlondikeRules.full_pass_limit()` (ARCH 4.1).
+The solver half of a hint is in ARCH 5.3. Within a category, ties follow the four keys of RULES 10.3.4, in order: a move onto a card before a move into an empty column; the lowest card rank (for a group, its bottom card); the source in pile order; the target in pile order. Spider's category 2 splits first into same-suit targets, other cards and empty columns (RULES 10.3.7), then uses keys 2 to 4. When all four keys tie (a FreeCell or Spider group into an empty column, offered at several sizes), the code takes the smallest count, so the answer is always one move. `fallback` never suggests a pointless move (RULES 10.4) and stops offering the Klondike stock once `game.stock_streak()` reaches `KlondikeRules.full_pass_limit()` (ARCH 4.1).
 
 Two Spider exceptions to the pointless filter, both because the move does change the board in a useful way: a move that completes a run (category 1 of RULES 10.3.7) is never filtered, and category 3 (onto a same-suit card one rank higher) is exempt from RULES 10.4.2, since leaving an other-suit card for a same-suit one builds a run. Category 3 has its own test instead: the group must not already sit on a same-suit card one rank higher.
 
@@ -1145,10 +1145,10 @@ Brief section 5 asks that a readable Spider layout on the cover screen is proven
 | Cover screen | 904 x 2316 px, density 2.625: 344 x 882 dp. About 401 pixels per inch, so 1 dp is 0.166 mm and the screen is 57 mm wide. |
 | Viewport | 1080 x 2767 lpx; 3.14 lpx per dp; 1 lpx is 0.053 mm |
 | Safe area | top 102 lpx (the 85 px camera cutout, 32 dp); bottom 64 lpx kept clear (gesture margin, 20 dp); no side insets |
-| HUD, assumed | a top bar of 160 lpx (menu, deal number, score, runs done) and a bottom bar of 176 lpx (Undo, Hint, Can I still win?, and the stock as a 160 lpx target), each control at least `MIN_TOUCH` |
-| Tableau area | 2601 lpx of safe height, less the two bars and 12 lpx of space at each end: **2,240 lpx (714 dp) tall, 1,080 lpx wide** |
+| HUD, as built | a top bar of 160 lpx (menu, deal number, score, runs done) and a bottom band of 176 lpx: the stock and the runs area, each in a 160 x 176 slot, then Undo, Hint and Can I still win? (504 lpx), then 194 x 176 lpx of spare room (ARCH 10.3.1) |
+| Tableau area | 2601 lpx of safe height, less the two bars and 12 lpx of space at each end: **2,241 lpx (714 dp) tall, 1,080 lpx wide** |
 
-The ui-engineer may arrange the HUD differently, but must keep the cover's Spider tableau at least 2,240 lpx tall, or show the fit again with the new height.
+The HUD footprint is `TableLayout`'s default, judged by Bart on the cover slice (ARCH 10.3.1). The ui-engineer may arrange the HUD differently, but must keep the cover's Spider tableau at least 2,240 lpx tall, or show the fit again with the new height.
 
 ### 9.2 Width: ten columns
 
@@ -1173,10 +1173,11 @@ Readability target: the ANSI/HFES 100 minimum for reading is a character height 
 | | Normal | Large |
 |---|---|---|
 | Index layout | rank and suit side by side on one line | rank above suit |
-| Rank cap height | at least 43 lpx: 13.7 dp, 2.3 mm (16 arcmin at 50 cm) | at least 53 lpx: 16.9 dp, 2.8 mm (16 arcmin at 60 cm) |
-| Rank font size | about 61 lpx | about 75 lpx |
-| Width used | "10" tightened to about 55 lpx, a 4 lpx gap, the suit about 34 lpx wide: 93 of 94 | "10" about 71 lpx: fits 94 |
-| Suit mark | at least 34 lpx wide | at least 40 lpx tall |
+| Rank cap height, the minimum | at least 43 lpx: 13.7 dp, 2.3 mm (16 arcmin at 50 cm) | at least 53 lpx: 16.9 dp, 2.8 mm (16 arcmin at 60 cm) |
+| Rank cap height, as built and measured on the cover | 44.0 lpx (2.32 mm) | 54.0 lpx (2.85 mm) |
+| Rank font size, as built | 62 lpx, Outfit at weight 600 | 76 lpx, Outfit at weight 600 |
+| Width used | "10" tightened to about 56 lpx, a 4 lpx gap, the suit room 34 lpx wide: 94 of 94 | "10" about 68 lpx: fits 94 |
+| Suit mark | fitted into a room 34 lpx wide and 40 lpx tall, keeping its shape, centered on the rank. Clubs, hearts and spades come out 34 wide (29 to 34 tall); the diamond comes out 40 tall and about 30 wide. | fitted into a room as wide as the "10" and 40 lpx tall, under the rank: every suit is 40 tall (the diamond about 30 wide, the heart about 46) |
 | **Strip** (`CardArt.strip_height`): the face up offset that shows the whole index | **exactly 60 lpx (19 dp)** | **exactly 110 lpx (35 dp)** |
 | **Peek** (`CardArt.peek_height`): the offset that shows the rank | exactly 60 lpx (the same line) | **exactly 66 lpx (21 dp)** |
 
@@ -1198,16 +1199,16 @@ A Spider column never has more than 5 face down cards: the deal gives at most 5 
 | Face up: rank only (`peek_height`) | Normal 60, Large 66 | 19, 21 |
 | Face up: edge only (`TIGHT`) | 24 | 7.6 |
 
-A column of D face down and U face up cards is `D x down + (U - 1) x up + 140` tall, and must fit in 2,240 lpx.
+A column of D face down and U face up cards is `D x down + (U - 1) x up + 140` tall, and must fit in the 2,241 lpx of the area (ARCH 9.1). The rows follow the order of ARCH 9.5: the face down offsets close up to `DOWN_MIN` only when the column does not fit with them at `DOWN`.
 
 | Case | Height | Fits? |
 |---|---|---|
-| Normal, 5 + 25, no compression | 5 x 24 + 24 x 60 + 140 = 1,700 | yes, 540 lpx to spare |
-| Normal, most face up cards at full index (5 down at `DOWN_MIN`) | 60 + (U - 1) x 60 + 140 <= 2,240 | U up to 35: 40 cards fully readable |
-| Large, most at full index | 60 + (U - 1) x 110 + 140 <= 2,240 | U up to 19: 24 cards fully readable |
+| Normal, 5 + 25, no compression | 5 x 24 + 24 x 60 + 140 = 1,700 | yes, 541 lpx to spare |
+| Normal, most face up cards at full index | 5 + 35 at `DOWN` is 2,300, too tall, so step 2 closes the face down cards: 60 + 34 x 60 + 140 = 2,240 | U up to 35: 40 cards fully readable |
+| Large, most at full index | 5 + 19 fits at step 1, with no compression: 5 x 24 + 18 x 110 + 140 = 2,240. 5 + 20 does not fit even with the face down cards closed (60 + 19 x 110 + 140 = 2,290). | U up to 19: 24 cards fully readable |
 | Large, 5 + 25 | the top 11 face up cards at full index (10 strips of 110), the 14 below them at rank only (66): 60 + 1,100 + 924 + 140 = 2,224 | yes: every rank readable, the suit shown on the top 11 |
-| Large, most with the rank readable | 60 + (U - 1) x 66 + 140 <= 2,240 | U up to 31 |
-| Any size, the edge only floor | 200 + n x 24 <= 2,240 | up to 85 face up offsets, more than any real column |
+| Large, most with the rank readable | 60 + (U - 1) x 66 + 140 <= 2,241 | U up to 31 |
+| Any size, the edge only floor | 200 + n x 24 <= 2,241 | up to 85 face up offsets, more than any real column |
 
 So on the cover, Normal shows the design column with no compression at all, and Large shows every rank in it.
 
@@ -1232,7 +1233,7 @@ What the layout does instead (the ui-engineer builds these):
 - **No dead space.** A column's touch area is its whole pitch (106 lpx, 34 dp), gaps included, from the top of the tableau area to its bottom, empty space below the cards included.
 - **The top card**, the card most often tapped, has its whole face plus the space below it: at least 34 x 48 dp whenever the column leaves 20 lpx below it, and 34 x 45 dp at the worst.
 - **Covered face up cards** are tapped on their strip: 34 x 19 dp in Normal, 34 x 35 dp in Large, and less where 9.5 compresses.
-- **Drops are forgiving.** A drop goes to the column under the dragged group's center. If that move is not legal, the nearest legal column whose pitch is within one pitch of that point takes it. A near miss lands.
+- **Drops are forgiving.** The play screen passes the center of the dragged group, as drawn at the drop, to `TableLayout.drop_target()` (ARCH 10.3). The drop goes to the pile whose touch area holds that point. If that pile is not a legal target, the legal pile whose touch area is nearest the point takes it, when it is within one pitch; a tie goes to the lower pile number. A near miss lands.
 - **Tap to move is the main control** (RULES 13.1), so most play is taps on top cards.
 - **Everything else keeps 48 dp:** every button, the stock, the HUD, dialogs.
 
@@ -1248,7 +1249,7 @@ What the layout does instead (the ui-engineer builds these):
 
 ### 9.8 The inner screen (landscape layout)
 
-1998 x 2400 lpx, 2.90 lpx per dp. With a 420 lpx side column for the HUD and stock, 16 lpx margins, and the bottom 139 lpx kept for the taskbar when it shows: Spider cards are 145 x 203 lpx (50 x 70 dp) on a 153 lpx (53 dp) pitch, so **every column meets 48 dp**. The tableau is about 2,229 lpx tall: Normal fits 5 + 25 with no compression (1,763), and Large shows the top 9 face up cards at full index and every rank below. The other games have more room.
+1998 x 2400 lpx, 2.90 lpx per dp. With a 420 lpx side column for the HUD and stock (ARCH 10.3.1), 16 lpx margins, and the bottom 139 lpx kept for the taskbar when it shows (`TableLayout` keeps nothing for it itself: this holds when `Layout.safe_rect()` leaves the taskbar out, to be seen on the phone with the slice): Spider cards are 145 x 203 lpx (50 x 70 dp) on a 153 lpx (53 dp) pitch, so **every column meets 48 dp**. The tableau is about 2,229 lpx tall: Normal fits 5 + 25 with no compression (1,763), and Large shows the top 9 face up cards at full index and every rank below. The other games have more room.
 
 ## 10. Theme, render, UI and audio
 
@@ -1264,6 +1265,11 @@ The art-director ports what it needs from prototypes/styles/ into src/theme/. No
 class_name CardLook extends RefCounted                 # src/theme/card_look.gd: how play looks right now
 const NORMAL: int = 0
 const LARGE: int = 1
+# The theme's own id lists. src/theme/ may not use src/save/, so tests/theme/ checks that they equal
+# Settings.STYLES, Unlocks.TABLES and Unlocks.BACKS.
+const STYLES: Array[StringName] = [&"lamplight", &"classic", &"modern"]
+const TABLES: Array[StringName] = [&"table_1", &"table_2", &"table_3", &"table_4", &"table_5"]
+const BACKS: Array[StringName] = [&"back_1", &"back_2", &"back_3", &"back_4", &"back_5"]
 var style: StringName = &"lamplight"                   # Settings.style: &"lamplight", &"classic" or &"modern"
 var size: int = NORMAL                                 # Settings.card_size
 var four_color: bool = false                           # Settings.four_color
@@ -1273,8 +1279,9 @@ var back: StringName = &"back_1"                       # an open back id; back_1
 func copy() -> CardLook
 func equals(other: CardLook) -> bool
 
-class_name CardArt extends RefCounted                  # src/theme/card_art.gd
+class_name CardArt extends RefCounted                  # src/theme/card_art.gd: main thread only; every rect in lpx
 enum Slot { COLUMN, FOUNDATION, CELL, STOCK, STOCK_RECYCLE, STOCK_EMPTY, WASTE, SPOT, RUNS }   # empty pile marks
+const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 const ASPECT: float = 1.4                              # card height / width, every style
 const MIN_WIDTH: float = 100.0                         # the narrowest card any layout uses (ARCH 9.2)
 const DOWN: float = 24.0                               # face down fan offsets (ARCH 9.4)
@@ -1285,8 +1292,17 @@ static func peek_height(look: CardLook) -> float       # exactly 60.0 (Normal) o
 static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook) -> void   # in look.style
 static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void   # back_1: look.style's own back
 static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void   # in look.style
+static func suit_color(suit: int, look: CardLook) -> Color   # the ink of a suit in look.style: red or black, or with
+                                                       # four_color green clubs and blue diamonds; high_contrast honored
+static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook) -> Dictionary
+                                                       # where the index sits on a card at rect, for draw_face(), tests and
+                                                       # tools: "font_size" (int), "glyphs" (Array of [String, Vector2 pen
+                                                       # position]), "rank" (Rect2, the rank's ink), "cap" (float, the capital
+                                                       # height), "suit_box" (Rect2, the room the suit gets), "suit" (Rect2,
+                                                       # the suit mark's ink)
 
-class_name TableArt extends RefCounted                 # src/theme/table_art.gd
+class_name TableArt extends RefCounted                 # src/theme/table_art.gd: main thread only
+const NAMES: Dictionary[StringName, String]            # every style, table and back id to its player facing name
 static func name_of(id: StringName) -> String          # the player facing name of a style, table or back id: "Lamplight",
                                                        # "Classic table", "Modern clean"; "Style's own" for table_1 and back_1;
                                                        # the art-director's names for table_2 to table_5 and back_2 to back_5
@@ -1297,10 +1313,22 @@ class_name Palette extends RefCounted                  # src/theme/palette.gd: t
 static func color(style: StringName, high_contrast: bool, token: StringName) -> Color   # the tokens are listed in docs/art/
 
 class_name UiTheme extends RefCounted                  # src/theme/ui_theme.gd
+const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 static func build(high_contrast: bool) -> Theme        # every screen's Theme, the HUD included: one shared look, Outfit throughout
 ```
 
-- The ids are the ones in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` (ARCH 7.8). An unknown id is a programming error: `push_error`, then draw the default (`lamplight`, `table_1`, `back_1`).
+src/theme/lamplight_art.gd and src/theme/shapes.gd have no class name. They are internal to src/theme/ and tests/theme/, reached through the preload constants in `CardArt` and `TableArt`. No other area uses them.
+
+- The ids are the ones in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` (ARCH 7.8), copied in `CardLook.STYLES`, `TABLES` and `BACKS`. An unknown id is a programming error: `push_error`, then draw the default (`lamplight`, `table_1`, `back_1`).
+- **Ids not drawn yet.** Until its round, a known id that has no art of its own (`classic`, `modern`, `table_2` to `table_5`, `back_2` to `back_5`) draws Lamplight's own art, with no error. The names of the unlockable tables and backs in `TableArt.NAMES` are the art-director's working names; Bart may change them.
+- **Units.** `CardArt` and `TableArt` draw in lpx: every rect they take is in lpx, and the index is sized in lpx so it fits `strip_height()` and `peek_height()` exactly. Render bakes at device pixels by calling them in lpx under a scaling transform (ARCH 10.2, 12.3). Below `MIN_WIDTH` the index shrinks with the card; from `MIN_WIDTH` up it keeps its size.
+- **One piece of state.** `CardArt` keeps one static font cache (`_fonts`, one `FontVariation` of Outfit per weight, kept for the life of the app). It never changes what is drawn. This is allowed in src/theme/: the rule against `static var` (ARCH 13) covers src/rules/ and src/solver/ only. `CardArt` and `TableArt` run on the main thread only.
+- **Card edges and shadows (Q12, settled 2026-11-12).** There are no card shadows in version 1, in any style. Cards are told apart by their own edge:
+  - `CardArt` draws every card's outline inside its rect, on faces and backs. A face on a face is the hardest case, so in every style a face's outline meets 3:1 against the face color, and a back lying on a back shows an edge at 3:1 against the back below it, with High contrast off and on (tests/theme/). The art-director's round 2 Lamplight edge is about 3.4:1 on its face, and its back has a cream rim.
+  - A style may draw a soft edge into its card (a darker band just inside the outline, for example), as part of `draw_face()` and `draw_back()`. It stays inside the card's rect and clear of the index ink that `index_layout()` gives.
+  - Nothing a style draws reaches outside the card's rect. So a card's sprite is exactly its rect from `TableLayout`, and hit testing matches what the player sees.
+  - Render draws no shadow sprite, the atlas has no shadow cell, and there is no shadow method and no "this style has no shadow" flag anywhere. A lifted group is drawn above everything, with nothing under it.
+  - Why: on the cover, a shadow under each fanned card would fall on the strip of the card below it, the very place the index is read, and stacked piles (the stock, foundations, the runs area) would need their hidden cards' shadows hidden too. One shadow sprite per card doubles Spider's sprites to 208. That fits the GPU budget, but it buys a look, not readability, and the outline already carries the separation. So the simplest answer wins.
 - Suits read by shape alone in every style; `four_color` adds color (clubs green and diamonds blue, for example), never replaces shape (brief 3.5, RULES 19.7.1).
 - High contrast changes cards, table and UI text, in every style.
 - **Contrast checks** (tests/theme/ and the contrast script, RULES 15.3), each with High contrast off and on:
@@ -1355,6 +1383,8 @@ func set_scene(scene: String) -> void                  # "deal", "drag", "win", 
   - The atlas cell layout (which cell holds which face, the back and each slot mark) depends only on the card size in pixels, never on the style or the other look fields. So every card keeps its cell, and the swap is one texture change for all cards at once.
   - No card node is created, freed, moved or reordered, and no queued step is cleared or restarted. A step that is running finishes with the new texture. A face down card stays face down. The game is never read or written (RULES 19.2.1, 19.3.3).
   - The new atlas is baked before the old one is freed, so no frame shows a missing card.
+- **Baking at device pixels.** `CardArt` draws in lpx (ARCH 10.1). Render bakes each atlas cell at the card's size in device pixels by calling `CardArt` with lpx rects (`Rect2(Vector2.ZERO, card_size)`, offset to the cell) under a transform that scales lpx to pixels. One way: a `SubViewport` sized in pixels, with `size_2d_override` set to the same area in lpx and `size_2d_override_stretch` on. The scale (pixels per lpx) is the window's size in pixels over the viewport's visible size in lpx, read by render from its own viewport: about 0.84 on the cover and 0.91 on the inner screen. It changes on a fold, so `set_layout_rects()` re-bakes when the card size in pixels changed, even if `card_size` in lpx did not. If the index looks soft on the phone at this scale, render reports it; a change to `CardArt` goes through the DM.
+- **No shadows** (ARCH 10.1, Q12). One `Sprite2D` per card and nothing under it, at rest or lifted. The sprite covers exactly the placement's `rect`. The atlas has no shadow cell.
 - Render keys every card node by `Card.uid()`, which is unique in a deal, Spider included (ARCH 2.2). That is how it knows which card went where, for a move, an undo, a restart or a resume, without knowing the move.
 - Face up comes from `Card.is_up()` of each placement's card. A face down card always draws its back: render never draws the face of a face down card.
 - Input never waits for an animation. The play screen calls `flush()` before it shows a new player action, so a quick player never waits.
@@ -1374,28 +1404,69 @@ func leave_app() -> void                               # focus loss, app pause, 
 func handle_back() -> StringName                       # &"modal", &"page", or &"quit" when nothing is left (the caller quits)
 func look() -> CardLook                                # the current look, a copy (ARCH 10.5)
 
-class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window
+class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window, in lpx
 static func build(mode: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_handed: bool) -> TableLayout
+                                                       # a thin call into build_sized() with CardArt.strip_height(look) and
+                                                       # CardArt.peek_height(look); reads nothing else of the look
+static func build_sized(mode: StringName, viewport: Vector2, safe: Rect2, strip_height: float, peek_height: float,
+		left_handed: bool) -> TableLayout              # the second entry point, for tests and callers with the two heights but
+                                                       # no look. null (with push_error) for an unknown mode.
+static func pile_total(mode: StringName) -> int        # the mode's pile count, equal to Board.pile_count()
+var mode: StringName                                   # every var is read only outside TableLayout
 var landscape: bool
+var left_handed: bool
 var card_size: Vector2
-var area: Rect2                                        # the tableau area
+var pitch: float                                       # column pitch: card width plus gap
+var strip: float                                       # the strip_height it was built with
+var peek: float                                        # the peek_height it was built with
+var area: Rect2                                        # every card lies inside it (the tableau, plus the band or side column
+                                                       # that holds the Spider stock and runs); it may hold HUD rects too
+var columns: Rect2                                     # where the columns fan (the TriPeaks field): the full height they may use
 var pile_rects: Array[Rect2]                           # each pile's resting rect for its bottom card, by pile number
+var hud_rects: Array[Rect2]                            # the room the HUD may use; no pile rect or touch area enters it
+var spare: Rect2                                       # free room the coffee button may use; zero sized when less than
+                                                       # 160 x 160 (Layout.MIN_TOUCH both ways)
 func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes, "pile" included, with the
                                                        # fanning of ARCH 9.5
-func hit(board: Board, point: Vector2) -> Vector2i     # (pile, card index) under point; index -1 for a pile's empty spot; (-1, -1) for none
+func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Array
+                                                       # each card's offset from the top of its column, for a column with
+                                                       # available lpx of height, by the order of ARCH 9.5
+func card_rect(board: Board, pile: int, index: int) -> Rect2   # one card's rect as laid out now; Rect2() for no such card
+func touch_rect(pile: int) -> Rect2                    # the pile's touch area (ARCH 9.6); Rect2() for no such pile
+func hit(board: Board, point: Vector2) -> Vector2i     # (pile, card index) under point; index -1 for a pile's empty spot and
+                                                       # for the stock (a tap there draws, recycles or deals); (-1, -1) for none
 func slots(board: Board) -> PackedInt32Array           # the CardArt.Slot mark under each pile, by pile number, for this board.
                                                        # A stock shows STOCK while it holds cards, STOCK_RECYCLE when it is empty
                                                        # and a Klondike recycle is legal, else STOCK_EMPTY. Every other pile has
                                                        # one fixed mark: WASTE, FOUNDATION, CELL, COLUMN, SPOT or RUNS.
 func drop_target(board: Board, point: Vector2, from_pile: int, legal_targets: PackedInt32Array) -> int
-                                                       # ARCH 9.6: the pile a drop goes to, or -1. from_pile when the point is
-                                                       # over the group's own pile (no snapping away from it), so the play
-                                                       # screen gets Rules.SAME_PILE and returns the group quietly.
+                                                       # ARCH 9.6: the pile a drop goes to, or -1. point is the center of the
+                                                       # dragged group as drawn at the drop. legal_targets are the piles the
+                                                       # group may legally go to. In order: from_pile when the point is over
+                                                       # the group's own pile (no snapping away from it), so the play screen
+                                                       # gets Rules.SAME_PILE and returns the group quietly; the pile under
+                                                       # the point when it is legal; the legal pile whose touch area is
+                                                       # nearest the point, within one pitch (ties to the lower pile); else
+                                                       # the pile under the point, which Rules.drop_move() then refuses with
+                                                       # NO_TARGET, or -1 over no pile at all.
 
 class_name Links extends RefCounted                    # src/ui/links.gd (ARCH 11)
 ```
 
-`TableLayout` reads only `look.size` from the look, never the style, so the same layout serves all three styles (RULES 19.3.4).
+`TableLayout` reads only `look.size` from the look, through the two heights, never the style, so the same layout serves all three styles (RULES 19.3.4). Its constants are its own tuning values, not contract; the ones that set the defaults below are named there.
+
+#### 10.3.1 TableLayout's defaults (judged by Bart on the cover slice)
+
+These are what the code does today. Bart judges them on the cover slice (ARCH 15.1, question 6); a change is the ui-engineer's, inside ARCH 9.
+
+- **Portrait HUD footprint.** A top bar of 160 lpx (`TOP_BAR`) across the safe area, and a bottom band of 176 lpx (`BOTTOM_BAR`; in Spider at least the card height plus 36, which is 176 at the cover's 140). The bottom band holds, from the left: in Spider the stock and the runs area, each in a slot 160 lpx wide (at least the card width plus 12) and as tall as the band; then the row of three HUD buttons (Undo, Hint, Can I still win?), 3 x 160 + 2 x 12 = 504 lpx; then `spare`, the rest of the band. On the cover, Spider's `spare` is 194 x 176 lpx and the other games' 538 x 176. 12 lpx of space (`V_GAP`) separates the table from each bar.
+- **Landscape HUD footprint.** A side column 420 lpx wide (`SIDE_WIDTH`), inside 16 lpx margins. From the top: a block of two touch rows, 332 lpx (`HUD_TOP_BLOCK`), for the menu, deal number and score; then `spare`; then the three button row, 504 lpx tall; then, in Spider only, the stock and the runs area side by side, each in half the column, as tall as a card or 160, whichever is more. The table takes the rest of the width.
+- **Sides.** Right-handed (the default) puts the side column on the left, the Spider stock and runs at the left of the bottom band, and on the table row the stock, waste and free cells on the left with the foundations on the right. Left-handed mirrors all of these. Columns never mirror (ARCH 10.3, RULES 1.8).
+- **Klondike, FreeCell and TriPeaks** keep the stock, waste, foundations and free cells on the table, in both layouts. Klondike: stock in slot 0, waste in slot 1, foundations in slots 3 to 6, columns below the row. FreeCell: free cells in slots 0 to 3, foundations in 4 to 7, columns below.
+- **The Draw 3 waste** shows its top 3 cards, each half a pitch (`WASTE_FAN`) further from the stock than the one under it. Its touch area spans two slots.
+- **TriPeaks.** The field is four rows, each row half a card height below the one above it, z order by row. The stock (slot 0) and waste (slot 2) sit in a row half a card height below the field, and the whole group is centered in the table's height. Each has a touch area of at least 160 x 160 lpx around the card.
+- **Card width caps.** The card width is the largest whole lpx that fits the row (`slots` cards and their gaps in the table's width), then at most 0.12 of the table's height (`MAX_WIDTH_OF_HEIGHT`), and in Spider landscape at most (420 - gap) / 2, so the stock and runs fit side by side in the side column. The height is the width x 1.4, rounded. Gaps are 6 lpx in portrait and 8 lpx in Klondike portrait and every landscape; margins are 13 lpx in portrait and 16 in landscape.
+- **Results on the Fold5.** Cover: Spider and TriPeaks 100 x 140 on a 106 pitch, FreeCell 126 x 176 on 132, Klondike 143 x 200 on 151 (ARCH 9.2, 9.7). Inner screen, with the taskbar left out of the safe area: Spider and TriPeaks 145 x 203 on 153, Klondike 211 x 295 on 219 (ARCH 9.8).
 
 App flow:
 
@@ -1457,7 +1528,7 @@ Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, chang
 | Sound | `sound` | on | `AudioService.set_enabled()` |
 | Ambient track | `ambient` | off | `AudioService.set_ambient()` |
 
-**How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state: every call takes the look or the style.
+**How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state apart from `CardArt`'s font cache (ARCH 10.1): every call takes the look or the style.
 
 **Applying a change** (`App.apply_settings()`): save settings.json, then build the new `CardLook`, then apply only what changed:
 
@@ -1512,12 +1583,12 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 
 | Thing | Budget |
 |---|---|
-| Card nodes | 104 at most (Spider), one `Sprite2D` each, plus at most one shadow `Sprite2D` each. The node count is the same in every style: a style without shadows hides them. |
+| Card nodes | 104 at most (Spider), one `Sprite2D` each and nothing else: no shadow sprites in any style (ARCH 10.1, Q12) |
 | Moving cards at once | 104 (the deal, a restart, the win) |
 | Particles alive | 300 in the win animation of any style, pooled `CPUParticles2D`, none during play |
 | Sound voices | 8, at most 3 of one sound |
 | Draw calls per frame | about 40 during play, about 80 during the win animation |
-| Card atlas memory | one atlas, for the current look only: about 64 cells (52 faces, the back, the 9 slot marks, a shadow). About 2.5 MB at the cover's Spider card (84 x 117 px), about 14 MB at the largest card (about 200 x 280 px, Klondike on the inner screen), at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
+| Card atlas memory | one atlas, for the current look only: 62 cells (52 faces, the back, the 9 slot marks). About 2.5 MB at the cover's Spider card (84 x 117 px), about 14 MB at the largest card (about 200 x 280 px, Klondike on the inner screen), at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
 | Sound memory | the current style's five sounds, about 100 KB, plus the shared ambient track |
 | Solver threads | 1, at low priority |
 | Solver memory | at most about 150 MB for `PHONE_MAX_STATES` positions. Measured (docs/reviews/solver-speed.md): 400,000 positions is about 101 MB in four suit Spider, about 70 MB in Klondike; a 3 s check keeps far fewer |
@@ -1538,6 +1609,8 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 ### 12.3 How cards are drawn: baked once
 
 - Every card face the deal can show (52 faces, in the current look), the current back and the empty pile marks are drawn once with `CardArt` into one atlas texture (src/render/card_atlas.gd), at the card's real pixel size on this screen, so they stay sharp. The same approach as Forkline's MapAtlas.
+- `CardArt` draws in lpx, so the bake calls it with lpx rects under a scaling transform, for example a `SubViewport` with `size_2d_override` and `size_2d_override_stretch` (ARCH 10.2). The cell size in pixels is the card size in lpx times the pixels per lpx of the current window.
+- No shadows: the card's own outline separates fanned cards (ARCH 10.1, Q12).
 - Baking renders a `SubViewport` once (`UPDATE_ONCE`) and keeps its texture. It runs again only when the card size in pixels or the `CardLook` changes (ARCH 10.2). The cell layout depends on the card size only, so a new atlas swaps in under every card at once.
 - Each card is a pooled `Sprite2D` showing a region of the atlas. During play a card only moves; its region changes when it turns over. No card is drawn with `_draw()` per frame.
 - All cards share one texture and one material, so the Compatibility renderer batches them into very few draw calls.
@@ -1574,7 +1647,7 @@ General rules (CLAUDE.md "Writing tests" applies):
 | tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; `TableLayout.slots()` for a stock with cards, an empty Klondike stock with and without a waste to recycle, and an empty Spider and TriPeaks stock; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
 | tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; `set_slots()` changes only the marks that changed; under reduced motion nothing slides and `play_win()` returns at once. |
 | tests/audio/ | audio-engineer | Every sound of every style renders, is not silent and never clips; `set_style()` swaps the set and an unknown style keeps the current one; voice caps hold; disabled means silent; every event `kind` of ARCH 4.3 maps to a sound. |
-| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on; every id in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
+| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on, the card edges of ARCH 10.1 (Q12) included; `CardLook.STYLES`, `TABLES` and `BACKS` equal `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS`, and every id has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
 
 ## 14. Hard stop A answers (2026-11-12)
 
@@ -1623,7 +1696,7 @@ Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Noth
 
 ## 15. Build order
 
-1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). Left for the next round: `Rules.event_kind()` (ARCH 4.1).
+1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). `Rules.event_kind()` followed in phase 5 round 1 (ARCH 4.1).
 2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh solve of a sample; the release check is ARCH 6.5), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
 3. **Phase 5, first: the cover Spider slice** (ARCH 15.1), proving ARCH 9 on the phone before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
 4. **Phase 5, then in parallel:** the theme with all three styles, `Palette` and `UiTheme` (art-director), the rest of render (render-engineer), every screen and the App (ui-engineer), audio. **The full size library run** was approved at hard stop B and started on 2026-11-12: 5,000 proven deals in each of the seven modes, at the limits in tools/deals/limits.gd. The DM runs it as a local script (CLAUDE.md), then the release check of ARCH 6.5. Its files replace the 100 deal library in data/deals/ with no code change.
@@ -1644,8 +1717,8 @@ Round 1. The art-director first, with a small delivery the DM integrates at once
 Round 2. Three agents in parallel (one on Opus, two on Sonnet).
 
 - **art-director:** the Lamplight look, ported from prototypes/styles/lamplight/ and prototypes/styles/shared/ into src/theme/: faces, the original court cards, Lamplight's own back and table, and all nine slot marks. The API does not change, so nothing else changes when it lands. Until step 4, the ids not drawn yet (`classic`, `modern`, `table_2` to `table_5`, `back_2` to `back_5`) draw Lamplight's own with no error, since they are known ids.
-- **ui-engineer:** `Layout` (ARCH 8.3) and `TableLayout` (ARCH 10.3) for the three Spider modes, in the portrait layout of ARCH 9.1 and the landscape layout of ARCH 9.8, with `placements()`, `hit()`, `slots()` and `drop_target()`, and `left_handed` honored. `TableLayout.build()` for the other modes comes in step 4. Tests: the tests/ui/ items for ARCH 8.2, 9 and 9.5, `slots()` for Spider, and drop snapping.
-- **render-engineer:** `TableView`, src/render/card_atlas.gd and `PerfProbe`. The slice needs `set_look()`, `set_layout_rects()`, `set_slots()`, `show_cards()` in both forms, `flush()`, `lift()`, `drag_to()`, `put_back()`, `shake()`, `is_busy()` and `settled`, built as ARCH 10.2 says. The other methods exist with their signatures and do the simplest correct thing until step 4: `set_reduced_motion()` stores the flag; `play_deal()` does what `show_cards(placements, false)` does, then emits `settled`; `show_hint()` draws a plain outline; `play_win()` returns at once and emits `settled`, as under reduced motion; `stop_win()` does nothing. No card shadows yet (Q12). Render proposes `STEP_MS` (Q4) here. Render tests `TableView` with placements built by hand, so it does not wait for `TableLayout`. Tests: the tests/render/ items of ARCH 13 that these methods cover, with the atlas checked for Lamplight only.
+- **ui-engineer:** `Layout` (ARCH 8.3) and `TableLayout` (ARCH 10.3) for the three Spider modes, in the portrait layout of ARCH 9.1 and the landscape layout of ARCH 9.8, with `placements()`, `hit()`, `slots()` and `drop_target()`, and `left_handed` honored. `TableLayout.build()` for the other modes comes in step 4. Tests: the tests/ui/ items for ARCH 8.2, 9 and 9.5, `slots()` for Spider, and drop snapping. Done in round 1, and ahead of plan: `TableLayout` already lays out all seven modes in both layouts (ARCH 10.3.1); step 4 only checks them on the phone.
+- **render-engineer:** `TableView`, src/render/card_atlas.gd and `PerfProbe`. The slice needs `set_look()`, `set_layout_rects()`, `set_slots()`, `show_cards()` in both forms, `flush()`, `lift()`, `drag_to()`, `put_back()`, `shake()`, `is_busy()` and `settled`, built as ARCH 10.2 says. The other methods exist with their signatures and do the simplest correct thing until step 4: `set_reduced_motion()` stores the flag; `play_deal()` does what `show_cards(placements, false)` does, then emits `settled`; `show_hint()` draws a plain outline; `play_win()` returns at once and emits `settled`, as under reduced motion; `stop_win()` does nothing. No card shadows, now or later (ARCH 10.1, Q12). Render proposes `STEP_MS` (Q4) here. Render tests `TableView` with placements built by hand, so it does not wait for `TableLayout`. Tests: the tests/render/ items of ARCH 13 that these methods cover, with the atlas checked for Lamplight only.
 
 Round 3. **ui-engineer:** the slice scene, once rounds 1 and 2 are in. Then the DM builds it for the phone and Bart judges it.
 
@@ -1675,8 +1748,7 @@ The DM also compares the PerfProbe numbers with ARCH 12.2. That is an early warn
 
 ## 16. Open questions
 
-None blocks phase 5. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4. Q6 was answered at hard stop B (the release check, ARCH 6.5), and Q11 was closed the same day: the phone's own settings are not read (ARCH 10.5). Their numbers are not used again.
+None blocks phase 5. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4. Q6 was answered at hard stop B (the release check, ARCH 6.5), and Q11 was closed the same day: the phone's own settings are not read (ARCH 10.5). Q12, card shadows, was settled after phase 5 round 1: there are none, and the card's outline separates fanned cards (ARCH 10.1). Their numbers are not used again.
 
 - **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight in the cover slice and used by all three styles, with auto-moves playing one after another.
 - **Q10. The ambient track and the style**, phase 5, for Bart. RULES 19.3.2 says a style sets "the sounds"; this contract gives each style its own five sounds and keeps one quiet ambient track for all three (ARCH 10.4), because the ambient track is the costly one to synthesize and is off by default. Recommendation: one shared ambient track. If Bart wants one per style, only src/audio/ changes: `set_style()` also swaps the ambient track, which then needs its own time budget.
-- **Q12. Card shadows**, before step 4, for the architect with the art-director and the render-engineer. ARCH 12.1 allows one shadow sprite per card and a shadow cell in the atlas, but `CardArt` has no way yet to draw a shadow or to say that a style has none. The architect settles the method before step 4 starts. The slice has no shadows.

@@ -12,7 +12,7 @@ class_name CardArt extends RefCounted
 ## side on one line, Large has the rank above the suit. Its size is the same
 ## on every card width from MIN_WIDTH up, and shrinks with the card below it.
 ##
-## Round 1 of phase 5: the index is final. Every style draws Lamplight for now.
+## Every style draws Lamplight until Classic table and Modern clean are drawn.
 
 const Lamplight := preload("res://src/theme/lamplight_art.gd")
 const Shapes := preload("res://src/theme/shapes.gd")
@@ -40,8 +40,6 @@ const _SUIT_HEIGHT_LARGE: float = 40.0
 const _LARGE_TOP: float = 5.0  # from the card's top to the rank's capitals
 const _LARGE_BOTTOM: float = 4.0  # from the suit's foot to the end of the strip
 const _TEN_GAP: float = 0.04  # the gap between the 1 and the 0 of the 10, a share of the size
-# Below the strip, the face's art leaves this gap.
-const _ART_GAP: float = 4.0
 
 static var _fonts: Dictionary[int, Font] = {}
 
@@ -69,16 +67,8 @@ static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, loo
 	var color: Color = suit_color(suit, look)
 	Lamplight.draw_body(canvas, rect, style, high)
 	_draw_index(canvas, rect, suit, rank, look, color)
-	var area: Rect2 = _art_rect(rect, look)
-	if area.size.y < area.size.x * 0.5:
-		# Large on a narrow card leaves no room below the index.
-		return
-	if rank == 1:
-		Lamplight.draw_ace(canvas, area, suit, color)
-	elif rank >= 11:
-		Lamplight.draw_court(canvas, area, suit, color, style, high)
-	else:
-		Lamplight.draw_pips(canvas, area, suit, rank, color)
+	var strip: float = strip_height(look) * minf(1.0, rect.size.x / MIN_WIDTH)
+	Lamplight.draw_art(canvas, rect, strip, suit, rank, color, style, high)
 
 
 ## The card back of look.back: back_1 is look.style's own back.
@@ -86,7 +76,7 @@ static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void:
 	var style: StringName = _style(look)
 	if not CardLook.BACKS.has(look.back):
 		push_error("CardArt.draw_back: unknown back %s" % look.back)
-	# Round 1: every back draws Lamplight's own.
+	# Until the unlockable backs are drawn, every back draws the style's own.
 	Lamplight.draw_back(canvas, rect, style, look.high_contrast)
 
 
@@ -176,15 +166,6 @@ static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, l
 		canvas.draw_string(font, pen, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
 	var ink: Rect2 = layout["suit"]
 	Shapes.draw_suit(canvas, suit, ink.get_center(), ink.size.y, color)
-
-
-## Below the strip, where pips and court art go.
-static func _art_rect(rect: Rect2, look: CardLook) -> Rect2:
-	var w: float = rect.size.x
-	var s: float = minf(1.0, w / MIN_WIDTH)
-	var top: float = rect.position.y + (strip_height(look) + _ART_GAP) * s
-	var side: float = w * 0.10
-	return Rect2(rect.position.x + side, top, w - side * 2.0, rect.end.y - w * 0.06 - top)
 
 
 ## A known style id; an unknown one is a programming error and draws Lamplight.

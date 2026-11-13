@@ -5,6 +5,7 @@ extends "res://tests/base_test.gd"
 ## index fitting the card for every rank and suit at both sizes.
 
 const Shapes := preload("res://src/theme/shapes.gd")
+const Lamplight := preload("res://src/theme/lamplight_art.gd")
 
 ## Card widths the layouts use: the cover's Spider and TriPeaks, FreeCell,
 ## Klondike, the inner screen's Spider, and a wide one.
@@ -140,6 +141,33 @@ func test_four_color_changes_only_clubs_and_diamonds() -> void:
 	assert_eq(CardArt.suit_color(Shapes.HEARTS, four), CardArt.suit_color(Shapes.HEARTS, plain))
 	assert_eq(CardArt.suit_color(Shapes.SPADES, four), CardArt.suit_color(Shapes.SPADES, plain))
 	assert_ne(CardArt.suit_color(Shapes.CLUBS, four), CardArt.suit_color(Shapes.DIAMONDS, four))
+
+
+func test_face_art_stays_below_the_strip_and_inside_the_card() -> void:
+	for size: int in [CardLook.NORMAL, CardLook.LARGE]:
+		var look: CardLook = _look(&"lamplight", size)
+		for w: float in WIDTHS:
+			var card: Rect2 = Rect2(Vector2(20.0, 30.0), Vector2(w, w * CardArt.ASPECT))
+			var area: Rect2 = Lamplight.art_area(card, CardArt.strip_height(look))
+			assert_true(area.position.y >= card.position.y + CardArt.strip_height(look), "art below the strip, size %d width %d" % [size, w])
+			assert_true(card.encloses(area), "art inside the card, size %d width %d" % [size, w])
+
+
+func test_which_faces_show_full_art() -> void:
+	# The rule in lamplight_art.gd: full art when the room below the strip is
+	# at least 0.6 of the card's width tall, else the index and a corner suit.
+	var expected: Dictionary = {
+		Vector2(100.0, 140.0): [true, false],  # Spider and TriPeaks on the cover
+		Vector2(126.0, 176.0): [true, false],  # FreeCell on the cover
+		Vector2(143.0, 200.0): [true, false],  # Klondike on the cover
+		Vector2(145.0, 203.0): [true, false],  # Spider on the inner screen
+		Vector2(212.0, 297.0): [true, true],
+	}
+	for card_size: Vector2 in expected:
+		var card: Rect2 = Rect2(Vector2.ZERO, card_size)
+		var full: Array = expected[card_size]
+		assert_eq(Lamplight.has_full_art(card, CardArt.strip_height(_look(&"lamplight", CardLook.NORMAL))), full[0], "Normal %s" % card_size)
+		assert_eq(Lamplight.has_full_art(card, CardArt.strip_height(_look(&"lamplight", CardLook.LARGE))), full[1], "Large %s" % card_size)
 
 
 func _mask(suit: int, n: int) -> PackedByteArray:

@@ -4,7 +4,7 @@ class_name TableArt extends RefCounted
 ## The table under the cards, and the player facing names of every style,
 ## table and back id (ARCH 10.1). Main thread only. Rects are in lpx.
 ##
-## Round 1 of phase 5: every table draws Lamplight's own. The names of the
+## Every table draws Lamplight's own until the rest are drawn. The names of the
 ## unlockable tables and backs are the art director's working names; their
 ## designs come in a later round.
 
@@ -45,5 +45,5 @@ static func draw_table(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void:
 		style = &"lamplight"
 	if not CardLook.TABLES.has(look.table):
 		push_error("TableArt.draw_table: unknown table %s" % look.table)
-	# Round 1: every table draws Lamplight's own.
+	# Until the other styles and the unlockable tables are drawn, every table is Lamplight's own.
 	Lamplight.draw_table(canvas, rect, style, look.high_contrast)
