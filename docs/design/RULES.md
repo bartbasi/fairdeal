@@ -12,6 +12,8 @@ On 2026-11-12 Bart accepted every recommendation in this section as written. Not
 
 Changes since hard stop A:
 - 2026-11-12: Bart decided the game makes no call into Android to read the phone's own settings. The phone's reduced motion and contrast settings are no longer used. 0.3.3, 19.6.1 and 19.7.2 changed.
+- 2026-11-12: After the first security review (finding N6), a saved daily date after today no longer blocks the daily record. New 16.11. 16.5 and 16.7 changed to point to it. Before, today's result was not stored and the streak could not grow until the future date came. No approved decision changed.
+- 2026-11-12: 10.3.4 now says why two moves never tie on all four keys. The rule itself is unchanged.
 
 ### 0.1 Decisions the brief asked for
 
@@ -597,6 +599,8 @@ Reason: these are almost always a finger landing near the right card, and a shak
 3. Source in pile order (1.8).
 4. Target in pile order (1.8).
 
+Two different moves never tie on all four keys. Once source and target are the same, only the group size can differ, and from one source a bigger group always has a higher bottom card (1.5), so key 2 already puts the smaller group first.
+
 The fallback never suggests a pointless move (10.4).
 
 **10.3.5** If neither step finds a move, the game shows "No helpful move found. Try Undo or Restart." Nothing is paid.
@@ -866,18 +870,48 @@ So every phone with the same date gets the same deal, with no network.
 **16.4.2** A won day stays won. A played day becomes won if the player later wins that day's deal, and that win counts for the streak (16.5) like any first win of the day.
 
 **16.5** The daily streak (0.2.9): the number of days in a row on which the player won at least one daily deal. One streak across all four games, plus a best daily streak.
-- On a daily win for date W, with L the date of the last daily win: if W equals L, nothing changes. If W is the day after L, the streak goes up by 1. If W is later than that, the streak becomes 1. If W is before L, nothing changes.
-- The streak shown is the stored streak if today is L or the day after L, and 0 otherwise.
+- On a daily win for date W, with L the date of the last daily win: first apply the 2 day limit of 16.11.4. Then: if W equals L, nothing changes. If W is the day after L, the streak goes up by 1. If W is later than that, the streak becomes 1. If W is before L, nothing changes.
+- The streak shown is the stored streak if today is on or before the day after L, and 0 otherwise. So it also shows while L is after today (16.11.3).
 
 **16.6** Playing it twice. The player can play today's daily deal again as often as they like, after a win or a loss. The day's result keeps the first win (its score, moves and time), even if it came after a loss (16.4.2). Later plays count in that mode's statistics like any game but do not change the day's result or the streak.
 
-**16.7** Changing the clock. The daily deal always follows the date the phone shows now. A player who sets the clock to another date gets that date's deal. A win for an earlier date than L never changes the streak (16.5). This cannot be fully prevented without a network, and it harms no one, since there are no leaderboards. Dates outside a far range (before 2000 or after 2200) are refused as saved data, so a tampered save cannot break the game.
+**16.7** Changing the clock. The daily deal always follows the date the phone shows now. A player who sets the clock to another date gets that date's deal. A win for an earlier date than L never raises the streak (16.5). It can lower it only through the 2 day limit (16.11.4). This cannot be fully prevented without a network, and it harms no one, since there are no leaderboards. Dates outside a far range (before 2000 or after 2200) are refused as saved data, so a tampered save cannot break the game.
 
 **16.8** Past days cannot be picked. Only today's deal is offered.
 
 **16.9** A daily deal is a library deal, so it is always winnable and "Show me how" always works for it.
 
 **16.10** Daily deals count in their mode's statistics and toward unlocks like any game.
+
+**16.11** Saved dates after today. The phone's date can go back: the player set the clock back, the clock was wrong, or the player flew west across time zones. Then the saved day of results (16.4) or the last win L (16.5) can be after today. The game has no network, so it cannot tell which of these happened. These rules keep today's daily open, keep the streak honest, and let each date count at most once in a streak.
+
+**16.11.1** Today's daily is never blocked. It can always be played, and it always counts in its mode's statistics and toward unlocks (16.10), whatever dates are saved.
+
+**16.11.2** The day's result. When a daily game dealt for date K ends, and the saved results are for any date other than K, earlier or later, they are cleared and the saved day becomes K. Then the game's result is stored as in 16.4 and 16.6.
+
+**16.11.3** The streak shown. While L is after today, the streak shown is the saved streak (16.5). It cannot grow until the phone's date passes L, because a win for a date before L adds nothing (16.5).
+
+**16.11.4** The 2 day limit. On a daily win for date W, before the steps of 16.5: if L is more than 2 days after W, the streak keeps only its days up to E, the date 2 days after W. A streak is a run of days in a row that ends at L, so:
+- k = the saved streak minus the number of days from E to L.
+- If k is 1 or more, the streak becomes k and L becomes E.
+- Otherwise the streak becomes 0 and there is no last win.
+
+Then the steps of 16.5 run as usual for W. The best daily streak never goes down. Only a daily win applies this limit. Opening the app, viewing the streak, a daily that is not won, and any other game never do.
+
+**16.11.5** Why 2 days. At any moment, the calendar dates of any two time zones are at most 2 days apart. So a last win up to 2 days ahead may be honest, from a trip or a clock that was a day off, and it is kept whole. A last win further ahead came from a phone date that was wrong when that win happened, or is wrong now. Kept whole, it would stop the streak from growing until that date comes, possibly for years.
+
+**16.11.6** What this gives.
+- No farming. The streak grows only by 1 for a win on the day after L (16.5). After any daily win, L is at most 2 days after that win's date. So a date never counts twice, and moving the clock never makes the streak higher than winning each of those dates' deals would.
+- No loss from travel or a clock that was a day off. A last win up to 2 days ahead is kept whole.
+- The cost. If the phone's date is now more than 2 days behind the last win, for example after a clock reset to an old date, a daily win before the date is fixed cuts the streak. The game cannot tell this from a clock that was set ahead earlier. Until that win, nothing is cut.
+
+**16.11.7** Worked examples. All dates are in November 2026.
+
+Example 1, the clock set ahead and back. On 12 Nov, L is 11 Nov and the streak is 5. The player sets the phone to 20 Nov and wins that day's Klondike. 20 Nov is not the day after 11 Nov, so the streak becomes 1 and L is 20 Nov (16.5). The player sets the clock back to 12 Nov. The Daily Deal card shows "Not played yet" for all four games, because the saved results are for 20 Nov. The streak shown is 1 (16.11.3). The player wins the 12 Nov FreeCell. The results become 12 Nov with FreeCell won (16.11.2). L is 8 days after 12 Nov, so E is 14 Nov and k = 1 minus 6, below 1: the streak becomes 0 with no last win. Then 16.5 makes the streak 1 with L 12 Nov. A win on 13 Nov makes it 2. The best daily streak stays at least 5.
+
+Example 2, a flight west. In Tokyo the player wins on 12 and 13 Nov, Tokyo dates: streak 8, L 13 Nov, results for 13 Nov. They land in Los Angeles, where it is still 12 Nov. The streak shown is 8. The card shows "Not played yet", because the results are for 13 Nov. If they win the 12 Nov Klondike, the results become 12 Nov and the streak stays 8: L is only 1 day after 12 Nov, so nothing is cut, and a win before L adds nothing. On 13 Nov in Los Angeles the streak shown is still 8, whether they play or not. A win on 14 Nov makes it 9.
+
+Example 3, trying to farm. On 12 Nov, L is 12 Nov and the streak is 10. The player sets the clock to 13, 14, 15 and 16 Nov in turn and wins each day's deal: streak 14, L 16 Nov. Back on 12 Nov, the streak shown is 14, for four future deals really won. If they play no daily from 12 to 16 Nov, a win on 17 Nov makes it 15, the same as winning every day from 13 to 17 Nov. If they win a daily again on 12 Nov, L is 4 days after 12 Nov, so E is 14 Nov and k = 14 minus 2 = 12. The streak becomes 12 with L 14 Nov, and the win itself adds nothing, since 12 Nov is before L. Wins on 13 and 14 Nov add nothing. A win on 15 Nov makes it 13, the same as winning every day from 13 to 15 Nov.
 
 ## 17. "Show me how"
 
