@@ -32,7 +32,7 @@ Each agent edits only what it owns, plus any path its task brief from the DM exp
 | CLAUDE.md, docs/BRIEF.md, docs/ASSETS.md, .claude/agents/, project.godot, LICENSE, NOTICE, README.md, .gitignore, .gitattributes, docs/.gdignore, tests/run_tests.gd, tests/base_test.gd, tests/project/, scenes/main.tscn, git | DM |
 | docs/design/ | game-designer |
 | docs/ARCHITECTURE.md | architect |
-| src/solver/, tools/deals/, data/deals/, tests/solver/ | solver-engineer |
+| src/solver/, tools/deals/, data/deals/, tests/solver/, docs/reviews/solver-speed.md | solver-engineer |
 | src/rules/, tests/rules/, src/save/, tests/save/ | rules-engineer |
 | docs/art/, src/theme/, prototypes/styles/, tools/icon/, icons/, tests/theme/ | art-director |
 | src/render/, shaders/, tests/render/ | render-engineer |
