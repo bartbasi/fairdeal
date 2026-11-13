@@ -77,6 +77,13 @@ if (Test-Path (Join-Path $Root '.git')) {
     Write-Host 'Not a git checkout: taken to be a clean copy of a commit.'
 }
 
+# build/ holds the APK and the export temp folder. An empty .gdignore keeps Godot
+# from scanning or importing anything in it (security review N8). It is created
+# before the import, and build/ is ignored by git.
+$BuildDir = Split-Path -Parent $Apk
+New-Item -ItemType Directory -Force -Path $BuildDir | Out-Null
+New-Item -ItemType File -Force -Path (Join-Path $BuildDir '.gdignore') | Out-Null
+
 # Import until Godot has written its class cache. The first import of a fresh
 # project can crash or stop early, and a rerun finishes the job.
 Write-Host 'Importing the project...'

@@ -68,6 +68,12 @@ case "$code" in
 		;;
 esac
 
+# build/ holds the APK and the export temp folder. An empty .gdignore keeps Godot
+# from scanning or importing anything in it (security review N8). It is created
+# before the import, and build/ is ignored by git.
+mkdir -p "$root/build"
+: > "$root/build/.gdignore"
+
 # Import until Godot has written its class cache. The first import of a fresh
 # project can crash or stop early, and a rerun finishes the job.
 echo "Importing the project..."

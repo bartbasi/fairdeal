@@ -10,8 +10,11 @@
 #   1. the APK requests no permissions at all;
 #   2. only arm64-v8a native code is inside;
 #   3. LICENSE, NOTICE and the font license (src/theme/fonts/OFL.txt) are
-#      inside, every file under data/ is inside (a note while data/ is empty),
-#      and tools, tests, docs, prototypes and scripts are not;
+#      inside, and tools, tests, docs, prototypes and scripts are not;
+#   3b. under data/ the APK holds only each mode folder's deals.json and
+#      lines_NNN.json (a stray .tmp or any other name fails and is named), and
+#      the set of files under data/ is the same in the repo and the APK (an APK
+#      older or newer than the library fails and the files are named);
 #   4. the manifest has portrait, resizeable, the configChanges a foldable
 #      needs, appCategory game and allowBackup false;
 #   5. the package, version code and version name match export_presets.cfg;
@@ -96,23 +99,41 @@ done
 
 echo
 echo "== Files under data/ =="
-data_files="$(cd "$root" 2> /dev/null && find data -type f ! -name '*.uid' 2> /dev/null | sort || true)"
-if [ -z "$data_files" ]; then
-	echo "Note: data/ has no files yet, so there is nothing to check. This check runs once it has."
-else
-	data_count=0
-	data_missing=0
-	while IFS= read -r f; do
-		[ -n "$f" ] || continue
-		data_count=$((data_count + 1))
-		if ! printf '%s\n' "$entries" | grep -qxF "assets/$f"; then
-			echo "FAIL: assets/$f is missing from the APK."
-			data_missing=1
-			failed=1
-		fi
-	done <<< "$data_files"
-	echo "$data_count file(s) under data/ checked."
-	[ "$data_missing" -eq 0 ] && echo "Every file under data/ is inside."
+# The APK may hold only the deal library: each mode folder's deals.json and
+# lines_NNN.json. Godot adds no companion entries for these JSON files (checked
+# on a real APK: none), so none are allowed. Anything else is named and fails.
+# The repo and the APK must also hold the same files, so an APK built before
+# the library last changed fails.
+modes="klondike_1|klondike_3|spider_1|spider_2|spider_4|freecell|tripeaks"
+allowed="^assets/data/deals/($modes)/(deals\.json|lines_[0-9]{3}\.json)\$"
+apk_data="$(printf '%s\n' "$entries" | grep '^assets/data/' | sort || true)"
+repo_data="$(cd "$root" 2> /dev/null && find data -type f ! -name '*.uid' 2> /dev/null | sed 's|^|assets/|' | sort || true)"
+stray="$(printf '%s\n' "$apk_data" | grep -v '^$' | grep -Ev "$allowed" || true)"
+if [ -n "$stray" ]; then
+	printf '%s\n' "$stray" | sed 's/^/  /'
+	echo "FAIL: the APK holds files under data/ that are not a mode folder's deals.json or lines_NNN.json (listed above). Remove them from the repo and rebuild."
+	failed=1
+fi
+for m in ${modes//|/ }; do
+	if ! printf '%s\n' "$apk_data" | grep -qxF "assets/data/deals/$m/deals.json"; then
+		echo "FAIL: assets/data/deals/$m/deals.json is missing from the APK."
+		failed=1
+	fi
+done
+only_repo="$(comm -23 <(printf '%s\n' "$repo_data" | grep -v '^$') <(printf '%s\n' "$apk_data" | grep -v '^$'))"
+only_apk="$(comm -13 <(printf '%s\n' "$repo_data" | grep -v '^$') <(printf '%s\n' "$apk_data" | grep -v '^$'))"
+if [ -n "$only_repo" ]; then
+	printf '%s\n' "$only_repo" | sed 's|^assets/|  |'
+	echo "FAIL: these files are in the repo but not in the APK (listed above). The APK is older than the library. Rebuild it."
+	failed=1
+fi
+if [ -n "$only_apk" ]; then
+	printf '%s\n' "$only_apk" | sed 's|^assets/|  |'
+	echo "FAIL: these files are in the APK but not in the repo (listed above). The APK is not from this tree. Rebuild it."
+	failed=1
+fi
+if [ -z "$stray" ] && [ -z "$only_repo" ] && [ -z "$only_apk" ]; then
+	echo "$(printf '%s\n' "$apk_data" | grep -c .) file(s) under data/, the same set in the repo and the APK, all named as the library names them."
 fi
 
 echo

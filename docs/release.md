@@ -26,6 +26,8 @@ The script:
 
 On any failure it prints `BUILD FAILED: ...` and exits 1. If you pipe the output, check the exit code too, or look for the `Built` line.
 
+Before the import, `build.sh` and `build.ps1` create an empty `build/.gdignore`, so Godot never scans or imports the APK or the export temp folder. `build/` is ignored by git.
+
 Godot gets the Android SDK, the JDK and the debug keystore from its Editor Settings, never from this repo. The debug keystore is in `%APPDATA%\Godot\keystores\`.
 
 ## Build from a clean tree
@@ -48,7 +50,11 @@ It lists everything the APK bundles and the Java packages in its `classes*.dex`,
 - `LICENSE`, `NOTICE` and `src/theme/fonts/OFL.txt` are inside, and tools, tests, docs, prototypes and scripts are not;
 - the manifest is portrait, resizeable, has the configChanges a foldable needs, appCategory game and no backup;
 - the package, version code and version name match `export_presets.cfg`;
+- under `data/` the APK holds only each mode folder's `deals.json` and `lines_NNN.json` (modes klondike_1, klondike_3, spider_1, spider_2, spider_4, freecell, tripeaks). Any other name, such as a leftover `.tmp`, fails and is printed. Godot adds no companion entries for these files, so none are allowed;
+- the files under `data/` are the same set in the repo and in the APK. A file the repo has and the APK lacks means the APK is older than the library (rebuild). A file only the APK has means it is not from this tree. Both fail and name the files;
 - every bundled third party part is credited in `NOTICE` and `README.md`.
+
+The export filter keeps `data/*` and does not exclude `*.tmp`. A failed library write would otherwise be hidden, so the check reports it instead.
 
 Exit code 0 is a pass, 1 a failure, 2 an uncredited part. The Outfit font ships as Godot's imported font resource, not as a raw `.ttf`.
 
