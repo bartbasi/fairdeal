@@ -5,7 +5,6 @@ class_name Replay extends RefCounted
 ## It never touches a Game, statistics, score, unlocks or the daily result (RULES 17.3).
 ## Every move is checked with Rules.is_legal() before it is played.
 
-var _mode: StringName = &""
 var _board: Board = null
 var _line: PackedInt32Array = PackedInt32Array()
 var _position: int = 0
@@ -18,7 +17,6 @@ static func create(mode: StringName, deal: int, line: PackedInt32Array) -> Repla
 	if board == null:
 		return null
 	var replay: Replay = Replay.new()
-	replay._mode = mode
 	replay._board = board
 	replay._line = line.duplicate()
 	replay._failed = line.is_empty()
@@ -30,9 +28,10 @@ func board() -> Board:
 	return _board
 
 
-## Plays the next move and returns its event, in the shape of ARCH 4.3 ("auto" is
-## false: these are the solver's moves, not auto-moves). {} when the replay is done or
-## has failed, and when the move is not legal, which makes it fail.
+## Plays the next move and returns its event, in the shape of ARCH 4.3, with the kind from
+## Rules.event_kind() ("auto" is false: these are the solver's moves, not auto-moves). {}
+## when the replay is done or has failed, and when the move is not legal, which makes it
+## fail.
 func step() -> Dictionary:
 	if _failed or _position >= _line.size():
 		return {}
@@ -40,7 +39,7 @@ func step() -> Dictionary:
 	if Rules.is_won(_board) or not Rules.is_legal(_board, move):
 		_failed = true
 		return {}
-	var kind: StringName = _kind_of(move)
+	var kind: StringName = Rules.event_kind(_board, move)
 	var token: int = Rules.apply(_board, move)
 	_position += 1
 	var won: bool = Rules.is_won(_board)
@@ -70,29 +69,3 @@ func is_done() -> bool:
 ## A move was not legal, or the line ended without a win, or won before its end.
 func failed() -> bool:
 	return _failed
-
-
-## The event kind of ARCH 4.3, from the move and the position before it.
-func _kind_of(move: int) -> StringName:
-	var from_kind: Board.Kind = _board.kind(Move.from(move))
-	var to_kind: Board.Kind = _board.kind(Move.to(move))
-	match Modes.game_of(_mode):
-		&"klondike":
-			if from_kind == Board.Kind.STOCK:
-				return &"draw"
-			if to_kind == Board.Kind.STOCK:
-				return &"recycle"
-			if to_kind == Board.Kind.FOUNDATION:
-				return &"to_foundation"
-			if from_kind == Board.Kind.FOUNDATION:
-				return &"from_foundation"
-			return &"to_column"
-		&"spider":
-			return &"deal_row" if from_kind == Board.Kind.STOCK else &"to_column"
-		&"freecell":
-			if to_kind == Board.Kind.CELL:
-				return &"to_cell"
-			if to_kind == Board.Kind.FOUNDATION:
-				return &"to_foundation"
-			return &"to_column"
-	return &"draw" if from_kind == Board.Kind.STOCK else &"to_waste"

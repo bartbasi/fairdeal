@@ -3,21 +3,23 @@
 extends "res://tests/base_test.gd"
 ## The solver against a brute force on many small positions in every game: random ones
 ## in Klondike and FreeCell, and in Spider and TriPeaks positions near the end of real
-## deals (Spider from the shipped library), some after a move off the winning line. The brute force tries every legal move
-## from Rules.legal_moves() with no pruning, and keys positions its own way. Where it
-## finds a win, the solver must answer WIN with a line that wins; where it proves there
-## is none, the solver must answer NO_WIN. This checks that the solver's pruning, forced
-## moves and keys never lose a win and never invent one. Fixed seeds throughout.
+## deals, some after a move off the winning line. Spider takes the first entries of the
+## shipped library and their stored lines; TriPeaks solves deals 1 to 12. The brute force
+## tries every legal move from Rules.legal_moves() with no pruning, and keys positions its
+## own way. Where it finds a win, the solver must answer WIN with a line that wins; where
+## it proves there is none, the solver must answer NO_WIN. This checks that the solver's
+## pruning, forced moves and keys never lose a win and never invent one. Fixed seeds
+## throughout.
 
 const Helper: GDScript = preload("res://tests/solver/helper.gd")
 const BRUTE_LIMIT: int = 6000
 const SOLVE_NODES: int = 100000
 
 
-## Checks count positions made by make (a Callable taking a Pcg32). Positions too big for
-## the brute force are skipped; at least need of them must be decided, and at least one
-## must be a win. Lost ones are counted in the message; the positions built to be lost in
-## test_positions.gd cover NO_WIN in every game.
+## Checks count positions made by make (a Callable taking a Pcg32 and the case number).
+## Positions too big for the brute force are skipped; at least need of them must be
+## decided, and at least one must be a win. Lost ones are counted in the message; the
+## positions built to be lost in test_positions.gd cover NO_WIN in every game.
 func _cross_check(name: String, seed: int, count: int, need: int, make: Callable, limit: int = BRUTE_LIMIT) -> void:
 	var rng: Pcg32 = Pcg32.new(seed, 99)
 	var decided: int = 0
@@ -59,8 +61,12 @@ func test_spider_agrees_with_brute_force() -> void:
 	var library: DealLibrary = DealLibrary.load_from()
 	for mode: StringName in [Modes.SPIDER_2, Modes.SPIDER_4]:
 		_cross_check(String(mode), 4, 6, 1, func(rng: Pcg32, i: int) -> Board:
-			return Helper.ending(mode, library.deal_at(mode, i >> 1), 1 + rng.below(2), i % 2 == 1, rng), 2000)
+			var deal: int = library.deal_at(mode, i >> 1)
+			return Helper.ending(mode, deal, library.line(mode, deal), 1 + rng.below(2), i % 2 == 1, rng), 2000)
 
 
 func test_tripeaks_agrees_with_brute_force() -> void:
-	_cross_check("tripeaks", 5, 24, 12, func(rng: Pcg32, i: int) -> Board: return Helper.ending(Modes.TRIPEAKS, 1 + (i >> 1), 6 + rng.below(10), i % 2 == 1, rng))
+	_cross_check("tripeaks", 5, 24, 12, func(rng: Pcg32, i: int) -> Board:
+		var deal: int = 1 + (i >> 1)
+		var solved: SolveResult = Solver.solve(Deal.layout(Modes.TRIPEAKS, deal), 0, 30000, 0)
+		return Helper.ending(Modes.TRIPEAKS, deal, solved.line, 6 + rng.below(10), i % 2 == 1, rng))

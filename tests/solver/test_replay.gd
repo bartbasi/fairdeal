@@ -41,6 +41,33 @@ func test_a_replay_plays_a_line_to_a_win_in_every_game() -> void:
 		assert_eq(replay.step(), {}, "nothing to play after the win")
 
 
+## For every move of a few stored lines, Game.play() with auto-move off and Replay.step()
+## give the same event: the same kind (both from Rules.event_kind()), points, flips, runs,
+## win and board.
+func test_replay_events_match_game_events_on_stored_lines() -> void:
+	var library: DealLibrary = DealLibrary.load_from()
+	for mode: StringName in Modes.ALL:
+		for index: int in [0, library.size(mode) - 1]:
+			var deal: int = library.deal_at(mode, index)
+			var line: PackedInt32Array = library.line(mode, deal)
+			assert_false(line.is_empty(), "%s deal %d has a line" % [mode, deal])
+			var game: Game = Game.create(mode, deal)
+			var replay: Replay = Replay.create(mode, deal, line)
+			for i: int in line.size():
+				var played: Array[Dictionary] = game.play(line[i], false)
+				var stepped: Dictionary = replay.step()
+				var name: String = "%s deal %d move %d" % [mode, deal, i]
+				assert_eq(played.size(), 1, name + ": one event from Game")
+				if played.size() != 1 or stepped.is_empty():
+					fail(name + ": no event to compare")
+					break
+				var expected: Dictionary = played[0]
+				for key: String in ["move", "kind", "auto", "points", "flipped", "runs", "won"]:
+					assert_eq(stepped[key], expected[key], name + ": " + key)
+				assert_true((stepped["board"] as Board).equals(expected["board"] as Board), name + ": board")
+			assert_true(replay.is_done() and game.is_won(), "%s deal %d: both end won" % [mode, deal])
+
+
 func test_event_kinds_follow_the_moves() -> void:
 	var replay: Replay = Replay.create(Modes.KLONDIKE_1, 1, PackedInt32Array([Move.make(0, 1, 1)]))
 	assert_eq(replay.step()["kind"], &"draw")

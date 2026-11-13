@@ -172,19 +172,14 @@ static func random_small(mode: StringName, rng: Pcg32, most_missing: int) -> Boa
 	return board
 
 
-## A position near the end of a real game: the winning line of a deal (the stored one
-## when the deal is in the shipped library, else a fresh solve) is played up to back moves
-## before its end. With stray true, one more legal move is then played that is not the
-## line's next move, when there is one, so the position may be lost. Null when no line
-## is found.
-static func ending(mode: StringName, deal: int, back: int, stray: bool, rng: Pcg32) -> Board:
-	var board: Board = Deal.layout(mode, deal)
-	var line: PackedInt32Array = DealLibrary.load_from().line(mode, deal)
+## A position near the end of a real game: line, a winning line of the deal, is played up
+## to back moves before its end. With stray true, one more legal move is then played that
+## is not the line's next move, when there is one, so the position may be lost. Null when
+## line is empty (no line was found).
+static func ending(mode: StringName, deal: int, line: PackedInt32Array, back: int, stray: bool, rng: Pcg32) -> Board:
 	if line.is_empty():
-		var result: SolveResult = Solver.solve(board, 0, 30000, 0)
-		if result.outcome != SolveResult.WIN:
-			return null
-		line = result.line
+		return null
+	var board: Board = Deal.layout(mode, deal)
 	var stop: int = maxi(0, line.size() - back)
 	for i: int in stop:
 		Rules.apply(board, line[i])
