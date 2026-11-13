@@ -4,10 +4,10 @@ Pitch for hard stop A. Slice code: prototypes/styles/lamplight/lamplight_style.g
 
 ## The idea
 
-A wooden table on a quiet evening, under one soft lamp. Cream cards with warm, gentle shadows. It should feel like a game of cards at the kitchen table after dinner: cozy, unhurried, easy on the eyes.
+A wooden table on a quiet evening, under one soft lamp. Cream cards with a warm tan edge. It should feel like a game of cards at the kitchen table after dinner: cozy, unhurried, easy on the eyes.
 
 - Table: vertical planks in slightly different browns, with fine grain lines, a warm pool of light near the top and darker edges.
-- Cards: warm cream, a thin printed inner line like an old card, rounder corners and a longer, softer, warm tinted shadow than the other styles.
+- Cards: warm cream, rounder corners, and a firm warm tan edge. There are no card shadows in any style (ARCH 10.1): the edge parts each card from the one below.
 - Number cards: traditional pip layouts, in a deep brick red and a warm near black.
 - Court cards: the same original bust as Classic, in a warmer palette (oxblood, deep teal, olive, ochre gold), standing in an arched window with a soft lamp glow behind the head.
 - Back: deep forest green with a gold double border, a small sun of soft rays in the middle, and the four suits around it.
@@ -77,7 +77,7 @@ Bart chose Lamplight as the default style at hard stop A (2026-11-12). The pitch
 
 - Index: Outfit at weight 600. Normal has the rank and the suit on one line (rank capitals 44 lpx, 2.3 mm on the cover). Large has the rank above the suit (capitals 54 lpx, 2.85 mm). The sizes are the same on every card width, so the strip and peek heights of ARCH 9.3 hold everywhere. The 10 is drawn as two glyphs set close.
 - Below the index, one rule on every card size. When the room left below the strip is at least 0.6 of the card's width tall, the face is full: traditional pips for 2 to 10, one large suit in a soft warm glow for the Ace, and the court figure for J, Q and K. When there is less room, the face shows a suit mark upside down in the bottom right corner, as on the lower half of a traditional card. That is Large on every cover card (100, 126 and 143 lpx wide) and on the inner screen's Spider card (145). Squeezed pips or figures would be too small to read there.
-- The card edge is a firm tan line (3.4:1 on the face), so fanned columns read without shadows.
+- The card edge is a firm tan line (3.4:1 on the face). It is what parts fanned cards: no style draws card shadows (ARCH 10.1, settled 2026-11-12).
 
 | Card | Normal | Large |
 |---|---|---|
@@ -127,11 +127,11 @@ In src/theme/palette.gd, High contrast off and on.
 
 ### Contrast checks
 
-`godot --headless --path . --script res://tests/theme/contrast_check.gd` prints every check and exits 1 if any fails. tests/theme/test_contrast.gd runs the same checks with the suite. For Lamplight, with High contrast off and on: the four index colors on the face (4.5:1), and as graphics (3:1) the face on the lit and the dark table, the card edge on a face, a face on a card back, the back's border on both tables, the back's field on its border, the back's gold on its field, and the pile marks on both tables. The lowest are 3.36:1 (the card edge) and 4.66:1 (a face on the lit table) with High contrast off. Classic table, Modern clean and the unlockable tables and backs join the checks when they are drawn.
+`godot --headless --path . --script res://tests/theme/contrast_check.gd` prints every check and exits 1 if any fails. tests/theme/test_contrast.gd runs the same checks with the suite. They cover all three styles, the unlockable tables and the unlockable backs: see UNLOCKABLES.md. For Lamplight the lowest are 3.36:1 (the card edge on a face) and 4.66:1 (a face on the lightest wood) with High contrast off.
 
 ### Sheets
 
-Drawn by prototypes/styles/theme_sheet.gd at the cover's pixel scale: screens/lamplight_index_sheet.png, screens/lamplight_deck_100.png, screens/lamplight_deck_143.png, screens/lamplight_spider_normal.png, screens/lamplight_spider_large.png, and screens/lamplight_court_sheet_v2.png (court cards at 212 x 297, High contrast, four-color and every pile mark).
+Drawn by prototypes/styles/theme_sheet.gd at the cover's pixel scale: screens/lamplight_index_sheet.png, screens/lamplight_deck_100.png, screens/lamplight_deck_143.png, screens/lamplight_spider_normal.png, screens/lamplight_spider_large.png, and screens/lamplight_court_sheet_v2.png (court cards at 212 x 297, High contrast, four-color and every pile mark). The pile marks and the face rule are shared by all three styles (src/theme/shapes.gd), and so is the court figure with Classic table (src/theme/figure.gd).
 
 ## Store icon (512 x 512)
 
@@ -151,6 +151,6 @@ Warmer and softer: a lower, duller swish for the deal, a lower flip click, a dee
 
 - Wood grain is a texture behind the cards. I kept it low contrast, but in bright sun some players may find it busier than flat felt. A flatter table could be one of the unlockable tables.
 - Brown can read as dull or dated if the light is wrong. The lamp glow is what keeps it cozy; it needs checking on the phone at low brightness and in daylight.
-- Cream cards on brown is less contrast between card and table than white on green. The soft shadow carries the edge. Face down cards (green on brown) stand out well.
+- Cream cards on brown is less contrast between card and table than white on green. The card's tan edge carries the separation, at 4.7:1 for a face on the lightest wood. Face down cards (a cream rim around green) stand out well.
 - Shared figures with Classic: if Bart picks this, the court figures could get a little more warmth of their own in the design system phase.
 - The name Lamplight is also on the name shortlist. If the app is not named Lamplight, the style name is only internal and that is fine.

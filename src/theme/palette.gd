@@ -4,8 +4,8 @@ class_name Palette extends RefCounted
 ## The color tokens of play, per style, with High contrast off and on
 ## (ARCH 10.1). The tokens are listed in docs/art/LAMPLIGHT.md.
 ##
-## Only Lamplight has its own colors so far. Classic table and Modern clean
-## use Lamplight's until their round.
+## Each style has its own tokens. The unlockable tables and backs are one
+## design in every style, so their tokens (SHARED) answer under any style.
 
 const LAMPLIGHT: Dictionary[StringName, Color] = {
 	# Card faces and the index.
@@ -97,12 +97,186 @@ const LAMPLIGHT_HIGH: Dictionary[StringName, Color] = {
 }
 
 
-## A color token of a style. An unknown style or token is a programming error.
+const CLASSIC: Dictionary[StringName, Color] = {
+	&"face": Color("#ffffff"),
+	&"face_edge": Color("#80888f"),  # 3.6:1 on the face
+	&"red": Color("#c0182b"),
+	&"black": Color("#1b1b1f"),
+	&"club_four": Color("#1e7a3c"),
+	&"diamond_four": Color("#1f55b8"),
+	&"ace_ring": Color("#c99a2e"),
+	&"court_frame": Color("#f7f0e0"),
+	&"court_line": Color("#1b1b1f"),
+	&"gold": Color("#e2ae2f"),
+	&"trim": Color("#f7f0e0"),
+	&"robe_k": Color("#b3242f"),
+	&"robe_q": Color("#2b4c9b"),
+	&"robe_j": Color("#25774b"),
+	&"leaf": Color("#3e7d3a"),
+	&"petal": Color("#e05d6f"),
+	&"skin_0": Color("#7d5236"),
+	&"skin_1": Color("#ad744d"),
+	&"skin_2": Color("#d39b72"),
+	&"skin_3": Color("#f1c8a0"),
+	&"hair_0": Color("#1d1c22"),
+	&"hair_1": Color("#c7ad78"),
+	&"hair_2": Color("#8b3f1f"),
+	&"hair_3": Color("#3a2a20"),
+	&"back": Color("#a51e2e"),
+	&"back_line": Color("#c84a55"),
+	&"back_edge": Color("#ffffff"),
+	&"felt": Color("#227550"),
+	&"felt_edge": Color("#0f422b"),
+	&"fleck": Color("#ffffff0d"),
+	&"slot": Color("#ffffffb3"),
+	&"slot_fill": Color("#00000024"),
+}
+
+const CLASSIC_HIGH: Dictionary[StringName, Color] = {
+	&"face": Color("#ffffff"),
+	&"face_edge": Color("#474e55"),
+	&"red": Color("#a3101f"),
+	&"black": Color("#0a0a0c"),
+	&"club_four": Color("#135e2d"),
+	&"diamond_four": Color("#17459a"),
+	&"ace_ring": Color("#9c7414"),
+	&"court_frame": Color("#fbf6ea"),
+	&"court_line": Color("#0a0a0c"),
+	&"gold": Color("#d39a14"),
+	&"trim": Color("#fbf6ea"),
+	&"robe_k": Color("#9a1823"),
+	&"robe_q": Color("#203f86"),
+	&"robe_j": Color("#1b6640"),
+	&"leaf": Color("#2f6a2c"),
+	&"petal": Color("#d24a5d"),
+	&"skin_0": Color("#7d5236"),
+	&"skin_1": Color("#ad744d"),
+	&"skin_2": Color("#d39b72"),
+	&"skin_3": Color("#f1c8a0"),
+	&"hair_0": Color("#121116"),
+	&"hair_1": Color("#b69a62"),
+	&"hair_2": Color("#7a3416"),
+	&"hair_3": Color("#2a1d15"),
+	&"back": Color("#8c1525"),
+	&"back_line": Color("#c24050"),
+	&"back_edge": Color("#ffffff"),
+	&"felt": Color("#1b5f41"),
+	&"felt_edge": Color("#0b3321"),
+	&"fleck": Color("#ffffff00"),
+	&"slot": Color("#ffffff"),
+	&"slot_fill": Color("#00000038"),
+}
+
+const MODERN: Dictionary[StringName, Color] = {
+	&"face": Color("#ffffff"),
+	&"face_edge": Color("#7a8796"),  # 3.7:1 on the face
+	&"red": Color("#cf2d38"),
+	&"black": Color("#1e2a36"),
+	&"club_four": Color("#1d7a44"),
+	&"diamond_four": Color("#2357b5"),
+	&"accent": Color("#ef7f5f"),
+	&"crown": Color("#e8a33b"),
+	&"back": Color("#d05a42"),
+	&"back_pattern": Color("#b84a34"),
+	&"back_edge": Color("#ffffff"),
+	&"table": Color("#243242"),
+	&"table_top": Color("#2f4258"),
+	&"slot": Color("#ffffff9e"),
+	&"slot_fill": Color("#ffffff0d"),
+}
+
+const MODERN_HIGH: Dictionary[StringName, Color] = {
+	&"face": Color("#ffffff"),
+	&"face_edge": Color("#3d4753"),
+	&"red": Color("#a81b25"),
+	&"black": Color("#0d141b"),
+	&"club_four": Color("#135f33"),
+	&"diamond_four": Color("#17449a"),
+	&"accent": Color("#e0623f"),
+	&"crown": Color("#d98c14"),
+	&"back": Color("#b0432c"),
+	&"back_pattern": Color("#8a321f"),
+	&"back_edge": Color("#ffffff"),
+	&"table": Color("#1a2532"),
+	&"table_top": Color("#1f2c3b"),
+	&"slot": Color("#ffffff"),
+	&"slot_fill": Color("#ffffff14"),
+}
+
+## The unlockable tables (t2 to t5) and backs (b2 to b5), the same in every
+## style. Each table has a light and a dark tone; the light one is where it is
+## brightest, and stays dark enough for every style's faces at 4.5:1.
+const SHARED: Dictionary[StringName, Color] = {
+	&"t2_light": Color("#1d5e45"),  # Pine felt
+	&"t2_dark": Color("#0c2e21"),
+	&"t3_light": Color("#21426a"),  # Harbor blue
+	&"t3_dark": Color("#0d1d31"),
+	&"t3_line": Color("#ffffff0a"),
+	&"t4_light": Color("#57284f"),  # Plum velvet
+	&"t4_dark": Color("#240c21"),
+	&"t5_light": Color("#3b3d40"),  # Charcoal
+	&"t5_dark": Color("#1b1c1e"),
+	&"t5_fleck": Color("#ffffff0f"),
+	&"rim": Color("#f7f3ea"),  # every unlockable back's border
+	&"rim_edge": Color("#7f786b"),
+	&"b2_field": Color("#24432f"),  # Tartan
+	&"b2_band": Color("#1c2e4d"),
+	&"b2_line": Color("#d9b45a"),
+	&"b3_field": Color("#1f4f7a"),  # Blue waves
+	&"b3_wave": Color("#cfe0ee"),
+	&"b4_field": Color("#5a1f26"),  # Golden leaves
+	&"b4_leaf": Color("#d9a441"),
+	&"b5_field": Color("#1a1f45"),  # Night sky
+	&"b5_star": Color("#f3e6b0"),
+}
+
+const SHARED_HIGH: Dictionary[StringName, Color] = {
+	&"t2_light": Color("#164d38"),
+	&"t2_dark": Color("#0a271c"),
+	&"t3_light": Color("#19355a"),
+	&"t3_dark": Color("#0b192a"),
+	&"t3_line": Color("#ffffff00"),
+	&"t4_light": Color("#47203f"),
+	&"t4_dark": Color("#1f0a1c"),
+	&"t5_light": Color("#2e3033"),
+	&"t5_dark": Color("#18191b"),
+	&"t5_fleck": Color("#ffffff00"),
+	&"rim": Color("#ffffff"),
+	&"rim_edge": Color("#4a453c"),
+	&"b2_field": Color("#1b3524"),
+	&"b2_band": Color("#14223b"),
+	&"b2_line": Color("#ecc76a"),
+	&"b3_field": Color("#173f63"),
+	&"b3_wave": Color("#e6f0f8"),
+	&"b4_field": Color("#4a171d"),
+	&"b4_leaf": Color("#ebb850"),
+	&"b5_field": Color("#13173a"),
+	&"b5_star": Color("#fff3c4"),
+}
+
+
+## A color token of a style, or of the unlockable tables and backs (any
+## style). An unknown style or token is a programming error.
 static func color(style: StringName, high_contrast: bool, token: StringName) -> Color:
-	if not CardLook.STYLES.has(style):
-		push_error("Palette: unknown style %s" % style)
-	var table: Dictionary[StringName, Color] = LAMPLIGHT_HIGH if high_contrast else LAMPLIGHT
-	if not table.has(token):
-		push_error("Palette: unknown token %s" % token)
-		return Color.MAGENTA
-	return table[token]
+	var table: Dictionary[StringName, Color] = _style_tokens(style, high_contrast)
+	if table.has(token):
+		return table[token]
+	var shared: Dictionary[StringName, Color] = SHARED_HIGH if high_contrast else SHARED
+	if shared.has(token):
+		return shared[token]
+	push_error("Palette: unknown token %s" % token)
+	return Color.MAGENTA
+
+
+## The tokens of one style. An unknown style is a programming error and gets
+## Lamplight's.
+static func _style_tokens(style: StringName, high_contrast: bool) -> Dictionary[StringName, Color]:
+	match style:
+		&"lamplight":
+			return LAMPLIGHT_HIGH if high_contrast else LAMPLIGHT
+		&"classic":
+			return CLASSIC_HIGH if high_contrast else CLASSIC
+		&"modern":
+			return MODERN_HIGH if high_contrast else MODERN
+	push_error("Palette: unknown style %s" % style)
+	return LAMPLIGHT_HIGH if high_contrast else LAMPLIGHT

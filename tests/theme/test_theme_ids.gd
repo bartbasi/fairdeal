@@ -81,11 +81,31 @@ func test_look_defaults_copy_and_equals() -> void:
 
 
 func test_palette_has_the_same_tokens_with_high_contrast_on_and_off() -> void:
-	assert_eq(Palette.LAMPLIGHT.keys(), Palette.LAMPLIGHT_HIGH.keys())
+	var pairs: Array = [
+		[&"lamplight", Palette.LAMPLIGHT, Palette.LAMPLIGHT_HIGH],
+		[&"classic", Palette.CLASSIC, Palette.CLASSIC_HIGH],
+		[&"modern", Palette.MODERN, Palette.MODERN_HIGH],
+		[&"lamplight", Palette.SHARED, Palette.SHARED_HIGH],
+	]
+	for pair: Array in pairs:
+		var normal: Dictionary = pair[1]
+		var high: Dictionary = pair[2]
+		assert_eq(normal.keys(), high.keys(), "the same tokens for %s" % pair[0])
+		for token: StringName in normal.keys():
+			assert_ne(Palette.color(pair[0], false, token), Color.MAGENTA, "%s %s" % [pair[0], token])
+			assert_ne(Palette.color(pair[0], true, token), Color.MAGENTA, "%s %s" % [pair[0], token])
+
+
+func test_every_style_has_the_tokens_the_shared_code_reads() -> void:
 	for style: StringName in CardLook.STYLES:
 		for high: bool in [false, true]:
-			for token: StringName in Palette.LAMPLIGHT.keys():
+			for token: StringName in [&"face", &"face_edge", &"red", &"black", &"club_four", &"diamond_four", &"back", &"back_edge", &"slot", &"slot_fill"]:
 				assert_ne(Palette.color(style, high, token), Color.MAGENTA, "%s %s" % [style, token])
+
+
+func test_unlocked_tables_and_backs_answer_under_every_style() -> void:
+	for style: StringName in CardLook.STYLES:
+		assert_eq(Palette.color(style, false, &"rim"), Palette.SHARED[&"rim"])
 
 
 func test_ui_theme_uses_outfit() -> void:

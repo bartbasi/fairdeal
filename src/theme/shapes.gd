@@ -1,9 +1,17 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 extends RefCounted
-## Shapes shared by every style: the four suit marks and the traditional pip
-## positions. Internal to src/theme/. Every shape is built from simple math
-## (curves and circles), not traced from any deck.
+## Shapes and rules shared by every style: the four suit marks, the
+## traditional pips, the face rule and small drawing helpers. Internal to
+## src/theme/. Every shape is built from simple math (curves and circles),
+## not traced from any deck.
+##
+## The face rule, the same in every style and on every card size: below the
+## index strip, when the room left is at least FULL_ART of the card's width
+## tall, a face shows its full art (pips, the Ace, a court figure). With less
+## room it shows a suit mark upside down in the bottom right corner, as on the
+## lower half of a traditional card. That is Large on the cover's cards, where
+## the big index is the face.
 ##
 ## Suits are numbered as in ARCH 2.2: 0 clubs, 1 diamonds, 2 hearts, 3 spades.
 
@@ -11,6 +19,48 @@ const CLUBS: int = 0
 const DIAMONDS: int = 1
 const HEARTS: int = 2
 const SPADES: int = 3
+
+## The least room below the index for the full face, as a share of the card's
+## width, so the art keeps a traditional card's proportions.
+const FULL_ART: float = 0.6
+## The gap between the index strip and the face's art, in lpx at 100 wide.
+const ART_GAP: float = 4.0
+
+
+## The room below the index strip. strip is the strip's height on this card.
+static func art_area(rect: Rect2, strip: float) -> Rect2:
+	var w: float = rect.size.x
+	var s: float = minf(1.0, w / 100.0)
+	var top: float = rect.position.y + strip + ART_GAP * s
+	var side: float = w * 0.10
+	return Rect2(rect.position.x + side, top, w - side * 2.0, rect.end.y - w * 0.06 - top)
+
+
+## True when the room below the index holds the full face.
+static func has_full_art(rect: Rect2, strip: float) -> bool:
+	return art_area(rect, strip).size.y >= rect.size.x * FULL_ART
+
+
+## The suit mark upside down in the bottom right corner, mirroring the index.
+static func draw_corner(canvas: CanvasItem, rect: Rect2, strip: float, suit: int, color: Color) -> void:
+	var w: float = rect.size.x
+	var s: float = minf(1.0, w / 100.0)
+	var h: float = clampf(art_area(rect, strip).size.y * 0.9, 10.0 * s, w * 0.24)
+	var wide: float = maxf(0.0, w - 100.0) * 0.1
+	var half: Vector2 = Vector2(h * suit_aspect(suit), h) * 0.5
+	draw_suit(canvas, suit, rect.end - Vector2(7.0 * s + wide, 6.0 * s + wide) - half, h, color, true)
+
+
+## Traditional pips for ranks 2 to 10 in the art area of a card w wide.
+static func draw_pips(canvas: CanvasItem, w: float, area: Rect2, suit: int, rank: int, color: Color) -> void:
+	# Keep the pip field no wider than it is tall, so the layout stays traditional.
+	var field_w: float = minf(area.size.x, area.size.y * 0.9)
+	var field: Rect2 = Rect2(area.get_center().x - field_w * 0.5, area.position.y, field_w, area.size.y)
+	var pip_h: float = minf(minf(field_w * 0.27, area.size.y * 0.23), w * 0.17)
+	var inner: Rect2 = field.grow(-pip_h * 0.55)
+	for pos: Vector3 in pip_layout(rank):
+		var at: Vector2 = inner.position + Vector2(pos.x * inner.size.x, pos.y * inner.size.y)
+		draw_suit(canvas, suit, at, pip_h, color, pos.z > 0.5)
 
 
 ## The polygons of a suit mark, scaled so its ink is exactly 1 tall and
@@ -114,15 +164,135 @@ static func pip_layout(rank: int) -> Array[Vector3]:
 
 
 ## Draws a rounded rect: a fill, and a border when width is above 0.
-static func draw_box(canvas: CanvasItem, rect: Rect2, radius: float, fill: Color, border: Color = Color(0, 0, 0, 0), width: float = 0.0) -> void:
+static func draw_box(canvas: CanvasItem, rect: Rect2, radius: float, color: Color, border: Color = Color(0, 0, 0, 0), width: float = 0.0) -> void:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = fill
-	box.draw_center = fill.a > 0.0
+	box.bg_color = color
+	box.draw_center = color.a > 0.0
 	box.border_color = border
 	box.set_border_width_all(int(roundf(width)))
 	box.set_corner_radius_all(int(roundf(radius)))
 	box.anti_aliasing = true
 	canvas.draw_style_box(box, rect)
+
+
+## An empty pile mark, the same shapes in every style: a rounded outline,
+## and a mark of its own for most slots so they differ by shape. slot is a
+## CardArt.Slot value. Stock and waste are under cards most of the time, so
+## their outline is fainter. A cleared TriPeaks spot (SPOT) draws nothing.
+static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: int, radius: float, line: Color, fill_color: Color) -> void:
+	if slot == CardArt.Slot.SPOT:
+		return
+	var w: float = rect.size.x
+	var edge: float = maxf(2.0, w * 0.02)
+	var c: Vector2 = rect.get_center()
+	var stroke: float = maxf(2.5, w * 0.03)
+	if slot == CardArt.Slot.STOCK or slot == CardArt.Slot.WASTE:
+		var faint: Color = line
+		faint.a *= 0.55
+		draw_box(canvas, rect, radius, fill_color, faint, edge)
+		return
+	draw_box(canvas, rect, radius, fill_color, line, edge)
+	match slot:
+		CardArt.Slot.FOUNDATION:
+			# A ring: build up here.
+			canvas.draw_circle(c, w * 0.18, line, false, stroke, true)
+		CardArt.Slot.CELL:
+			# A smaller card inside: one card waits here.
+			draw_box(canvas, rect.grow(-w * 0.2), radius * 0.6, Color(0, 0, 0, 0), line, stroke * 0.8)
+		CardArt.Slot.STOCK_RECYCLE:
+			# A circular arrow: tap to turn the waste over.
+			var r: float = w * 0.2
+			canvas.draw_arc(c, r, -PI * 0.35, PI * 1.45, 32, line, stroke, true)
+			var tip: Vector2 = c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * r
+			canvas.draw_colored_polygon(PackedVector2Array([tip + Vector2(-stroke * 2.2, -stroke * 1.6), tip + Vector2(stroke * 2.4, 0), tip + Vector2(-stroke * 1.2, stroke * 2.4)]), line)
+		CardArt.Slot.STOCK_EMPTY:
+			# A plain cross: nothing left to draw.
+			var d: float = w * 0.14
+			canvas.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), line, stroke, true)
+			canvas.draw_line(c + Vector2(-d, d), c + Vector2(d, -d), line, stroke, true)
+		CardArt.Slot.RUNS:
+			# Three stacked bars: finished runs gather here.
+			for k: int in 3:
+				var y: float = c.y + (float(k) - 1.0) * w * 0.12
+				canvas.draw_line(Vector2(c.x - w * 0.2, y), Vector2(c.x + w * 0.2, y), line, stroke, true)
+
+
+## A soft round glow: peak alpha at the center, fading smoothly to nothing
+## at r. Two rings of vertex colors, so it shows no bands.
+static func glow(canvas: CanvasItem, center: Vector2, r: float, color: Color, peak: float) -> void:
+	var inner: Color = color
+	inner.a = peak
+	var mid: Color = color
+	mid.a = peak * 0.4
+	var clear: Color = color
+	clear.a = 0.0
+	var steps: int = 32
+	for i: int in steps:
+		var a0: float = TAU * float(i) / float(steps)
+		var a1: float = TAU * float(i + 1) / float(steps)
+		var d0: Vector2 = Vector2(cos(a0), sin(a0)) * r
+		var d1: Vector2 = Vector2(cos(a1), sin(a1)) * r
+		canvas.draw_polygon(PackedVector2Array([center, center + d0 * 0.5, center + d1 * 0.5]), PackedColorArray([inner, mid, mid]))
+		canvas.draw_polygon(PackedVector2Array([center + d0 * 0.5, center + d0, center + d1, center + d1 * 0.5]), PackedColorArray([mid, clear, clear, mid]))
+
+
+## Fills rect with colors that change smoothly across it: color_at(u, v)
+## gives the color at each point of a cols x rows grid. No texture needed,
+## and nothing leaves rect.
+static func draw_shaded(canvas: CanvasItem, rect: Rect2, cols: int, rows: int, color_at: Callable) -> void:
+	var colors: PackedColorArray = PackedColorArray()
+	for j: int in rows + 1:
+		for i: int in cols + 1:
+			colors.append(color_at.call(float(i) / float(cols), float(j) / float(rows)))
+	for j: int in rows:
+		for i: int in cols:
+			var a: Vector2 = rect.position + rect.size * Vector2(float(i) / cols, float(j) / rows)
+			var b: Vector2 = rect.position + rect.size * Vector2(float(i + 1) / cols, float(j + 1) / rows)
+			var k: int = j * (cols + 1) + i
+			canvas.draw_polygon(
+				PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]),
+				PackedColorArray([colors[k], colors[k + 1], colors[k + cols + 2], colors[k + cols + 1]]))
+
+
+## A point at (u, v) inside f, both 0 to 1.
+static func at(f: Rect2, u: float, v: float) -> Vector2:
+	return f.position + Vector2(u * f.size.x, v * f.size.y)
+
+
+## Points of a polygon given as u, v pairs in f.
+static func pts(f: Rect2, uv: Array[float]) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in range(0, uv.size(), 2):
+		out.append(at(f, uv[i], uv[i + 1]))
+	return out
+
+
+static func ellipse(center: Vector2, radii: Vector2, steps: int) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in steps:
+		var a: float = TAU * float(i) / float(steps)
+		out.append(center + Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	return out
+
+
+## Fills a polygon, with an outline when width is above 0, else a thin edge in
+## its own color to smooth it.
+static func fill(canvas: CanvasItem, points: PackedVector2Array, color: Color, outline: Color = Color(0, 0, 0, 0), width: float = 0.0) -> void:
+	canvas.draw_colored_polygon(points, color)
+	var ring: PackedVector2Array = points.duplicate()
+	ring.append(points[0])
+	if width > 0.0:
+		canvas.draw_polyline(ring, outline, width, true)
+	else:
+		canvas.draw_polyline(ring, color, 0.8, true)
+
+
+## A fixed xorshift step, for patterns that never change. Not for deals.
+static func step(s: int) -> int:
+	s ^= (s << 13) & 0xFFFFFFFF
+	s ^= s >> 17
+	s ^= (s << 5) & 0xFFFFFFFF
+	return s & 0xFFFFFFFF
 
 
 static func _heart(spade: bool) -> PackedVector2Array:

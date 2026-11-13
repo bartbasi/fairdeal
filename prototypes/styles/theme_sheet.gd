@@ -8,6 +8,8 @@ extends SceneTree
 ##
 ##     godot --path . --script res://prototypes/styles/theme_sheet.gd -- --out=docs/art/screens
 ##
+## Add --only=classic,modern (file name prefixes) to draw only some sheets.
+##
 ## A tool for the art director, not part of the game.
 
 const COVER_SCALE: float = 904.0 / 1080.0
@@ -19,6 +21,7 @@ const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 const TEXT: Color = Color("#f7e9cc")
 
 var _out: String = ""
+var _only: PackedStringArray = PackedStringArray()
 var _canvas: Node2D = null
 var _label_font: FontVariation = null
 
@@ -27,6 +30,8 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=").split(",", false)
 	_run.call_deferred()
 
 
@@ -43,16 +48,26 @@ func _run() -> void:
 	_label_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
 	_report()
 	await _shoot("lamplight_index_sheet.png", Vector2i(1080, 2767), COVER_SCALE, _draw_index_sheet)
-	await _shoot("lamplight_deck_100.png", Vector2i(1080, 2620), COVER_SCALE, _draw_deck.bind(SMALL))
-	await _shoot("lamplight_deck_143.png", Vector2i(1080, 3560), COVER_SCALE, _draw_deck.bind(KLONDIKE))
-	await _shoot("lamplight_spider_normal.png", Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.NORMAL))
-	await _shoot("lamplight_spider_large.png", Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.LARGE))
-	await _shoot("lamplight_court_sheet_v2.png", Vector2i(1080, 2080), 1.0, _draw_courts)
+	for style: StringName in CardLook.STYLES:
+		await _shoot("%s_deck_100.png" % style, Vector2i(1080, 2620), COVER_SCALE, _draw_deck.bind(SMALL, style))
+		await _shoot("%s_deck_143.png" % style, Vector2i(1080, 3560), COVER_SCALE, _draw_deck.bind(KLONDIKE, style))
+		await _shoot("%s_spider_normal.png" % style, Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.NORMAL, style))
+	await _shoot("lamplight_spider_large.png", Vector2i(1080, 2767), COVER_SCALE, _draw_spider.bind(CardLook.LARGE, &"lamplight"))
+	for style: StringName in CardLook.STYLES:
+		await _shoot("%s_court_sheet_v2.png" % style, Vector2i(1080, 2080), 1.0, _draw_courts.bind(style))
+	await _shoot("unlockables_sheet.png", Vector2i(1080, 2720), COVER_SCALE, _draw_unlockables)
 	quit(0)
 
 
 ## Draws one sheet at logical size, scaled by scale, and saves it.
 func _shoot(file_name: String, logical: Vector2i, scale: float, draw: Callable) -> void:
+	if not _only.is_empty():
+		var wanted: bool = false
+		for prefix: String in _only:
+			if file_name.begins_with(prefix):
+				wanted = true
+		if not wanted:
+			return
 	var sv: SubViewport = SubViewport.new()
 	sv.size = Vector2i(roundi(float(logical.x) * scale), roundi(float(logical.y) * scale))
 	sv.size_2d_override = logical
@@ -92,8 +107,9 @@ func _report() -> void:
 			widest, lowest, suit_ink.size.x, suit_ink.size.y, CardArt.strip_height(look), CardArt.peek_height(look)])
 
 
-func _look(size: int, four: bool = false, high: bool = false) -> CardLook:
+func _look(size: int, four: bool = false, high: bool = false, style: StringName = &"lamplight") -> CardLook:
 	var look: CardLook = CardLook.new()
+	look.style = style
 	look.size = size
 	look.four_color = four
 	look.high_contrast = high
@@ -147,13 +163,13 @@ func _draw_index_sheet() -> void:
 
 
 ## The whole deck, seven cards a row, a suit in two rows: Normal, then Large.
-func _draw_deck(card: Vector2) -> void:
+func _draw_deck(card: Vector2, style: StringName) -> void:
 	var size: Vector2i = Vector2i(1080, 2620 if card.x < 120.0 else 3560)
-	_table(size, _look(CardLook.NORMAL))
+	_table(size, _look(CardLook.NORMAL, false, false, style))
 	var pitch: Vector2 = card + Vector2(6.0, 10.0)
 	var y: float = 70.0
 	for look_size: int in [CardLook.NORMAL, CardLook.LARGE]:
-		var look: CardLook = _look(look_size)
+		var look: CardLook = _look(look_size, false, false, style)
 		_label(Vector2(13, y), "%s, cards %d x %d lpx" % ["Normal" if look_size == CardLook.NORMAL else "Large", card.x, card.y], 34)
 		y += 20.0
 		for suit: int in 4:
@@ -168,12 +184,12 @@ func _draw_deck(card: Vector2) -> void:
 
 ## A Spider tableau on the cover: ten columns, 100 x 140 cards on a 106 pitch,
 ## fanned as ARCH 9.4 says, under the 102 lpx cutout and a 160 lpx top bar.
-func _draw_spider(look_size: int) -> void:
-	var look: CardLook = _look(look_size)
+func _draw_spider(look_size: int, style: StringName) -> void:
+	var look: CardLook = _look(look_size, false, false, style)
 	_table(Vector2i(1080, 2767), look)
 	_canvas.draw_rect(Rect2(0, 0, 1080, 262), Color(0.08, 0.04, 0.02, 0.55))
 	_canvas.draw_rect(Rect2(0, 2527, 1080, 240), Color(0.08, 0.04, 0.02, 0.55))
-	_label(Vector2(30, 200), "Spider on the cover, %s" % ("Normal" if look_size == CardLook.NORMAL else "Large"), 44)
+	_label(Vector2(30, 200), "%s: Spider on the cover, %s" % [TableArt.name_of(style), "Normal" if look_size == CardLook.NORMAL else "Large"], 44)
 	# Columns as text: down count, then face up cards as suit and rank pairs.
 	var columns: Array = [
 		[5, [3, 13, 3, 12, 3, 11, 3, 10, 3, 9, 3, 8, 3, 7, 3, 6, 3, 5, 3, 4, 3, 3, 3, 2, 3, 1]],
@@ -210,22 +226,22 @@ func _draw_spider(look_size: int) -> void:
 
 ## Court cards and Aces at a large inner screen size, High contrast and
 ## four-color, the backs, and every empty pile mark.
-func _draw_courts() -> void:
-	_table(Vector2i(1080, 2080), _look(CardLook.NORMAL))
-	var normal: CardLook = _look(CardLook.NORMAL)
+func _draw_courts(style: StringName) -> void:
+	_table(Vector2i(1080, 2080), _look(CardLook.NORMAL, false, false, style))
+	var normal: CardLook = _look(CardLook.NORMAL, false, false, style)
 	var pitch: float = BIG.x + 8.0
 	for suit: int in 4:
 		var y: float = 20.0 + float(suit) * (BIG.y + 10.0)
 		for i: int in 4:
 			CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + pitch * float(i), y), BIG), suit, [1, 11, 12, 13][i], normal)
 	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch * 4.0, 20.0), BIG), normal)
-	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y + 10.0), BIG), _look(CardLook.NORMAL, false, true))
+	CardArt.draw_back(_canvas, Rect2(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y + 10.0), BIG), _look(CardLook.NORMAL, false, true, style))
 	_label(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y * 2.0 + 60.0), "Back, and with", 26)
 	_label(Vector2(13.0 + pitch * 4.0, 20.0 + BIG.y * 2.0 + 90.0), "High contrast", 26)
 	var y2: float = 20.0 + 4.0 * (BIG.y + 10.0)
 	_label(Vector2(13, y2 + 30.0), "High contrast, and four-color suits (right)", 30)
-	var high: CardLook = _look(CardLook.NORMAL, false, true)
-	var four: CardLook = _look(CardLook.NORMAL, true)
+	var high: CardLook = _look(CardLook.NORMAL, false, true, style)
+	var four: CardLook = _look(CardLook.NORMAL, true, false, style)
 	var small_pitch: float = 106.0
 	for i: int in 4:
 		CardArt.draw_face(_canvas, Rect2(Vector2(13.0 + small_pitch * float(i), y2 + 50.0), SMALL), i, [13, 12, 11, 1][i], high)
@@ -234,6 +250,53 @@ func _draw_courts() -> void:
 	for slot: int in 9:
 		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + small_pitch * float(slot), y2 + 260.0), SMALL), slot as CardArt.Slot, normal)
 		CardArt.draw_slot(_canvas, Rect2(Vector2(13.0 + small_pitch * float(slot), y2 + 410.0), SMALL), slot as CardArt.Slot, high)
+
+
+## Each unlocked table with every style's cards on it, then each style's own
+## table, with the four unlocked backs fanned on each.
+func _draw_unlockables() -> void:
+	_canvas.draw_rect(Rect2(0, 0, 1080, 2720), Color("#14100c"))
+	var y: float = 10.0
+	var panels: Array = []
+	for t: StringName in [&"table_2", &"table_3", &"table_4", &"table_5"]:
+		panels.append([t, CardLook.STYLES])
+	for style: StringName in CardLook.STYLES:
+		panels.append([&"table_1", [style]])
+	for panel: Array in panels:
+		var table: StringName = panel[0]
+		var styles: Array = panel[1]
+		var height: float = 375.0
+		var look: CardLook = _look(CardLook.NORMAL, false, false, styles[0])
+		look.table = table
+		TableArt.draw_table(_canvas, Rect2(0.0, y, 1080.0, height), look)
+		var title: String = TableArt.name_of(table)
+		if table == &"table_1":
+			title = "%s, its own table" % TableArt.name_of(styles[0])
+		_label(Vector2(13, y + 40.0), title, 30)
+		var x: float = 13.0
+		var top: float = y + 60.0
+		# Each style: two of its own backs, then three faces fanned.
+		for i: int in styles.size():
+			var style_look: CardLook = _look(CardLook.NORMAL, false, false, styles[i])
+			var cy: float = top
+			for k: int in 2:
+				CardArt.draw_back(_canvas, Rect2(Vector2(x, cy), SMALL), style_look)
+				cy += CardArt.DOWN
+			for k: int in 3:
+				CardArt.draw_face(_canvas, Rect2(Vector2(x, cy), SMALL), (i + k) % 4, [13, 12, 11][k], style_look)
+				cy += CardArt.strip_height(style_look)
+			x += 106.0
+		x += 30.0
+		# The four unlocked backs, fanned three deep, the last one whole.
+		for b: int in 4:
+			var back_look: CardLook = _look(CardLook.NORMAL, false, false, styles[b % styles.size()])
+			back_look.back = StringName("back_%d" % (b + 2))
+			var cy: float = top
+			for k: int in 3:
+				CardArt.draw_back(_canvas, Rect2(Vector2(x, cy), SMALL), back_look)
+				cy += CardArt.DOWN
+			x += 106.0
+		y += height + 10.0
 
 
 ## A column fanned at the look's strip height, the last rank on top.

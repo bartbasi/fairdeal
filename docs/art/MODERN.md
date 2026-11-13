@@ -68,6 +68,35 @@ Sheet: screens/modern_court_sheet.png (Ace, Jack, Queen, King of each suit, and 
 
 An original geometric figure, drawn in code from a disc, a half disc and a few straight shapes. It is closer to an icon than a portrait. The rank shows in the headwear (pointed crown, pearl crown, feathered cap), the suit in the color and the white suit on the chest. Nothing is traced or redrawn from any deck or app.
 
+## Design system (phase 5)
+
+Bart kept all three styles as choices at hard stop A (2026-11-12). This section is the built style in src/theme/modern_art.gd. The pitch above is kept as it was.
+
+- Index: Outfit at weight 680, bolder than the other styles, at the same sizes (ARCH 9.3), so it fits the same strip and peek. The pitch's larger rank could not fit the 60 lpx strip, so the extra weight is what makes it Modern's.
+- Faces follow the shared face rule (src/theme/shapes.gd), as in every style.
+- Number cards: one big suit. The index already says the rank. Ace: the suit inside a soft circle tinted with the suit's color.
+- Court cards: flat, faceless geometric figures in the suit's color on a lightly tinted panel. Head and shoulders, parted by a white gap, and the suit in white on the chest. The King wears a pointed amber crown and an amber chain. The Queen wears an amber band with three pearls, and her hair falls to her shoulders. The Jack wears a coral cap with an amber feather. Original, drawn in code.
+- Card edge: a slate grey line, 3.66:1 on white. No card shadows.
+- Back: coral, with rows of the four suits in a deeper coral, offset like brickwork, a white border and a thin white line. The coral is deep enough that a back on a back shows its white rim at 4.0:1.
+- Table: solid slate with a faint lighter band at the top.
+- Pile marks: the shared shapes, in white.
+
+| Token | Off | On | Use |
+|---|---|---|---|
+| face | `#ffffff` | `#ffffff` | Card face |
+| face_edge | `#7a8796` | `#3d4753` | Card edge |
+| red | `#cf2d38` | `#a81b25` | Hearts, diamonds |
+| black | `#1e2a36` | `#0d141b` | Spades, clubs |
+| club_four | `#1d7a44` | `#135f33` | Clubs, four-color |
+| diamond_four | `#2357b5` | `#17449a` | Diamonds, four-color |
+| accent | `#ef7f5f` | `#e0623f` | The Jack's cap |
+| crown | `#e8a33b` | `#d98c14` | Crowns, pearls, the King's chain |
+| back, back_pattern, back_edge | `#d05a42`, `#b84a34`, `#ffffff` | `#b0432c`, `#8a321f`, `#ffffff` | Card back |
+| table, table_top | `#243242`, `#2f4258` | `#1a2532`, `#1f2c3b` | Table |
+| slot, slot_fill | white at 62%, white at 5% | white, white at 8% | Pile marks |
+
+Sheets, drawn by prototypes/styles/theme_sheet.gd at the cover's pixel scale: screens/modern_deck_100.png, screens/modern_deck_143.png and screens/modern_spider_normal.png.
+
 ## Store icon (512 x 512)
 
 Mockup: screens/modern_icon.png, and at store list size: screens/modern_icon_96.png.

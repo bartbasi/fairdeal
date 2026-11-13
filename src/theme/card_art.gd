@@ -12,9 +12,14 @@ class_name CardArt extends RefCounted
 ## side on one line, Large has the rank above the suit. Its size is the same
 ## on every card width from MIN_WIDTH up, and shrinks with the card below it.
 ##
-## Every style draws Lamplight until Classic table and Modern clean are drawn.
+## Each style's art is in its own script: lamplight_art.gd, classic_art.gd and
+## modern_art.gd. The unlockable backs are in unlockables.gd. There are no card
+## shadows: every card's own edge parts it from the card below (ARCH 10.1).
 
 const Lamplight := preload("res://src/theme/lamplight_art.gd")
+const Classic := preload("res://src/theme/classic_art.gd")
+const Modern := preload("res://src/theme/modern_art.gd")
+const Unlockables := preload("res://src/theme/unlockables.gd")
 const Shapes := preload("res://src/theme/shapes.gd")
 const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 
@@ -31,7 +36,6 @@ const _STRIP_NORMAL: float = 60.0
 const _STRIP_LARGE: float = 110.0
 const _PEEK_NORMAL: float = 60.0
 const _PEEK_LARGE: float = 66.0
-const _INDEX_WEIGHT: int = 600
 const _RANK_SIZE_NORMAL: int = 62  # Outfit capitals are about 0.705 of the size: 43.7 lpx
 const _RANK_SIZE_LARGE: int = 76  # 53.6 lpx capitals
 const _INSET: float = 3.0  # side margin; grows by a tenth of the width above MIN_WIDTH
@@ -65,24 +69,49 @@ static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, loo
 	var style: StringName = _style(look)
 	var high: bool = look.high_contrast
 	var color: Color = suit_color(suit, look)
-	Lamplight.draw_body(canvas, rect, style, high)
-	_draw_index(canvas, rect, suit, rank, look, color)
 	var strip: float = strip_height(look) * minf(1.0, rect.size.x / MIN_WIDTH)
-	Lamplight.draw_art(canvas, rect, strip, suit, rank, color, style, high)
+	match style:
+		&"classic":
+			Classic.draw_body(canvas, rect, high)
+			_draw_index(canvas, rect, suit, rank, look, color)
+			Classic.draw_art(canvas, rect, strip, suit, rank, color, high)
+		&"modern":
+			Modern.draw_body(canvas, rect, high)
+			_draw_index(canvas, rect, suit, rank, look, color)
+			Modern.draw_art(canvas, rect, strip, suit, rank, color, high)
+		_:
+			Lamplight.draw_body(canvas, rect, high)
+			_draw_index(canvas, rect, suit, rank, look, color)
+			Lamplight.draw_art(canvas, rect, strip, suit, rank, color, high)
 
 
 ## The card back of look.back: back_1 is look.style's own back.
 static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void:
 	var style: StringName = _style(look)
-	if not CardLook.BACKS.has(look.back):
+	var high: bool = look.high_contrast
+	if look.back != &"back_1" and CardLook.BACKS.has(look.back):
+		Unlockables.draw_back(look.back, canvas, rect, _radius(style, rect.size.x), high)
+		return
+	if look.back != &"back_1":
 		push_error("CardArt.draw_back: unknown back %s" % look.back)
-	# Until the unlockable backs are drawn, every back draws the style's own.
-	Lamplight.draw_back(canvas, rect, style, look.high_contrast)
+	match style:
+		&"classic":
+			Classic.draw_back(canvas, rect, high)
+		&"modern":
+			Modern.draw_back(canvas, rect, high)
+		_:
+			Lamplight.draw_back(canvas, rect, high)
 
 
 ## An empty pile mark in look.style.
 static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void:
-	Lamplight.draw_slot(canvas, rect, slot, _style(look), look.high_contrast)
+	match _style(look):
+		&"classic":
+			Classic.draw_slot(canvas, rect, slot, look.high_contrast)
+		&"modern":
+			Modern.draw_slot(canvas, rect, slot, look.high_contrast)
+		_:
+			Lamplight.draw_slot(canvas, rect, slot, look.high_contrast)
 
 
 ## The ink color of a suit: red or black, or with four-color suits green
@@ -109,7 +138,7 @@ static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook) -> D
 	var s: float = minf(1.0, w / MIN_WIDTH)
 	var large: bool = look.size == CardLook.LARGE
 	var size: int = maxi(1, int(roundf(float(_RANK_SIZE_LARGE if large else _RANK_SIZE_NORMAL) * s)))
-	var font: Font = _font(_INDEX_WEIGHT)
+	var font: Font = _font(_index_weight(look.style))
 	var inset: float = _INSET * s + maxf(0.0, w - MIN_WIDTH) * 0.1
 	var cap: float = -_ink(font, size, "K").position.y
 	# The rank's glyphs, left to right, with their ink relative to the pen.
@@ -158,7 +187,7 @@ static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook) -> D
 
 static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook, color: Color) -> void:
 	var layout: Dictionary = index_layout(rect, suit, rank, look)
-	var font: Font = _font(_INDEX_WEIGHT)
+	var font: Font = _font(_index_weight(look.style))
 	var size: int = layout["font_size"]
 	for glyph: Array in layout["glyphs"]:
 		var text: String = glyph[0]
@@ -166,6 +195,26 @@ static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, l
 		canvas.draw_string(font, pen, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
 	var ink: Rect2 = layout["suit"]
 	Shapes.draw_suit(canvas, suit, ink.get_center(), ink.size.y, color)
+
+
+## The index weight of a style: Modern clean's is bolder.
+static func _index_weight(style: StringName) -> int:
+	match style:
+		&"classic":
+			return Classic.INDEX_WEIGHT
+		&"modern":
+			return Modern.INDEX_WEIGHT
+	return Lamplight.INDEX_WEIGHT
+
+
+## The corner rounding of a style's cards, w wide.
+static func _radius(style: StringName, w: float) -> float:
+	match style:
+		&"classic":
+			return Classic.radius(w)
+		&"modern":
+			return Modern.radius(w)
+	return Lamplight.radius(w)
 
 
 ## A known style id; an unknown one is a programming error and draws Lamplight.

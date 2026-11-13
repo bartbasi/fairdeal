@@ -15,7 +15,10 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 | Asset | Made by | Notes |
 |---|---|---|
 | Three style slices (Classic table, Lamplight, Modern clean): card faces, pips, court figures, card backs, tables, win effects and five sounds | prototypes/styles/ | Pitch for hard stop A. Drawn and synthesized in code. Bart kept all three as player-selectable styles, Lamplight the default (2026-11-12), so they are the starting point for the design system in src/theme/. |
-| Card faces, suit marks and pips, Lamplight's card back, the wood table with the lamp light, the empty pile marks | src/theme/ (CardArt, TableArt and their helpers) | Drawn in code from simple shapes and math curves. Includes the traditional pip layouts, the Aces and the original court figures (King with crown and lantern, Queen with tiara and flower, Jack with feathered cap and candle). Original, not traced from any deck or app. No image files. Classic and Modern draw Lamplight's art until their rounds. |
+| Card faces, suit marks and pips, Lamplight's card back, the wood table with the lamp light, the empty pile marks | src/theme/ (CardArt, TableArt and their helpers) | Drawn in code from simple shapes and math curves. Includes the traditional pip layouts, the Aces and the original court figures (King with crown and lantern, Queen with tiara and flower, Jack with feathered cap and candle). Original, not traced from any deck or app. No image files. |
+| Classic table: card faces, pips, Aces, original court figures (King with sceptre, Queen with flower, Jack with pennant), red lattice back, green felt table | src/theme/classic_art.gd, figure.gd, palette.gd | Drawn in code. Original, not traced from any deck or app. |
+| Modern clean: card faces, one-suit number cards, Aces, original geometric court figures, coral back, slate table | src/theme/modern_art.gd, palette.gd | Drawn in code. Original. |
+| The unlockable tables (Pine felt, Harbor blue, Plum velvet, Charcoal) and card backs (Tartan, Blue waves, Golden leaves, Night sky) | src/theme/unlockables.gd, palette.gd | Drawn in code. Original. One design for all three styles. |
 
 The art director, render engineer and audio engineer add a row for each asset they make.
 
@@ -25,6 +28,7 @@ The art director, render engineer and audio engineer add a row for each asset th
 |---|---|---|
 | docs/art/screens/lamplight_*.png, slices_menu_cover.png | prototypes/styles/capture.gd | Lamplight pitch screenshots from hard stop A. The Classic and Modern screenshots (about 16 MB) were left out of git; capture.gd makes them again. |
 | docs/art/screens/lamplight_index_sheet.png, lamplight_deck_100.png, lamplight_deck_143.png, lamplight_spider_normal.png, lamplight_spider_large.png, lamplight_court_sheet_v2.png | prototypes/styles/theme_sheet.gd | Review sheets of the Lamplight design system at the Fold5 cover's real size. Not shipped. |
+| docs/art/screens/classic_deck_100.png, classic_deck_143.png, classic_spider_normal.png, modern_deck_100.png, modern_deck_143.png, modern_spider_normal.png, unlockables_sheet.png | prototypes/styles/theme_sheet.gd | Review sheets of Classic, Modern and the unlockables. Not shipped. |
 | docs/art/screens/render_cover_normal.png, render_cover_large.png, render_cover_drag_hint.png, render_cover_cue.png | tests/render/render_shots.gd | Review screenshots of TableView at the Fold5 cover's real size. Not shipped. |
 
 The launcher icons and store graphics go here once their tool scripts exist.
