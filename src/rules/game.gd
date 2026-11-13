@@ -294,36 +294,10 @@ func _apply_raw(move: int) -> int:
 
 
 func _apply_event(move: int, auto: bool) -> Dictionary:
-	var kind: StringName = _kind_of(move)
+	var kind: StringName = Rules.event_kind(board, move)
 	var token: int = _apply_raw(move)
 	return {
 		"move": move, "kind": kind, "auto": auto, "points": Rules.token_points(token),
 		"flipped": Rules.token_flipped(token), "runs": Rules.token_runs(token), "won": _won,
 		"board": board.copy(),
 	}
-
-
-## The event kind of ARCH 4.3, from the move and the position before it.
-func _kind_of(move: int) -> StringName:
-	var from_kind: Board.Kind = board.kind(Move.from(move))
-	var to_kind: Board.Kind = board.kind(Move.to(move))
-	match Modes.game_of(mode):
-		&"klondike":
-			if from_kind == Board.Kind.STOCK:
-				return &"draw"
-			if to_kind == Board.Kind.STOCK:
-				return &"recycle"
-			if to_kind == Board.Kind.FOUNDATION:
-				return &"to_foundation"
-			if from_kind == Board.Kind.FOUNDATION:
-				return &"from_foundation"
-			return &"to_column"
-		&"spider":
-			return &"deal_row" if from_kind == Board.Kind.STOCK else &"to_column"
-		&"freecell":
-			if to_kind == Board.Kind.CELL:
-				return &"to_cell"
-			if to_kind == Board.Kind.FOUNDATION:
-				return &"to_foundation"
-			return &"to_column"
-	return &"draw" if from_kind == Board.Kind.STOCK else &"to_waste"

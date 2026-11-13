@@ -130,6 +130,36 @@ static func finish_line(board: Board) -> PackedInt32Array:
 	return PackedInt32Array()
 
 
+## The ARCH 4.3 event kind of a move, read from the board before the move is applied. The one
+## mapping Game and Replay both use. Klondike: draw (from the stock), recycle (to the stock),
+## to_foundation, from_foundation, else to_column. Spider: deal_row (from the stock), else
+## to_column. FreeCell: to_cell, to_foundation, else to_column. TriPeaks: draw (from the
+## stock), else to_waste.
+static func event_kind(board: Board, move: int) -> StringName:
+	var from_kind: Board.Kind = board.kind(move & 63)
+	var to_kind: Board.Kind = board.kind((move >> 6) & 63)
+	match board._game:
+		Board.GAME_KLONDIKE:
+			if from_kind == Board.Kind.STOCK:
+				return &"draw"
+			if to_kind == Board.Kind.STOCK:
+				return &"recycle"
+			if to_kind == Board.Kind.FOUNDATION:
+				return &"to_foundation"
+			if from_kind == Board.Kind.FOUNDATION:
+				return &"from_foundation"
+			return &"to_column"
+		Board.GAME_SPIDER:
+			return &"deal_row" if from_kind == Board.Kind.STOCK else &"to_column"
+		Board.GAME_FREECELL:
+			if to_kind == Board.Kind.CELL:
+				return &"to_cell"
+			if to_kind == Board.Kind.FOUNDATION:
+				return &"to_foundation"
+			return &"to_column"
+	return &"draw" if from_kind == Board.Kind.STOCK else &"to_waste"
+
+
 ## FreeCell: x is the group limit onto a card, y the limit into an empty column
 ## (RULES 6.4.3). y is 0 when no column is empty. (0, 0) in the other games.
 static func freecell_limits(board: Board) -> Vector2i:

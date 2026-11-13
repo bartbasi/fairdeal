@@ -3,8 +3,8 @@
 class_name Hints extends RefCounted
 ## The fallback hint (ARCH 4.4, RULES 10.3.4 to 10.3.10 and 10.4). The solver half of a hint
 ## is in ARCH 5.3. The fallback uses the first category of its game's list that has a move,
-## breaks ties by lowest card rank, then source pile, then target pile, and never suggests a
-## pointless move.
+## breaks ties by the keys of RULES 10.3.4 (a move onto a card before a move into an empty
+## column, lowest card rank, source pile, target pile), and never suggests a pointless move.
 
 const RANK: PackedInt32Array = Card.RANK_OF
 const SUIT: PackedInt32Array = Card.SUIT_OF
@@ -102,7 +102,7 @@ static func _spider(board: Board) -> int:
 			if same_suit_target:
 				same_suit_flips.append(move)
 			else:
-				flips.append(move)
+				flips.append(move)  # other cards and empty columns: _best() puts cards before empty columns
 			continue
 		if same_suit_target:
 			var sitting: bool = count < n and Card.is_up(below) and SUIT[below & 63] == SUIT[bottom & 63] \
@@ -223,15 +223,19 @@ static func _turns_up(board: Board, move: int) -> bool:
 	return count < n and not Card.is_up(board.card(from, n - count - 1))
 
 
-## Of the moves, the one with the lowest card rank, then the lowest source pile, then the
-## lowest target pile.
+## Of the moves, the best by the keys of RULES 10.3.4, in this order: a move onto a card before
+## a move into an empty column, the lowest card rank (for a group, its bottom card), the lowest
+## source pile, the lowest target pile. (Spider's same-suit-first rule is its own category
+## split, made before this is called.)
 static func _best(board: Board, moves: PackedInt32Array) -> int:
 	var best: int = -1
 	var best_key: int = 0
 	for move: int in moves:
 		var from: int = Move.from(move)
+		var to: int = Move.to(move)
+		var into_empty: int = 1 if (board.kind(to) == Board.Kind.COLUMN and board.size(to) == 0) else 0
 		var rank: int = RANK[board.card(from, board.size(from) - Move.count(move)) & 63]
-		var key: int = rank * 1000000 + from * 10000 + Move.to(move) * 100 + Move.count(move)
+		var key: int = into_empty * 100000000 + rank * 1000000 + from * 10000 + to * 100 + Move.count(move)
 		if best < 0 or key < best_key:
 			best = move
 			best_key = key

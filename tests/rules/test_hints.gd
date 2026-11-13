@@ -274,3 +274,63 @@ func test_tripeaks_then_any_play_then_a_draw() -> void:
 	assert_eq(Hints.fallback(plain), _m(20, 1, 1))
 	assert_eq(Hints.fallback(_game(Modes.TRIPEAKS, {0: "-9D", 1: "5C", 20: "9D"})), _m(0, 1, 1), "a draw")
 	assert_eq(Hints.fallback(_game(Modes.TRIPEAKS, {1: "5C", 20: "9D"})), -1)
+
+
+# Tie keys of RULES 10.3.4: a card before an empty column, then rank, source, target
+
+
+func _freecell_ending(extra: Dictionary) -> Game:
+	var piles: Dictionary = {
+		4: CLUBS, 5: DIAMONDS, 6: "AH 2H 3H 4H 5H 6H 7H", 7: "AS 2S 3S 4S 5S 6S 7S 8S",
+		0: "9H", 9: "8H QS", 10: "9S KH", 11: "JH 10S", 12: "10H KS", 13: "QH JS",
+	}
+	piles.merge(extra, true)
+	return _game(Modes.FREECELL, piles)
+
+
+func test_freecell_tie_a_card_before_an_empty_column() -> void:
+	# Test A. Column 0 and columns 6 and 7 are empty. The 9H goes onto the 10S in column 3,
+	# not into the first empty column.
+	var game: Game = _freecell_ending({})
+	assert_eq(Hints.fallback(game), _m(0, 11, 1))
+
+
+func test_freecell_tie_a_card_before_an_empty_column_over_a_lower_rank() -> void:
+	# Test B. The 5D in cell 1 is the lower rank and could go into the only empty column, but
+	# the 9H has a card to go onto, and that comes first.
+	var game: Game = _freecell_ending({
+		5: "AD 2D 3D", 1: "5D", 14: "4D 6D 7D 8D KD", 15: "9D 10D JD QD"})
+	var empty_columns: int = 0
+	for c: int in range(8, 16):
+		if game.board.size(c) == 0:
+			empty_columns += 1
+	assert_eq(empty_columns, 1, "column 0 is the only empty column")
+	assert_eq(game.board.size(1), 1)
+	assert_true(Rules.is_legal(game.board, _m(1, 8, 1)), "the 5D could go into column 0")
+	assert_eq(Hints.fallback(game), _m(0, 11, 1))
+
+
+func test_spider_tie_other_cards_before_an_empty_column() -> void:
+	var game: Game = _game(Modes.SPIDER_2, {
+		2: "-2S 7H", 3: "4S 9H 10S AS", 4: "5S 2H 3S", 5: "6S 8H 5H", 6: "KH 8S", 7: "7S 9S JH",
+		8: "10H QH KS", 9: "JS 4H AH", 10: "QS 6H 3H"})
+	var done: PackedInt32Array = PackedInt32Array()
+	for i: int in 6:
+		for r: int in range(13, 0, -1):
+			done.append(Card.make(3 if i < 3 else 2, r, i % 4) | Card.UP)
+	game.board.set_pile(11, done)
+	assert_eq(game.board.runs_done(), 6)
+	assert_eq(game.board.size(1), 0, "column 0 is empty")
+	assert_eq(game.board.size(0), 0, "the stock is empty")
+	# The 7H turns the 2S up. It can go onto the 8S or into the empty column 0.
+	assert_true(Rules.is_legal(game.board, _m(2, 1, 1)))
+	assert_true(Rules.is_legal(game.board, _m(2, 6, 1)))
+	assert_eq(Hints.fallback(game), _m(2, 6, 1))
+
+
+func test_the_tie_keys_in_order_after_the_empty_column_key() -> void:
+	# Two cell cards that both fit cards: the lower rank first, then the lower source.
+	var game: Game = _game(Modes.FREECELL, {0: "9C", 1: "5C", 9: "10D", 10: "6D"})
+	assert_eq(Hints.fallback(game), _m(1, 10, 1), "the 5C, a lower rank")
+	var same_rank: Game = _game(Modes.FREECELL, {0: "9C", 1: "9S", 9: "10D", 10: "10H"})
+	assert_eq(Hints.fallback(same_rank), _m(0, 9, 1), "equal ranks: the lower source, then the lower target")

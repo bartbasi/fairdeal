@@ -1,10 +1,10 @@
 # Fair Deal Solitaire: Architecture
 
-Owner: architect. Status: second version, 2026-11-12, after hard stop A. Every hard stop A answer is in (ARCH 14). Sections 2 to 7 are the phase 4 brief for the rules-engineer and the solver-engineer.
+Owner: architect. Status: third version, 2026-11-12, after hard stop B. Every hard stop A answer is in (ARCH 14), and the hard stop B answers are in ARCH 6.5, 10.5 and 15. Sections 2 to 7 are built. Section 15 step 3, the cover Spider slice, is the brief for phase 5's first round.
 
 This is the contract every agent builds against: folders and owners, the data model, every public class, method, signal and data shape that crosses an area boundary, the seeded generator and the deals, the solver, the deal library, saves, orientation and layout, the Spider portrait proof for the Fold5 cover screen, outbound links, the performance budget and the tests. Do not invent a public method that another area must call. If you need a change here, put it in your report for the DM.
 
-Sources: docs/BRIEF.md, CLAUDE.md (including Bart's hard stop A decisions of 2026-11-12), docs/design/RULES.md (every recommendation in its sections 0.1 and 0.2 accepted by Bart on 2026-11-12), the playbook sections 4 to 6, 11 and 13, and Forkline's docs/ARCHITECTURE.md (C:\bart\forkline), a shipped Play, Inc. game on the same engine. RULES.md holds every game rule and number, and it wins over this document on every rule. If the two disagree, this document has a bug: report it. "RULES 4.3.2" means rule 4.3.2 of RULES.md. "ARCH 5.2" means section 5.2 of this file.
+Sources: docs/BRIEF.md, CLAUDE.md (including Bart's hard stop A and hard stop B decisions of 2026-11-12), docs/design/RULES.md (every recommendation in its sections 0.1 and 0.2 accepted by Bart on 2026-11-12), the playbook sections 4 to 6, 11 and 13, and Forkline's docs/ARCHITECTURE.md (C:\bart\forkline), a shipped Play, Inc. game on the same engine. RULES.md holds every game rule and number, and it wins over this document on every rule. If the two disagree, this document has a bug: report it. "RULES 4.3.2" means rule 4.3.2 of RULES.md. "ARCH 5.2" means section 5.2 of this file.
 
 Units: "lpx" is a logical pixel of the 1080 x 2400 base viewport (ARCH 8.3). "dp" is an Android density independent pixel. On the Fold5 cover screen 1 dp is 3.14 lpx.
 
@@ -54,7 +54,7 @@ FairDeal/
 
 Why these owners:
 
-- **src/app/ to the ui-engineer.** The App glue routes screens, handles the back button and lifecycle notifications, decides when to save and reads the phone's accessibility settings (src/app/system_prefs.gd, ARCH 10.5). That is screen work. The placeholder src/app/main.gd becomes src/app/app.gd; the DM points scenes/main.tscn at it once.
+- **src/app/ to the ui-engineer.** The App glue routes screens, handles the back button and lifecycle notifications, and decides when to save. That is screen work. The placeholder src/app/main.gd becomes src/app/app.gd; the DM points scenes/main.tscn at it once.
 - **src/save/ to the rules-engineer.** The brief gives the rules-engineer "save and load of game state". Statistics, unlocks and the daily deal are pure rules about counted games, with the same testing style. The rules-engineer builds them in phase 5, after the rules engine is done.
 - **The links file** is src/ui/links.gd, owned by the ui-engineer (ARCH 11).
 - **tools/icon/ and icons/ to the art-director**, as in Forkline. The icon is drawn with the theme's art.
@@ -817,7 +817,14 @@ The DM runs the generator as a long local job (CLAUDE.md). The solver-engineer d
 - **Shards.** Several processes can split the candidates (candidate k goes to shard k mod n), and a merge keeps the proven candidates in candidate order, up to the target count. The result is the same however many shards ran.
 - **Writes** the files of ARCH 6.2 atomically. `JsonFile.write_atomic()` writes inside user:// only, so tools/deals/common.gd writes data/deals/ itself: the text from `JsonFile.to_text()` to a `.tmp`, read back and compared, then renamed into place.
 - **Reports** per mode: candidates tried, proven winnable, proven not winnable, stopped, the nodes and time per deal, and line lengths.
-- **Verifies** with a separate tool: every stored line is replayed through `Rules` from `Deal.layout()` to a win. A winning line that plays legally is a complete proof, so this is how brief section 11's re-verification is done. The verifier can also re-solve a sample per mode from scratch and compare (open question Q6 asks Bart at hard stop B whether the replay alone is enough; build both).
+- **Verifies** with a separate tool, tools/deals/verify.gd: every stored line is replayed through `Rules` from `Deal.layout()` to a win. A winning line that plays legally is a complete proof, so this is how brief section 11's re-verification is done. With `--resolve=N` it also solves N deals per mode afresh from scratch.
+- **The release check** (Bart, hard stop B, 2026-11-12) is both, with 20 deals per mode:
+
+  ```bash
+  godot --headless --path . --script res://tools/deals/verify.gd -- --resolve=20
+  ```
+
+  It passes, with exit code 0, only when every stored line of every mode plays legally to a win that comes with its last move and not before, and when each of the 20 fresh solves per mode, spread evenly over that mode's library (entry `j x size / 20` for j from 0 to 19), finds a win with the generator's limits (tools/deals/limits.gd) and the very same line that is stored. The DM runs it after the full library run, before every release, and after any change to the rules engine's legal moves. A failure blocks the release until each failing deal has a new stored line that passes, or, only before the first public release (when the list freezes, ARCH 6.2), is taken out of the library.
 - **The rules that decide winnability are final** (CLAUDE.md, 2026-11-12): TriPeaks King and Ace wrap, one pass through the TriPeaks stock, a Spider row may be dealt with empty columns only when fewer than 10 cards are on the table, and FreeCell cards never come back down from a foundation. Any later change to the rules engine's legal moves means the verifier runs again over every shipped line, and failing deals are regenerated before release.
 
 ## 7. Saves: src/save/ (rules-engineer)
@@ -980,8 +987,8 @@ var table: StringName = &"table_1"                     # an id in Unlocks.TABLES
 var back: StringName = &"back_1"                       # an id in Unlocks.BACKS; back_1 is "Style's own"
 var card_size: StringName = &"normal"                  # &"normal" or &"large"
 var four_color: bool = false
-var high_contrast: bool = false                        # the row only; the effective value is App.high_contrast() (ARCH 10.5)
-var reduce_motion: bool = false                        # the row only; the effective value is App.reduced_motion() (ARCH 10.5)
+var high_contrast: bool = false                        # the only source for high contrast; no phone setting is read (ARCH 10.5)
+var reduce_motion: bool = false                        # the only source for reduce motion; no phone setting is read (ARCH 10.5)
 var auto_move: bool = true
 var left_handed: bool = false
 var show_timer: bool = false
@@ -1170,14 +1177,14 @@ Readability target: the ANSI/HFES 100 minimum for reading is a character height 
 | Rank font size | about 61 lpx | about 75 lpx |
 | Width used | "10" tightened to about 55 lpx, a 4 lpx gap, the suit about 34 lpx wide: 93 of 94 | "10" about 71 lpx: fits 94 |
 | Suit mark | at least 34 lpx wide | at least 40 lpx tall |
-| **Strip** (`CardArt.strip_height`): the face up offset that shows the whole index | **at most 60 lpx (19 dp)** | **at most 110 lpx (35 dp)** |
-| **Peek** (`CardArt.peek_height`): the offset that shows the rank | 60 lpx (the same line) | **at most 66 lpx (21 dp)** |
+| **Strip** (`CardArt.strip_height`): the face up offset that shows the whole index | **exactly 60 lpx (19 dp)** | **exactly 110 lpx (35 dp)** |
+| **Peek** (`CardArt.peek_height`): the offset that shows the rank | exactly 60 lpx (the same line) | **exactly 66 lpx (21 dp)** |
 
-Why Normal is one line: side by side, the strip is only as tall as the rank, so long columns stay fully readable (9.4). Stacked, Normal would fit about 22 face up cards instead of 35. The art director designs the faces within these numbers and may make the index larger on wider cards, but `strip_height` and `peek_height` must not exceed the table, so the fit below holds everywhere.
+Why Normal is one line: side by side, the strip is only as tall as the rank, so long columns stay fully readable (9.4). Stacked, Normal would fit about 22 face up cards instead of 35. The art director designs the faces within these numbers and may make the index larger on wider cards, but `strip_height` and `peek_height` return exactly the values in the table, on every card width, so the fit below holds everywhere and tests/ui/ can pin it. A different value is a contract change.
 
 **One set of numbers for all three styles** (RULES 19.3.4). Lamplight, Classic table and Modern clean share the card aspect, the card sizes, `strip_height` and `peek_height`. They depend on the card size setting only, never on the style. So a style switch never moves a card and never changes how many cards fit in a column. Modern clean's larger index must fit inside these heights.
 
-**Readability is judged on the phone** (Bart, 2026-11-12). The Normal cover index, about 2.3 mm, is judged on the Fold5 in phase 5 with the first cover Spider slice. If it is too small, the fallback is the stacked index for Normal as well: Normal then fits about 22 face up cards at full index instead of 35, and the 5 + 25 design column uses the compression of 9.5 the way Large does. Only `strip_height` and `peek_height` change; no contract shape changes.
+**Readability is judged on the phone** (Bart, 2026-11-12). The Normal cover index, about 2.3 mm, is judged on the Fold5 in phase 5 with the first cover Spider slice (ARCH 15 step 3). If it is too small, the fallback is the stacked index for Normal as well: Normal then fits about 22 face up cards at full index instead of 35, and the 5 + 25 design column uses the compression of 9.5 the way Large does. Only the values of `strip_height` and `peek_height` change, here and in `CardArt`; no class or method changes.
 
 ### 9.4 Vertical fanning: the longest realistic column
 
@@ -1260,7 +1267,7 @@ const LARGE: int = 1
 var style: StringName = &"lamplight"                   # Settings.style: &"lamplight", &"classic" or &"modern"
 var size: int = NORMAL                                 # Settings.card_size
 var four_color: bool = false                           # Settings.four_color
-var high_contrast: bool = false                        # the effective high contrast, App.high_contrast() (ARCH 10.5)
+var high_contrast: bool = false                        # Settings.high_contrast (ARCH 10.5)
 var table: StringName = &"table_1"                     # an open table id; table_1 is the style's own table
 var back: StringName = &"back_1"                       # an open back id; back_1 is the style's own back
 func copy() -> CardLook
@@ -1273,8 +1280,8 @@ const MIN_WIDTH: float = 100.0                         # the narrowest card any 
 const DOWN: float = 24.0                               # face down fan offsets (ARCH 9.4)
 const DOWN_MIN: float = 12.0
 const TIGHT: float = 24.0
-static func strip_height(look: CardLook) -> float      # at most 60 (Normal) or 110 (Large), ARCH 9.3; depends on look.size only
-static func peek_height(look: CardLook) -> float       # at most 60 (Normal) or 66 (Large); depends on look.size only
+static func strip_height(look: CardLook) -> float      # exactly 60.0 (Normal) or 110.0 (Large), ARCH 9.3; depends on look.size only
+static func peek_height(look: CardLook) -> float       # exactly 60.0 (Normal) or 66.0 (Large); depends on look.size only
 static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook) -> void   # in look.style
 static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void   # back_1: look.style's own back
 static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void   # in look.style
@@ -1308,10 +1315,12 @@ static func build(high_contrast: bool) -> Theme        # every screen's Theme, t
 class_name TableView extends Node2D                    # src/render/table_view.gd: the table and every card
 signal settled()                                       # every queued animation has finished
 func set_look(look: CardLook) -> void                  # applies a new look at once, with no animation (below)
-func set_reduced_motion(on: bool) -> void              # the effective reduced motion (ARCH 10.5)
-func set_layout_rects(table: Rect2, piles: Array[Rect2], slots: PackedInt32Array, card_size: Vector2) -> void
-                                                       # the table area, each pile's resting rect for its bottom card and its
-                                                       # CardArt.Slot mark; card_size in lpx (re-bakes the atlas when it changed)
+func set_reduced_motion(on: bool) -> void              # Settings.reduce_motion (ARCH 10.5)
+func set_layout_rects(table: Rect2, piles: Array[Rect2], card_size: Vector2) -> void
+                                                       # the table area and each pile's resting rect for its bottom card, by
+                                                       # pile number; card_size in lpx (re-bakes the atlas when it changed)
+func set_slots(slots: PackedInt32Array) -> void        # the CardArt.Slot mark under each pile, by pile number, from
+                                                       # TableLayout.slots(board); redraws only the marks that changed
 func show_cards(placements: Dictionary, animate: bool) -> void   # not show(): CanvasItem.show() exists
                                                        # placements: uid to {"card": int, "rect": Rect2, "z": int, "pile": int}.
                                                        # animate false: every card goes to its place now and the queue is cleared.
@@ -1364,15 +1373,6 @@ func apply_settings(settings: Settings) -> void        # the Settings screen cal
 func leave_app() -> void                               # focus loss, app pause, close request: save the game, cancel any SolveTask
 func handle_back() -> StringName                       # &"modal", &"page", or &"quit" when nothing is left (the caller quits)
 func look() -> CardLook                                # the current look, a copy (ARCH 10.5)
-func reduced_motion() -> bool                          # ARCH 10.5: the row or the phone
-func high_contrast() -> bool                           # ARCH 10.5: the row or the phone
-func phone_reduces_motion() -> bool                    # the phone asks for less motion: the Settings screen shows RULES 19.6.1's line
-
-class_name SystemPrefs extends RefCounted              # src/app/system_prefs.gd: the phone's own accessibility settings (ARCH 10.5)
-static func reduce_motion() -> bool                    # false when unknown or on any failure
-static func high_contrast() -> bool                    # false when unknown or on any failure
-                                                       # The Android Java bridge part waits for Bart (ARCH 10.5). Until he
-                                                       # answers, both return false on Android.
 
 class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window
 static func build(mode: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_handed: bool) -> TableLayout
@@ -1383,6 +1383,10 @@ var pile_rects: Array[Rect2]                           # each pile's resting rec
 func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes, "pile" included, with the
                                                        # fanning of ARCH 9.5
 func hit(board: Board, point: Vector2) -> Vector2i     # (pile, card index) under point; index -1 for a pile's empty spot; (-1, -1) for none
+func slots(board: Board) -> PackedInt32Array           # the CardArt.Slot mark under each pile, by pile number, for this board.
+                                                       # A stock shows STOCK while it holds cards, STOCK_RECYCLE when it is empty
+                                                       # and a Klondike recycle is legal, else STOCK_EMPTY. Every other pile has
+                                                       # one fixed mark: WASTE, FOUNDATION, CELL, COLUMN, SPOT or RUNS.
 func drop_target(board: Board, point: Vector2, from_pile: int, legal_targets: PackedInt32Array) -> int
                                                        # ARCH 9.6: the pile a drop goes to, or -1. from_pile when the point is
                                                        # over the group's own pile (no snapping away from it), so the play
@@ -1395,16 +1399,15 @@ class_name Links extends RefCounted                    # src/ui/links.gd (ARCH 1
 
 App flow:
 
-1. **Launch.** `DealLibrary.load_from()`; if it has problems, show the damaged message (ARCH 6.4) and stop. `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. Fall back to `table_1` or `back_1` for a table or back that is not open (ARCH 7.5). Read `SystemPrefs` once. `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService and give it the style. Build the `CardLook`. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
+1. **Launch.** `DealLibrary.load_from()`; if it has problems, show the damaged message (ARCH 6.4) and stop. `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. Fall back to `table_1` or `back_1` for a table or back that is not open (ARCH 7.5). `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService and give it the style. Build the `CardLook`. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
 2. **Play** opens the game choice (CLAUDE.md, 2026-11-07): a Continue card on top when a game is saved; the Daily Deal card for the four games of `Daily.MODES`, with each game's state today (RULES 16.4.1: "Not played yet", "In progress" from a saved daily game, "Won" or "Played" from `DailyRecord.result()`); then Klondike, Spider, FreeCell and TriPeaks, each with its modes, New winnable deal, New random deal and Type a number. Random deals are labeled honestly (RULES 2.5).
 3. **A new game.** If a started game is in progress, confirm first (RULES 14.1.2, 14.1.3), then record it as not won. Then `Game.create(mode, deal, daily, progress.take_serial())`, save progress and the game, and open the play screen. A new winnable deal takes `library.deal_at(mode, progress.take_position(mode, library.size(mode)))`. A random deal takes the clock generator (ARCH 3.6). A daily takes `library.daily_deal(mode, today)` and passes today's key as `daily`.
-4. **Playing.** The play screen sends every action through `Game` (ARCH 4.2) and every resulting board to `TableView` through `TableLayout.placements()`, saves the game after every step (ARCH 7.1), feeds `game.add_active_ms()` while the play screen shows, the app is in front, Pause is closed, the game is started and not won (RULES 14.3.2; frame deltas capped at 250 ms), and runs hints and checks as in ARCH 5.3. A Restart plays `TableView.play_deal()`.
+4. **Playing.** The play screen sends every action through `Game` (ARCH 4.2) and every resulting board to `TableView` through `TableLayout.placements()` and `TableLayout.slots()`, saves the game after every step (ARCH 7.1), feeds `game.add_active_ms()` while the play screen shows, the app is in front, Pause is closed, the game is started and not won (RULES 14.3.2; frame deltas capped at 250 ms), and runs hints and checks as in ARCH 5.3. A Restart plays `TableView.play_deal()`.
 5. **End.** On a win, or on Give up after its confirm (RULES 14.1): when the game was started, `progress.record_game(game, won)` and save progress; then `SaveStore.delete_game()`; then the end screen with any records and unlocks it returned (RULES 14.4.4, 15.4). A game that was never started ends uncounted (RULES 14.1.4). The end screen offers "Show me how" (RULES 17.1): `library.line(mode, deal)` when the deal is in the library, else a `SolveTask` with `Solver.SHOW_MS`, then a `Replay`.
 6. **Saving on leave.** `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_APPLICATION_FOCUS_OUT` and `NOTIFICATION_WM_CLOSE_REQUEST` call `leave_app()`. Settings save when they change.
-7. **Coming back.** `NOTIFICATION_APPLICATION_RESUMED` and `NOTIFICATION_APPLICATION_FOCUS_IN` read `SystemPrefs` again, since the player may have changed the phone's setting meanwhile, and apply any change as a settings change (ARCH 10.5).
-8. **Back button.** One press, one step: close the top modal, else go back one screen, else on the front door quit (everything is already saved). On the play screen with nothing open, back opens Pause.
-9. **Resize.** The App connects its viewport's `size_changed` and calls `apply_layout(window, Layout.safe_rect())` (ARCH 8.4).
-10. **Debug builds** (`OS.is_debug_build()`) add a `PerfProbe` (ARCH 12.4). Release builds do not.
+7. **Back button.** One press, one step: close the top modal, else go back one screen, else on the front door quit (everything is already saved). On the play screen with nothing open, back opens Pause.
+8. **Resize.** The App connects its viewport's `size_changed` and calls `apply_layout(window, Layout.safe_rect())` (ARCH 8.4).
+9. **Debug builds** (`OS.is_debug_build()`) add a `PerfProbe` (ARCH 12.4). Release builds do not.
 
 Screens are internal to src/ui/: FrontDoor, GameChoice, PlayScreen (table, HUD, input), PausePanel (Resume, Info, Settings, Restart, Give up, the quiet coffee row), SettingsScreen, InfoScreen, AboutScreen, EndPanel, DealNumberDialog, ConfirmDialog, ReplayScreen. Their signals can change without a contract change. The coffee button follows CLAUDE.md (2026-11-08) and playbook section 5. Settings is reachable from Pause, so every setting can change mid-game (RULES 19.1.2). Under reduced motion, screens, panels and dialogs fade in and out with no slide or zoom (RULES 19.6.2).
 
@@ -1446,43 +1449,30 @@ Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, chang
 | Card back | `back` | `back_1`, "Style's own" | `CardLook.back`: `CardArt`; must be open |
 | Card size | `card_size` | Normal | `CardLook.size`: `TableLayout` (offsets), `CardArt` (index), the atlas |
 | Four-color suits | `four_color` | off | `CardLook.four_color`: `CardArt` |
-| High contrast | `high_contrast` | off | effective value `App.high_contrast()`: `CardLook.high_contrast`, `UiTheme.build()`, `TableArt`, `Palette` |
-| Reduce motion | `reduce_motion` | off | effective value `App.reduced_motion()`: `TableView.set_reduced_motion()`, UI transitions |
+| High contrast | `high_contrast` | off | `CardLook.high_contrast`: `CardArt`, `TableArt`, `Palette`; `UiTheme.build()` |
+| Reduce motion | `reduce_motion` | off | `TableView.set_reduced_motion()`, UI transitions |
 | Auto-move safe cards | `auto_move` | on | play screen: the `auto_move` argument of `Game.play()`, from the next player action (RULES 12.1.6) |
 | Left-handed layout | `left_handed` | off | `TableLayout.build()` and the HUD |
 | Show timer | `show_timer` | off | HUD and end screen (RULES 14.4.4). The time is counted either way. |
 | Sound | `sound` | on | `AudioService.set_enabled()` |
 | Ambient track | `ambient` | off | `AudioService.set_ambient()` |
 
-**How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and the effective high contrast, and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state: every call takes the look or the style.
+**How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state: every call takes the look or the style.
 
-**Applying a change** (`App.apply_settings()`): save settings.json, then work out the new effective values and the new `CardLook`, then only what changed:
+**Applying a change** (`App.apply_settings()`): save settings.json, then build the new `CardLook`, then apply only what changed:
 
 - `style`: `TableView.set_look()` (a new atlas, the style's own table when `table` is `table_1`, its own back when `back` is `back_1`, its own slot marks and win animation) and `AudioService.set_style()`. The HUD and screens do not change. No card moves (RULES 19.3.3, 19.3.4), so the play screen does not rebuild its `TableLayout`.
 - `table`, `back`, `four_color`: `TableView.set_look()`.
 - `card_size`: `TableView.set_look()`, and the play screen builds a new `TableLayout` and calls `TableView.show_cards(placements, false)`, since the fan offsets change.
-- effective high contrast: `TableView.set_look()` and `UiTheme.build()` applied to the App's root.
-- effective reduced motion: `TableView.set_reduced_motion()` and the UI's transitions.
+- `high_contrast`: `TableView.set_look()` and `UiTheme.build()` applied to the App's root.
+- `reduce_motion`: `TableView.set_reduced_motion()` and the UI's transitions.
 - `left_handed`: a new `TableLayout`, then `show_cards(placements, false)`.
 - `sound`, `ambient`: the AudioService.
 - No change ever touches the `Game`, its history or its timer. tests/ui/ switches every style mid-game, with a hint showing and an animation running, and checks that `game.to_data()` and every card's place are unchanged.
 
-**Effective values.** `App.reduced_motion()` is `Settings.reduce_motion` or `SystemPrefs.reduce_motion()` (RULES 19.6.1). `App.high_contrast()` is `Settings.high_contrast` or `SystemPrefs.high_contrast()` (RULES 19.7.2). The saved rows are never changed by the phone's settings; the phone only adds.
+**Reduce motion and High contrast: the rows are the only source** (Bart, 2026-11-12, after hard stop B). The game makes no call into Android to read the phone's own settings, and it does not read `DisplayServer`'s accessibility flags either, on any platform. So `Settings.reduce_motion` is the reduce motion in effect and `Settings.high_contrast` is the high contrast in effect, everywhere. The Settings screen shows the two rows like any other, with no line about the phone's setting (RULES 19.6.1, as the game-designer updates it). There is no Java bridge anywhere: `JavaClassWrapper` and `JNISingleton` stay forbidden in every file, with no exemption, and `Engine.get_singleton` stays forbidden in the game's own folders (ARCH 13).
 
-**Reading the phone's settings** (`SystemPrefs`, src/app/system_prefs.gd, ui-engineer):
-
-**Waits for Bart (2026-11-12).** The Android part below uses the Java bridge, which needs an exemption in the security test (tests/project/). Until Bart decides, it is not built: on Android `SystemPrefs` returns false for both, so the Settings rows are the only source for reduce motion and high contrast there. The `DisplayServer` part (the Windows editor) and every call site in `App` stay as written, so nothing else changes when the bridge is added. The design stays here for that decision.
-
-- Godot 4.7.2 has `DisplayServer.accessibility_should_reduce_animation()` and `accessibility_should_increase_contrast()`. Each returns an int: 1 yes, 0 no, -1 unknown. But the 4.7.2 Android export template reads no Android animation or contrast setting: on 2026-11-12 the architect searched its Java code (every classes.dex) and its native library for `animator_duration_scale`, `areAnimatorsEnabled`, `transition_animation_scale` and `high_text_contrast_enabled`, and none is there. So on Android these functions cannot answer, and the app reads the settings itself.
-- **On Android**, through Godot's built in Java bridge (`Engine.get_singleton("AndroidRuntime")` for the activity and `JavaClassWrapper.wrap()` for Android classes; both are in the 4.7.2 template, no plugin and no permission needed):
-  - Reduce motion: `android.provider.Settings$Global.getFloat(activity.getContentResolver(), "animator_duration_scale", 1.0)` is 0. That is what the phone's "Remove animations" accessibility switch sets.
-  - High contrast: `activity.getSystemService("uimode").getContrast()` is 0.5 or more (Android 14 and later), or `android.provider.Settings$Secure.getInt(resolver, "high_text_contrast_enabled", 0)` is 1 (the "High contrast text" switch). Either is enough.
-  - Every step checks for null and the expected type. Any failure (an older Android, a refused hidden setting, a missing method) gives false, never an error the player sees. Reads only, never writes.
-- **Elsewhere** (the Windows editor): the `DisplayServer` value 1 means yes; 0 and -1 mean no.
-- When: once at launch, and again on `NOTIFICATION_APPLICATION_RESUMED` and `NOTIFICATION_APPLICATION_FOCUS_IN`. Each read is a few milliseconds.
-- **Security.** src/app/system_prefs.gd is the only file that may name `JavaClassWrapper`, `JavaClass`, `JavaObject` or `AndroidRuntime`. Its class names, method names and keys are constants. It calls nothing else through the bridge. tests/project/ enforces this (a DM change, ARCH 13).
-- **Proven on the phone** by the ui-engineer in phase 5: turn the Fold5's "Remove animations" and its high contrast switches on and off with the app in the background, come back, and see the effective values follow. Samsung's own contrast switches may not set either key. If a switch does not reach the app, the Settings row is the only source for it on that phone; the DM tells Bart. The in-app rows work in every case.
-- **Safe areas** are not a setting: `Layout.safe_rect()` (ARCH 8.3).
+**Safe areas** are not a setting either: `Layout.safe_rect()` (ARCH 8.3).
 
 ## 11. Outbound links
 
@@ -1577,14 +1567,14 @@ General rules (CLAUDE.md "Writing tests" applies):
 
 | Folder | Owner | Covers |
 |---|---|---|
-| tests/project/ | DM | Source headers, the LICENSE MD5 and the NOTICE lines; no network code, no unsafe loaders, no Godot randomness in src/rules/, src/solver/, tools/deals/ and tests/; only res://src/ui/links.gd calls `shell_open`; only res://src/app/system_prefs.gd names `JavaClassWrapper`, `JavaClass`, `JavaObject` or `AndroidRuntime` (ARCH 10.5); nothing in src/ names prototypes/. Suggested: no `extends Node` and no `static var` in src/rules/ and src/solver/. |
+| tests/project/ | DM | Source headers, the LICENSE MD5 and the NOTICE lines; no network code and no unsafe loaders in any file; `JavaClassWrapper` and `JNISingleton` forbidden in every file, with no exemption, so there is no Java bridge anywhere (Bart, 2026-11-12; ARCH 10.5); `Engine.get_singleton`, `ClassDB.instantiate`, `ResourceLoader`, a bare `load(` and the `OS` calls that run programs forbidden in src/ and scenes/; no Godot randomness in src/rules/, src/solver/, tools/deals/ and tests/; only res://src/ui/links.gd calls `shell_open`; no script written inside a scene or resource; nothing in src/ or scenes/ names prototypes/; no `extends Node`, `Control` or `CanvasItem` and no `static var` in src/rules/ and src/solver/. |
 | tests/rules/ | rules-engineer | Every vector of ARCH 3.7; deck order and copies; every layout of RULES 3.3 to 3.6 for the vector deals, TriPeaks rows 1 to 3 face down; a test for every rule and edge case in RULES 4 to 13 for all four games, as decided at hard stop A (TriPeaks wrap and one stock pass, the Spider row deal with fewer than 10 cards, no FreeCell card back down from a foundation, the strict Klondike safe rule and Draw 3 auto-move from columns only); `legal_moves` order; apply then revert restores `equals()` for every legal move in many positions; scoring with every value of ARCH 4.5: undo takes back earned points, never refunds a hint or a paid check, debt after a hint is paid from the next points earned, the score never goes below 0, in every game (brief section 11); the held card and the TriPeaks run through undo; auto-move and Finish; tap order, the hinted tap, drop and every refusal code of ARCH 4.1, `SAME_PILE` included; `Hints.fallback` order; `Game.to_data()` and `from_data()` round trip at every step of many games in every mode; hostile game saves (illegal moves, wrong types, past ceilings, a won board, a daily outside the date range) give null; `Move` text round trip. |
 | tests/save/ | rules-engineer | Atomic write; a failed rename keeps the newest save in `.tmp`; `.tmp` wins on load; the `.bak` fallback; a locked file is never overwritten; a newer format is left alone (game.json deleted); hostile files (empty, truncated, huge, NUL, high bytes, wrong types, out of range, deep nesting, past ceilings); defaults per field, every settings key of ARCH 7.5 included (an unknown style, table or back id takes its default); counters saturate; serial and `recorded` count a game once (ARCH 7.7); statistics rows of RULES 14.4.2 and win percent rounding; library positions (RULES 3.1.6); the day number vectors of ARCH 7.8; daily streak and results (RULES 16.4 to 16.7), including a played day that later becomes won and moves the streak, a second win of the same day that changes nothing, and a result for an older date that never replaces a newer day; unlock thresholds and ids (RULES 15), `table_1` and `back_1` always open. |
 | tests/solver/ | solver-engineer | WIN lines replay to a win through `Rules`; NO_WIN only on positions built to be lost, small enough to search fully; UNKNOWN at tiny node limits; the same board and limits give the same line; `SolveTask` start and finish, and cancel within its bound; `DealLibrary` loads every shipped file with no problems, and refuses hostile fixtures; every deals.json has `daily_count` as frozen (after the first release, a pinned list of the first entries); a fixed sample of 20 stored lines per mode replays to a win (`tools/deals/` verifies all of them before a release); `Replay` steps and failure. |
-| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; the effective reduce motion and high contrast with stubbed phone values; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
-| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; under reduced motion nothing slides and `play_win()` returns at once. |
+| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; `TableLayout.slots()` for a stock with cards, an empty Klondike stock with and without a waste to recycle, and an empty Spider and TriPeaks stock; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
+| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; `set_slots()` changes only the marks that changed; under reduced motion nothing slides and `play_win()` returns at once. |
 | tests/audio/ | audio-engineer | Every sound of every style renders, is not silent and never clips; `set_style()` swaps the set and an unknown style keeps the current one; voice caps hold; disabled means silent; every event `kind` of ARCH 4.3 maps to a sound. |
-| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on; every id in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` within ARCH 9.3 at `MIN_WIDTH`, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
+| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on; every id in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
 
 ## 14. Hard stop A answers (2026-11-12)
 
@@ -1618,25 +1608,75 @@ Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Noth
 | 17.4 | "Show me how" off the library | up to 10 s, with Cancel | `Solver.SHOW_MS` | no |
 | 0.3.1 | Card style | Lamplight by default; Classic table and Modern clean open from the start; switch any time | `Settings.style`, ARCH 10 | no |
 | 0.3.2 | Tables and backs | separate choices, any style; each style's own always open | `Settings.table`, `Settings.back`, `Unlocks` | no |
-| 0.3.3 | Reduce motion | a Settings row, and the phone's setting honored too | ARCH 10.5 | no |
+| 0.3.3 | Reduce motion | a Settings row. Changed after hard stop B: the phone's own setting is not read (below) | ARCH 10.5 | no |
 | 0.3.4 | Large cards in portrait | a bigger index, not wider cards | ARCH 9.2, 9.3 | no |
 | layout | Narrow cover cards | option A of ARCH 9.6 | `TableLayout` | no |
 | layout | Spider index on the cover | judged on the phone in phase 5; stacked index as the fallback | ARCH 9.3 | no |
 | name | The app's name | Fair Deal Solitaire | `application/config/name` (DM); the source header; `Links.SOURCE_URL` and `SOURCE_SHOWN`; NOTICE and README | no |
 | package | The package name | io.github.bartbasi.fairdeal | `package/unique_name` in export_presets.cfg (release-engineer) | no |
 
+**Hard stop B answers** (Bart, 2026-11-12):
+
+- **The library run** is approved at full size: 5,000 proven deals in each of the seven modes, at the generator's limits in tools/deals/limits.gd (ARCH 15 step 4).
+- **The release check** replays every stored line through the rules engine to a win and solves 20 deals per mode afresh (ARCH 6.5).
+- **The phone's own settings are not read.** No call into Android, no `DisplayServer` accessibility flags, no Java bridge. Reduce motion and High contrast are set only by their rows in Settings (ARCH 10.5). This replaces "the phone's setting honored too" of RULES 0.3.3 and of the 2026-11-12 layout decision in CLAUDE.md.
+
 ## 15. Build order
 
 1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). Left for the next round: `Rules.event_kind()` (ARCH 4.1).
-2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh re-solve of a sample, Q6), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
-3. **Phase 5, first:** the cover Spider slice: `Layout`, `TableLayout`, a first `CardArt` in Lamplight, `TableView`, on the phone, proving ARCH 9 before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
-4. **Phase 5, then in parallel:** the theme with all three styles (art-director), render, every screen and the App (ui-engineer), audio. The DM runs the full library generation.
+2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh solve of a sample; the release check is ARCH 6.5), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
+3. **Phase 5, first: the cover Spider slice** (ARCH 15.1), proving ARCH 9 on the phone before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
+4. **Phase 5, then in parallel:** the theme with all three styles, `Palette` and `UiTheme` (art-director), the rest of render (render-engineer), every screen and the App (ui-engineer), audio. **The full size library run** was approved at hard stop B and started on 2026-11-12: 5,000 proven deals in each of the seven modes, at the limits in tools/deals/limits.gd. The DM runs it as a local script (CLAUDE.md), then the release check of ARCH 6.5. Its files replace the 100 deal library in data/deals/ with no code change.
+
+### 15.1 The cover Spider slice
+
+The goal: show on Bart's Fold5 that the Spider tableau of ARCH 9 works on the cover screen, in Normal and Large: readable, playable with columns narrower than 48 dp, and unharmed by a fold. Every class in it is the real one from this contract. Only the slice scene is throwaway.
+
+**Who delivers what, in this order.**
+
+Round 1. The art-director first, with a small delivery the DM integrates at once, because the other two build on it. The ui-engineer may start `Layout` at the same time, since it needs nothing from src/theme/.
+
+- `CardLook`, complete (ARCH 10.1).
+- `CardArt` with its whole public API: `Slot`, `ASPECT`, `MIN_WIDTH`, `DOWN`, `DOWN_MIN`, `TIGHT`, `strip_height()` and `peek_height()` returning exactly the values of ARCH 9.3, and `draw_face()`, `draw_back()` and `draw_slot()`. The index is final from round 1: Outfit, at the sizes and in the layout of ARCH 9.3 (Normal on one line, Large stacked), on any card width from `MIN_WIDTH` up, since this is what Bart judges. The rest of the face, the back and the slot marks may be plain in round 1.
+- `TableArt.draw_table()` for `table_1` in Lamplight, plain allowed. `TableArt.name_of()` may wait for step 4.
+- tests/theme/: `strip_height` and `peek_height` equal ARCH 9.3, and the index of every rank in every suit fits inside the card at `MIN_WIDTH` in both sizes.
+
+Round 2. Three agents in parallel (one on Opus, two on Sonnet).
+
+- **art-director:** the Lamplight look, ported from prototypes/styles/lamplight/ and prototypes/styles/shared/ into src/theme/: faces, the original court cards, Lamplight's own back and table, and all nine slot marks. The API does not change, so nothing else changes when it lands. Until step 4, the ids not drawn yet (`classic`, `modern`, `table_2` to `table_5`, `back_2` to `back_5`) draw Lamplight's own with no error, since they are known ids.
+- **ui-engineer:** `Layout` (ARCH 8.3) and `TableLayout` (ARCH 10.3) for the three Spider modes, in the portrait layout of ARCH 9.1 and the landscape layout of ARCH 9.8, with `placements()`, `hit()`, `slots()` and `drop_target()`, and `left_handed` honored. `TableLayout.build()` for the other modes comes in step 4. Tests: the tests/ui/ items for ARCH 8.2, 9 and 9.5, `slots()` for Spider, and drop snapping.
+- **render-engineer:** `TableView`, src/render/card_atlas.gd and `PerfProbe`. The slice needs `set_look()`, `set_layout_rects()`, `set_slots()`, `show_cards()` in both forms, `flush()`, `lift()`, `drag_to()`, `put_back()`, `shake()`, `is_busy()` and `settled`, built as ARCH 10.2 says. The other methods exist with their signatures and do the simplest correct thing until step 4: `set_reduced_motion()` stores the flag; `play_deal()` does what `show_cards(placements, false)` does, then emits `settled`; `show_hint()` draws a plain outline; `play_win()` returns at once and emits `settled`, as under reduced motion; `stop_win()` does nothing. No card shadows yet (Q12). Render proposes `STEP_MS` (Q4) here. Render tests `TableView` with placements built by hand, so it does not wait for `TableLayout`. Tests: the tests/render/ items of ARCH 13 that these methods cover, with the atlas checked for Lamplight only.
+
+Round 3. **ui-engineer:** the slice scene, once rounds 1 and 2 are in. Then the DM builds it for the phone and Bart judges it.
+
+**The slice scene.** scenes/ui/cover_slice.tscn with src/ui/cover_slice.gd, owned by the ui-engineer. The scene holds no script of its own (tests/project/). For the phone builds of this step the DM points `application/run/main_scene` at it, and back at scenes/main.tscn when the App lands in step 4. Both files are deleted once the play screen plays Spider in step 4 and Bart's verdict is recorded in ARCH 9.3. Its Long columns view may build a board with `Board.new()` and `set_pile()`: the one exception to ARCH 2.3, and it goes with the file. The slice saves nothing.
+
+It shows, on the Fold5 cover:
+
+1. **A real game.** Spider 4 suits, in Lamplight, Normal size at the start, on the first entry of the spider_4 library (`DealLibrary.load_from().deal_at(&"spider_4", 0)`), played through `Game` and `Rules` only. Four suits, because that puts all four suit shapes on the narrowest cards.
+2. **The ARCH 9.1 frame.** A top bar of 160 lpx: the mode and deal number, runs done, and a Card size button that switches Normal and Large. A bottom bar of 176 lpx: Undo, Restart, a Long columns button, the stock as a 160 lpx target, and the runs area. Inside the safe area with the gesture margin (ARCH 8.3). A tableau at least 2,240 lpx tall with ten columns of 100 x 140 lpx cards on a 106 lpx pitch. Plain Godot buttons are fine (`UiTheme` comes in step 4); every control is at least `Layout.MIN_TOUCH`.
+3. **Play.** Tap to move (`TableLayout.hit()`, then `Rules.tap_move()` with no hint); drag and drop (`TableView.lift()` and `drag_to()`, then `TableLayout.drop_target()` and `Rules.drop_move()`); the refusal reactions of ARCH 4.1, with the shake, and the `DEAL_BLOCKED` and `OVER_LIMIT` messages as a plain line of text; row deals from the stock; runs leaving by themselves; Undo; Restart. Moves animate at render's proposed `STEP_MS`. The Card size button takes effect at once, mid-game, as ARCH 10.5 says for `card_size`.
+4. **Long columns**, a read only view with no moves, built from `Deal.deck(&"spider_4")` so every uid is unique: C0 holds 5 face down and 25 face up cards (the design column of ARCH 9.4), with every rank and all four suits among the face up cards; C1 holds 5 face down and 36 face up, more than fits, so the compression of ARCH 9.5 shows in both sizes; the other 33 cards go to C2 to C9 and the stock as the ui-engineer likes. Pressing the button again returns to the game, unchanged.
+5. **Folding.** Opening the phone switches to the landscape layout of ARCH 9.8 at once, and closing it switches back, keeping the game, its history and the card size; a drag in progress is put back (ARCH 8.4 steps 2 to 6). This proves the resize path early, and `TableLayout` must handle any window anyway.
+6. **Numbers.** In debug builds, `PerfProbe` lines in logcat (ARCH 12.4), so the DM records the first Fold5 numbers for a row deal, a 12 card drag and a fold.
+
+Not in the slice: hints, checks, sounds, the settings screen, saves, the win animation (a win shows a plain line of text), other modes, other styles.
+
+**What Bart judges on the phone.** The DM asks these and records the answers in CLAUDE.md; the architect then updates ARCH 9.3.
+
+1. The Normal index, about 2.3 mm on the cover, reads at a normal holding distance in all four suits, the 10 included. If not, Normal takes the stacked fallback of ARCH 9.3.
+2. The Large index reads, and Large on the Long columns view is acceptable (in C0: the top 11 face up cards at full index, the 14 below them rank only).
+3. Taps land at 34 dp a column: a top card, a covered face up card on its strip, the stock.
+4. A near miss when dropping on the next column still makes the move.
+5. Unfolding and folding keep the game.
+6. The two bars leave the table enough room and do not feel cramped.
+
+The DM also compares the PerfProbe numbers with ARCH 12.2. That is an early warning only; the full measurement is phase 6.
 
 ## 16. Open questions
 
-None blocks phase 4. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4; their numbers are not used again.
+None blocks phase 5. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4. Q6 was answered at hard stop B (the release check, ARCH 6.5), and Q11 was closed the same day: the phone's own settings are not read (ARCH 10.5). Their numbers are not used again.
 
-- **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight and used by all three styles, with auto-moves playing one after another.
-- **Q6. Re-verifying the library** (brief section 11 says "a clean run of the solver"), for Bart at hard stop B. Recommendation: replaying every stored line through the rules engine to a win is the proof, since it is complete and repeats exactly; a fresh solve of a sample per mode backs it up. The solver-engineer builds both in phase 4, so the answer changes only which one the release check runs.
+- **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight in the cover slice and used by all three styles, with auto-moves playing one after another.
 - **Q10. The ambient track and the style**, phase 5, for Bart. RULES 19.3.2 says a style sets "the sounds"; this contract gives each style its own five sounds and keeps one quiet ambient track for all three (ARCH 10.4), because the ambient track is the costly one to synthesize and is off by default. Recommendation: one shared ambient track. If Bart wants one per style, only src/audio/ changes: `set_style()` also swaps the ambient track, which then needs its own time budget.
-- **Q11. Reading the phone's settings through the Java bridge** (ARCH 10.5), for Bart. It needs an exemption in the security test for one file. Until he answers, the Settings rows are the only source for reduce motion and high contrast on Android.
+- **Q12. Card shadows**, before step 4, for the architect with the art-director and the render-engineer. ARCH 12.1 allows one shadow sprite per card and a shadow cell in the atlas, but `CardArt` has no way yet to draw a shadow or to say that a style has none. The architect settles the method before step 4 starts. The slice has no shadows.
