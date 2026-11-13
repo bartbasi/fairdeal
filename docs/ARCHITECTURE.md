@@ -143,9 +143,13 @@ func card(pile: int, index: int) -> int                # index 0 is the bottom c
 func top(pile: int) -> int                             # the top card, -1 when empty
 func cards(pile: int) -> PackedInt32Array              # a copy, bottom first
 func runs_done() -> int                                # Spider: completed runs, 0 to 8
+# For deals and tests only (the rules-engineer's call, accepted 2026-11-12):
+func _init(mode: StringName = &"") -> void             # Board.new(mode): every pile empty. No game code makes boards this way.
+func put(pile: int, card: int) -> void                 # puts card on top of pile, as given (face bit included)
+func set_pile(pile: int, cards: PackedInt32Array) -> void   # replaces the pile's cards, bottom first
 ```
 
-How a Board stores its piles is internal to src/rules/. Other areas use only the methods above. Only `Rules.apply()` and `Rules.revert()` change a Board.
+How a Board stores its piles is internal to src/rules/. Other areas use only the methods above. In a game, only `Rules.apply()` and `Rules.revert()` change a Board. `put()` and `set_pile()` are public so `Deal.layout()` and tests can build a position; they check nothing (no rule, no capacity), and no game, UI, solver or save code calls them. Games get their boards from `Deal.layout()`, `copy()` or `Game` (ARCH 4.2).
 
 ### 2.4 Moves
 
@@ -439,7 +443,7 @@ Layouts (bottom first):
 
 ### 4.1 Rules
 
-`Rules` is the one place that decides what is legal and what a move does. All its functions are static and pure. The per game code behind it (for example klondike_rules.gd) is internal to src/rules/.
+`Rules` is the one place that decides what is legal and what a move does. All its functions are static and pure. The per game code behind it (`KlondikeRules`, `SpiderRules`, `FreeCellRules`, `TriPeaksRules`) has global class names, since GDScript has no private classes, but it is internal to src/rules/ and tests/rules/. Every other area calls `Rules` only.
 
 ```gdscript
 class_name Rules extends RefCounted                    # src/rules/rules.gd
@@ -457,7 +461,7 @@ static func legal_moves(board: Board) -> PackedInt32Array   # every legal move (
 static func is_legal(board: Board, move: int) -> bool
 static func apply(board: Board, move: int) -> int      # changes board in place: the move, its flips, Spider runs, held, run.
                                                        # Returns the undo token (an int, 0 or above, opaque outside src/rules/).
-                                                       # The move must be legal (push_error and no change otherwise).
+                                                       # An illegal move: push_error, no change, and -1.
 static func revert(board: Board, move: int, token: int) -> void   # exactly undoes apply(); tokens are reverted newest first
 static func token_points(token: int) -> int            # the points the move earned (RULES 9.3 to 9.6); may be negative in Klondike
 static func token_flipped(token: int) -> bool          # a card turned face up as part of the move
@@ -465,7 +469,8 @@ static func token_runs(token: int) -> int              # Spider runs the move re
 static func is_won(board: Board) -> bool
 static func next_auto_move(board: Board) -> int        # the next safe auto-move of RULES 12.1.2 to 12.1.7, or -1
 static func finish_line(board: Board) -> PackedInt32Array   # the finishing play of RULES 12.2, or empty when Finish is not offered
-static func freecell_limits(board: Board) -> Vector2i  # x: the limit onto a card, y: into an empty column (RULES 6.4.3)
+static func freecell_limits(board: Board) -> Vector2i  # x: the limit onto a card, y: into an empty column (RULES 6.4.3).
+                                                       # y is 0 when no column is empty. (0, 0) outside FreeCell.
 static func can_lift(board: Board, pile: int, index: int) -> int   # OK, or FACE_DOWN, NOT_MOVABLE, OVER_LIMIT, EMPTY (RULES 13.2.5)
 static func tap_move(board: Board, pile: int, index: int, hint: int) -> int
                                                        # RULES 13.1: the move for a tap on card index of pile (index -1 for
@@ -473,16 +478,25 @@ static func tap_move(board: Board, pile: int, index: int, hint: int) -> int
                                                        # points at, or -1. A move, or a refusal code.
 static func drop_move(board: Board, pile: int, index: int, target: int) -> int
                                                        # RULES 13.2: the move for a group lifted from card index of pile and
-                                                       # dropped on pile target. A move, or a refusal code: SAME_PILE when
-                                                       # target equals pile (checked first), OVER_LIMIT when a FreeCell group
-                                                       # is larger than the limit into an empty target column, else NO_TARGET.
+                                                       # dropped on pile target. A move, or a refusal code, checked in this
+                                                       # order: SAME_PILE when target equals pile; the can_lift() code when
+                                                       # the group cannot be lifted; NO_TARGET on a stock or a target out of
+                                                       # range; the move when legal; OVER_LIMIT when a FreeCell group is
+                                                       # larger than the limit into an empty target column; else NO_TARGET.
 ```
 
 - `legal_moves()` lists moves that look pointless too (RULES 8.1.1). Its sort order is fixed so tests and the solver can rely on it.
+- `legal_moves()` lists each empty foundation, empty free cell and empty column as a move of its own, even when they are alike: a Klondike Ace gives one move per empty foundation. Into an empty column, FreeCell and Spider list every group size that may go there. The solver merges alike moves itself (canonicalizes); `Rules` never does.
+- `legal_moves()` does not special-case a won position: a won Klondike or TriPeaks board can still list moves (a King off a foundation, a draw). `Game` checks `is_won()` first (ARCH 4.2).
+- `is_legal()` is false for a move of 0 or below, a move with any bit set above the 18 a move uses (2^18 or more), and a move naming a pile past the game's last pile. So `apply()` refuses them too.
+- **Undo tokens** are 64 bit ints, 0 or above. Spider uses up to 58 bits (5 bits for each of up to 8 runs a move removes, above bit 18). Anything that stacks tokens (`Game`, the solver) uses `PackedInt64Array`, never `PackedInt32Array`.
 - `apply()` does everything RULES says belongs to the move: cards turning face up, Spider runs leaving (RULES 5.5.2, 5.5.3), the Klondike held card (12.1.7) and the TriPeaks run count (9.6.1, 9.6.6). It works out the move's points when it is made (9.2.1).
 - `apply()` and `revert()` allocate nothing for a plain move, so the solver can search with them in place.
 - `next_auto_move()` follows the strict Klondike safe rule and, in Klondike Draw 3, looks at column top cards only, never the waste (RULES 12.1.2 to 12.1.4). It never moves the held card (12.1.7).
 - `tap_move()` returns `hint` itself when the tap is on a card of the hinted group, or on the stock for a hinted stock move, and `hint` is legal (RULES 13.1.6). Otherwise it uses the normal tap order.
+- **Refusals on special piles.** `can_lift()` on a stock gives `FACE_DOWN` when the stock holds cards and `EMPTY` when it is empty. `tap_move()` on a stock is the draw, recycle or row deal; it gives `EMPTY` when there is nothing to draw, recycle or deal, and `DEAL_BLOCKED` for a Spider row deal refused under RULES 5.4.2. The TriPeaks waste and the Spider runs area give `NOT_MOVABLE` from both `can_lift()` and `tap_move()` when they hold cards. An empty pile, an index out of range or a pile number out of range gives `EMPTY`.
+- **FreeCell taps.** A tap on a group larger than the limit onto a card gives `OVER_LIMIT` (from `can_lift()`, RULES 6.4.9). A group that can be lifted but fits no spot gives `NO_TARGET`, also when its only spot is an empty column it is too large for. Only a drag shows the limit message for an empty column (RULES 8.1.3).
+- **Klondike Finish** (`finish_line()`, RULES 12.2.6): the play counts stock actions from 0 at its start and resets the count at each foundation move. When no foundation move exists and the count has reached ceil(T / k) + 1 (T the cards in stock and waste, k the draw count, RULES 10.3.10), the play fails and the line is empty.
 - Each refusal code maps to exactly one reaction, fixed by RULES 8.1.3 and 8.1.4. The UI follows this table; the rules only return the code.
 
 | Code | From | Reaction |
@@ -1313,6 +1327,8 @@ func phone_reduces_motion() -> bool                    # the phone asks for less
 class_name SystemPrefs extends RefCounted              # src/app/system_prefs.gd: the phone's own accessibility settings (ARCH 10.5)
 static func reduce_motion() -> bool                    # false when unknown or on any failure
 static func high_contrast() -> bool                    # false when unknown or on any failure
+                                                       # The Android Java bridge part waits for Bart (ARCH 10.5). Until he
+                                                       # answers, both return false on Android.
 
 class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window
 static func build(mode: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_handed: bool) -> TableLayout
@@ -1410,6 +1426,8 @@ Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, chang
 **Effective values.** `App.reduced_motion()` is `Settings.reduce_motion` or `SystemPrefs.reduce_motion()` (RULES 19.6.1). `App.high_contrast()` is `Settings.high_contrast` or `SystemPrefs.high_contrast()` (RULES 19.7.2). The saved rows are never changed by the phone's settings; the phone only adds.
 
 **Reading the phone's settings** (`SystemPrefs`, src/app/system_prefs.gd, ui-engineer):
+
+**Waits for Bart (2026-11-12).** The Android part below uses the Java bridge, which needs an exemption in the security test (tests/project/). Until Bart decides, it is not built: on Android `SystemPrefs` returns false for both, so the Settings rows are the only source for reduce motion and high contrast there. The `DisplayServer` part (the Windows editor) and every call site in `App` stay as written, so nothing else changes when the bridge is added. The design stays here for that decision.
 
 - Godot 4.7.2 has `DisplayServer.accessibility_should_reduce_animation()` and `accessibility_should_increase_contrast()`. Each returns an int: 1 yes, 0 no, -1 unknown. But the 4.7.2 Android export template reads no Android animation or contrast setting: on 2026-11-12 the architect searched its Java code (every classes.dex) and its native library for `animator_duration_scale`, `areAnimatorsEnabled`, `transition_animation_scale` and `high_text_contrast_enabled`, and none is there. So on Android these functions cannot answer, and the app reads the settings itself.
 - **On Android**, through Godot's built in Java bridge (`Engine.get_singleton("AndroidRuntime")` for the activity and `JavaClassWrapper.wrap()` for Android classes; both are in the 4.7.2 template, no plugin and no permission needed):
@@ -1577,3 +1595,4 @@ None blocks phase 4. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first versio
 - **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight and used by all three styles, with auto-moves playing one after another.
 - **Q6. Re-verifying the library** (brief section 11 says "a clean run of the solver"), for Bart at hard stop B. Recommendation: replaying every stored line through the rules engine to a win is the proof, since it is complete and repeats exactly; a fresh solve of a sample per mode backs it up. The solver-engineer builds both in phase 4, so the answer changes only which one the release check runs.
 - **Q10. The ambient track and the style**, phase 5, for Bart. RULES 19.3.2 says a style sets "the sounds"; this contract gives each style its own five sounds and keeps one quiet ambient track for all three (ARCH 10.4), because the ambient track is the costly one to synthesize and is off by default. Recommendation: one shared ambient track. If Bart wants one per style, only src/audio/ changes: `set_style()` also swaps the ambient track, which then needs its own time budget.
+- **Q11. Reading the phone's settings through the Java bridge** (ARCH 10.5), for Bart. It needs an exemption in the security test for one file. Until he answers, the Settings rows are the only source for reduce motion and high contrast on Android.
