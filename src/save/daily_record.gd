@@ -23,9 +23,9 @@ var last_win: String = ""
 func record_end(key: String, mode: StringName, won: bool, score: int, moves: int, time_ms: int) -> void:
 	if not Fields.date_key(key) or not Daily.MODES.has(mode):
 		return
-	# 1. The day moves on when this game belongs to a later date. A result for an older date
-	#    never replaces a newer day.
-	if day == "" or day < key:
+	# 1. Results for any other date, earlier or later, are cleared: today's daily is never
+	#    blocked by a saved date after today (RULES 16.11.2).
+	if day != key:
 		day = key
 		results = {}
 	if day == key:
@@ -43,12 +43,13 @@ func record_end(key: String, mode: StringName, won: bool, score: int, moves: int
 		_win_on(key)
 
 
-## RULES 16.5: the streak when today is the last win or the day after it, else 0.
+## RULES 16.5 and 16.11.3: the streak when today is on or before the day after the last win
+## (so also while the last win is after today), else 0.
 func shown_streak(today: String) -> int:
 	if last_win == "" or not Fields.date_key(today):
 		return 0
 	var gap: int = Daily.day_number(today) - Daily.day_number(last_win)
-	return streak if gap == 0 or gap == 1 else 0
+	return streak if gap <= 1 else 0
 
 
 ## {} when that mode has no result for today, else its state ("won" or "played"), score,
@@ -118,8 +119,21 @@ static func from_data(data: Variant) -> DailyRecord:
 	return record
 
 
-## RULES 16.5 for a daily win on date w.
+## RULES 16.11.4 and 16.5 for a daily win on date w. First the 2 day limit: a last win more than
+## 2 days after w keeps only its days up to e, the date 2 days after w.
 func _win_on(w: String) -> void:
+	if last_win != "":
+		var w_day: int = Daily.day_number(w)
+		var last_day: int = Daily.day_number(last_win)
+		if last_day - w_day > 2:
+			var e: int = w_day + 2
+			var kept: int = streak - (last_day - e)
+			if kept >= 1:
+				streak = kept
+				last_win = Daily.key_of(e)
+			else:
+				streak = 0
+				last_win = ""
 	if last_win == "":
 		streak = 1
 		last_win = w

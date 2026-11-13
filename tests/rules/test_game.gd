@@ -775,36 +775,157 @@ func test_from_data_refuses_a_won_board() -> void:
 	_refused(after, "a move after the win")
 
 
-func test_from_data_enforces_the_history_ceilings() -> void:
-	# 100,000 moves in all is the most. Draws and recycles are always legal in Klondike.
-	var game: Game = Game.create(Modes.KLONDIKE_1, 1)
+## Draws and recycles are always legal in Klondike: the first count moves of that walk.
+func _stock_walk(count: int) -> PackedInt32Array:
+	var board: Board = Deal.layout(Modes.KLONDIKE_1, 1)
 	var line: PackedInt32Array = PackedInt32Array()
-	var board: Board = game.board.copy()
-	for i: int in Game.MAX_HISTORY_MOVES:
+	for i: int in count:
 		var move: int = Rules.tap_move(board, 0, -1, -1)
 		Rules.apply(board, move)
 		line.append(move)
-	var steps: Array = [Move.line_text(line)]
-	var d: Dictionary = {
+	return line
+
+
+func _klondike_data(steps: Array) -> Dictionary:
+	return {
 		"format": 1, "serial": 0, "mode": "klondike_1", "deal": 1, "daily": "", "started": true,
 		"paid": 0, "hints": 0, "undos": 0, "active_ms": 0, "steps": steps,
 	}
-	var loaded: Game = Game.from_data(d)
+
+
+func test_from_data_enforces_the_history_ceilings() -> void:
+	assert_eq(Game.MAX_HISTORY_MOVES, 20000)
+	assert_eq(Game.MAX_STEP_MOVES, 2000)
+	# 20,000 moves in all is the most, in steps of at most 2,000.
+	var line: PackedInt32Array = _stock_walk(Game.MAX_HISTORY_MOVES)
+	var steps: Array = []
+	for i: int in 10:
+		steps.append(Move.line_text(line.slice(i * 2000, (i + 1) * 2000)))
+	var loaded: Game = Game.from_data(_klondike_data(steps))
 	assert_not_null(loaded, "exactly the ceiling loads")
 	if loaded != null:
 		assert_eq(loaded.move_count(), Game.MAX_HISTORY_MOVES)
-		assert_true(loaded.board.equals(board))
-	var over: Dictionary = d.duplicate(true)
-	(over["steps"] as Array).append("011")
-	assert_null(Game.from_data(over), "one move over")
-	var many_steps: Dictionary = d.duplicate(true)
-	many_steps["steps"] = []
+		assert_eq(loaded.step_count(), 10)
+	var over: Array = steps.duplicate()
+	over.append("011")
+	assert_null(Game.from_data(_klondike_data(over)), "one move over the history ceiling")
+
+
+func test_a_step_of_exactly_the_step_ceiling_loads_and_one_more_does_not() -> void:
+	var line: PackedInt32Array = _stock_walk(Game.MAX_STEP_MOVES + 1)
+	var exact: String = Move.line_text(line.slice(0, Game.MAX_STEP_MOVES))
+	assert_eq(exact.length(), 6000)
+	var loaded: Game = Game.from_data(_klondike_data([exact]))
+	assert_not_null(loaded, "one step of 2,000 moves")
+	if loaded != null:
+		assert_eq(loaded.step_count(), 1)
+		assert_eq(loaded.move_count(), 2000)
+		assert_true(loaded.undo(), "one undo takes the whole step")
+		assert_eq(loaded.move_count(), 0)
+	var one_more: String = Move.line_text(line)
+	assert_eq(one_more.length(), 6003, "a step text over 6,000 characters")
+	assert_null(Game.from_data(_klondike_data([one_more])), "2,001 moves in one step")
+	assert_null(Game.from_data(_klondike_data(["011".repeat(100000)])), "far over, refused before it is parsed")
+	assert_null(Game.from_data(_klondike_data(["011".repeat(2001)])), "2,001 moves, even though each is legal")
+
+
+func test_from_data_refuses_too_many_steps_and_too_many_moves() -> void:
+	var many: Array = []
 	for i: int in Game.MAX_HISTORY_MOVES + 1:
-		(many_steps["steps"] as Array).append("011")
-	assert_null(Game.from_data(many_steps), "too many steps")
-	var too_long_line: Dictionary = d.duplicate(true)
-	too_long_line["steps"] = ["011".repeat(Game.MAX_HISTORY_MOVES + 1)]
-	assert_null(Game.from_data(too_long_line), "one line past the ceiling")
+		many.append("011")
+	assert_null(Game.from_data(_klondike_data(many)), "20,001 steps")
+	var line: PackedInt32Array = _stock_walk(Game.MAX_HISTORY_MOVES)
+	var steps: Array = []
+	for i: int in 20:
+		steps.append(Move.line_text(line.slice(i * 1000, (i + 1) * 1000)))
+	assert_not_null(Game.from_data(_klondike_data(steps)), "20 steps of 1,000")
+	steps.append("011")
+	assert_null(Game.from_data(_klondike_data(steps)), "one move more in all")
+
+
+func test_can_finish_and_finish_agree_at_the_history_ceiling() -> void:
+	var game: Game = Game.create(Modes.KLONDIKE_1, 1)
+	game.board = Helper.make(Modes.KLONDIKE_1, {
+		0: "-KH -QH -JH", 2: "AH 2H 3H 4H 5H 6H 7H 8H 9H 10H", 3: "AC 2C 3C 4C 5C 6C 7C 8C 9C 10C JC QC KC",
+		4: "AD 2D 3D 4D 5D 6D 7D 8D 9D 10D JD QD KD", 5: "AS 2S 3S 4S 5S 6S 7S 8S 9S 10S JS QS KS"})
+	assert_true(game.can_finish())
+	# Cycle the stock until Finish is no longer offered. It must stop because of the ceiling.
+	var guard: int = 0
+	while game.can_finish() and guard < Game.MAX_HISTORY_MOVES + 50:
+		game.play(Rules.tap_move(game.board, 0, -1, -1), false)
+		guard += 1
+	assert_false(game.can_finish())
+	var needed: int = Rules.finish_line(game.board).size()
+	assert_true(needed > 0, "the play itself would still work")
+	assert_true(game.move_count() + needed > Game.MAX_HISTORY_MOVES, "so the ceiling is the reason")
+	assert_eq(game.finish().size(), 0, "finish() refuses with can_finish() false")
+	assert_false(game.is_won())
+
+
+func test_a_full_history_refuses_play_but_not_undo() -> void:
+	var game: Game = Game.create(Modes.KLONDIKE_1, 1)
+	for move: int in _stock_walk(Game.MAX_HISTORY_MOVES):
+		if game.play(move, false).is_empty():
+			fail("refused too early")
+			return
+	assert_eq(game.move_count(), Game.MAX_HISTORY_MOVES)
+	assert_eq(game.play(Rules.tap_move(game.board, 0, -1, -1), true).size(), 0)
+	assert_false(game.can_finish())
+	assert_true(game.undo())
+	assert_eq(game.move_count(), Game.MAX_HISTORY_MOVES - 1)
+	game.restart()
+	assert_eq(game.move_count(), 0)
+
+
+func test_finish_lines_stay_under_the_step_ceiling() -> void:
+	# Along real winning walks in both draw modes, look at every position where no column card is
+	# face down: a Finish offered there is one step, and it must fit under MAX_STEP_MOVES.
+	var offered: int = 0
+	var longest: int = 0
+	for case: Array in [[Modes.KLONDIKE_1, 2], [Modes.KLONDIKE_1, 3], [Modes.KLONDIKE_3, 3], [Modes.KLONDIKE_3, 2]]:
+		var mode: StringName = case[0]
+		var line: PackedInt32Array = Helper.find_win(mode, case[1])
+		if line.is_empty():
+			continue
+		var board: Board = Deal.layout(mode, case[1])
+		for move: int in line:
+			var finish: PackedInt32Array = Rules.finish_line(board)
+			if finish.size() > 0:
+				offered += 1
+				longest = maxi(longest, finish.size())
+				assert_true(finish.size() <= Game.MAX_STEP_MOVES, "%s deal %d" % [mode, case[1]])
+				var play: Board = board.copy()
+				for f: int in finish:
+					assert_true(Rules.is_legal(play, f))
+					Rules.apply(play, f)
+				assert_true(Rules.is_won(play))
+			Rules.apply(board, move)
+	assert_true(offered > 0, "the walks offered a Finish at some position")
+	assert_true(longest <= 400, "far below the cap: the longest line was %d" % longest)
+
+
+func test_an_auto_move_cascade_stays_under_the_step_ceiling() -> void:
+	var game: Game = Game.create(Modes.KLONDIKE_1, 1)
+	game.board = Helper.make(Modes.KLONDIKE_1, {
+		6: "KC QC JC 10C 9C 8C 7C 6C 5C 4C 3C 2C AC", 7: "KD QD JD 10D 9D 8D 7D 6D 5D 4D 3D 2D AD",
+		8: "KH QH JH 10H 9H 8H 7H 6H 5H 4H 3H 2H AH", 9: "KS QS JS 10S 9S 8S 7S 6S 5S 4S 3S 2S AS"})
+	var events: Array[Dictionary] = game.play(Move.make(6, 2, 1), true)
+	assert_eq(events.size(), 52, "the player's move and 51 automatic ones")
+	assert_true(events.size() <= 53)
+	assert_true(game.is_won())
+	assert_true(game.move_count() <= Game.MAX_STEP_MOVES)
+	assert_eq(game.step_count(), 1)
+
+
+func test_a_game_with_the_serial_ceiling_is_created_and_round_trips() -> void:
+	var game: Game = Game.create(Modes.FREECELL, 9, "", Game.MAX_SERIAL)
+	assert_not_null(game)
+	game.play(Rules.legal_moves(game.board)[0], true)
+	var loaded: Game = _round_trip(game)
+	assert_not_null(loaded)
+	assert_eq(loaded.serial, Game.MAX_SERIAL)
+	assert_eq(loaded.to_data(), game.to_data())
+	assert_null(Game.create(Modes.FREECELL, 9, "", Game.MAX_SERIAL + 1))
 
 
 func test_from_data_never_changes_the_data_it_is_given() -> void:

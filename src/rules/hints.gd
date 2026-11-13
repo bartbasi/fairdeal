@@ -233,6 +233,8 @@ static func _best(board: Board, moves: PackedInt32Array) -> int:
 	for move: int in moves:
 		var from: int = Move.from(move)
 		var to: int = Move.to(move)
+		# The keys of 10.3.4 are the whole tie order: two moves never tie on all four (the RULES 10.3.4
+		# note), so no further key decides anything.
 		var into_empty: int = 1 if (board.kind(to) == Board.Kind.COLUMN and board.size(to) == 0) else 0
 		var rank: int = RANK[board.card(from, board.size(from) - Move.count(move)) & 63]
 		var key: int = into_empty * 100000000 + rank * 1000000 + from * 10000 + to * 100 + Move.count(move)

@@ -9,7 +9,7 @@ class_name SaveStore extends RefCounted
 const SETTINGS: String = "settings.json"
 const PROGRESS: String = "progress.json"
 const GAME: String = "game.json"
-const MAX_BYTES: Dictionary = {"settings.json": 4096, "progress.json": 65536, "game.json": 1048576}
+const MAX_BYTES: Dictionary = {"settings.json": 4096, "progress.json": 65536, "game.json": 262144}
 const BAD: int = 0
 const OK: int = 1
 const NEWER: int = 2
@@ -18,7 +18,6 @@ var _dir: String = ""
 var _usable: bool = false
 var _locked: Dictionary = {}  ## file name to bool, set at the first load or write
 var _last: Dictionary = {}  ## file name to the text last written or loaded as valid
-var _checked: Game = null  ## the game _state() just rebuilt, so load_game() replays only once
 
 
 ## Tests pass a folder under user://tests/. Anything outside user:// is refused: every call
@@ -52,11 +51,43 @@ func save_progress(progress: Progress) -> bool:
 
 ## Null for none. An invalid one is deleted, with its .tmp and .bak (ARCH 7.4).
 func load_game() -> Game:
-	_checked = null
-	var data: Variant = _load(GAME)
-	var game: Game = _checked if data != null else null
-	_checked = null
-	return game
+	if not _usable:
+		return null
+	_locked[GAME] = _probe_locked(GAME)
+	if _locked[GAME]:
+		return null
+	var path: String = _path(GAME)
+	# One replay per launch (ARCH 7.4): the cheap checks fall through from copy to copy, and
+	# the first copy that passes them is the only one given to Game.from_data().
+	for suffix: String in [".tmp", "", ".bak"]:
+		var copy: Dictionary = JsonFile.read(path + suffix, MAX_BYTES[GAME])
+		if copy["status"] == &"bad" and suffix == ".tmp":
+			JsonFile.remove(path + ".tmp")
+		if copy["status"] != &"ok" or not _has_format(copy["data"]):
+			if copy["status"] == &"ok" and suffix == ".tmp":
+				JsonFile.remove(path + ".tmp")
+			continue
+		var game: Game = null
+		if Fields.whole((copy["data"] as Dictionary)["format"], 1, Game.FORMAT):
+			game = Game.from_data(copy["data"])
+		if game == null:  # damaged, edited or newer: all three copies go
+			for gone: String in [".tmp", ".bak", ""]:
+				JsonFile.remove(path + gone)
+			_last.erase(GAME)
+			return null
+		if suffix == ".tmp":
+			DirAccess.rename_absolute(path + ".tmp", path)  # on failure the .tmp stays and is read again next time
+		_last[GAME] = copy["text"] if suffix != ".bak" else ""
+		return game
+	for gone: String in [".tmp", ".bak", ""]:
+		JsonFile.remove(path + gone)
+	_last.erase(GAME)
+	return null
+
+
+## A parsed object with a "format" that is a whole number of 1 or more.
+func _has_format(data: Variant) -> bool:
+	return typeof(data) == TYPE_DICTIONARY and (data as Dictionary).has("format") 		and Fields.whole((data as Dictionary)["format"], 1, 1000000000)
 
 
 ## False when the game is won or the write failed. A won board is never written.
@@ -101,14 +132,22 @@ func _state(file_name: String, data: Variant) -> int:
 	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has("format"):
 		return BAD
 	var format: Variant = (data as Dictionary)["format"]
-	if Fields.whole(format, 1, Settings.FORMAT):  # every file is at format 1 now
-		if file_name == GAME:
-			_checked = Game.from_data(data)
-			return OK if _checked != null else BAD
+	var known: int = _format_of(file_name)
+	if Fields.whole(format, 1, known):
 		return OK
-	if Fields.whole(format, Settings.FORMAT + 1, 1000000000):
+	if Fields.whole(format, known + 1, 1000000000):
 		return BAD if file_name == GAME else NEWER  # an old build deletes a newer game save
 	return BAD
+
+
+## The format this build knows for each file (ARCH 7.2 rule 7).
+func _format_of(file_name: String) -> int:
+	match file_name:
+		SETTINGS:
+			return Settings.FORMAT
+		PROGRESS:
+			return Progress.FORMAT
+	return Game.FORMAT
 
 
 ## The data of the newest valid copy, or null. Sets the locked flag. When no copy of game.json

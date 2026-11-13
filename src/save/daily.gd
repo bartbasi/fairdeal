@@ -26,6 +26,23 @@ static func day_number(key: String) -> int:
 	return _civil_days(int(key.substr(0, 4)), int(key.substr(5, 2)), int(key.substr(8, 2))) - _civil_days(2026, 1, 1)
 
 
+## The date key of a day number: the inverse of day_number(). Empty when the day falls outside
+## 2000-01-01 to 2200-12-31.
+@warning_ignore("integer_division")
+static func key_of(day: int) -> String:
+	var z: int = day + _civil_days(2026, 1, 1) + 719468
+	var era: int = floori(z / 146097.0)
+	var day_of_era: int = z - era * 146097
+	var year_of_era: int = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365
+	var day_of_year: int = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100)
+	var month_part: int = (5 * day_of_year + 2) / 153
+	var month_day: int = day_of_year - (153 * month_part + 2) / 5 + 1
+	var month: int = month_part + 3 if month_part < 10 else month_part - 9
+	var year: int = year_of_era + era * 400 + (1 if month <= 2 else 0)
+	var key: String = "%04d-%02d-%02d" % [year, month, month_day]
+	return key if Fields.date_key(key) else ""
+
+
 ## ((D mod N) + N) mod N of RULES 16.3. 0 when count is not above 0.
 static func entry(day: int, count: int) -> int:
 	if count <= 0:

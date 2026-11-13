@@ -406,3 +406,234 @@ func test_a_game_save_past_its_ceilings_is_refused() -> void:
 		_text("game.json", JsonFile.to_text(d))
 		assert_null(SaveStore.new(DIR).load_game(), "%s = %s" % [case[0], str(case[1])])
 		assert_false(_exists("game.json"))
+
+
+# Security review M1, L1, L2, N5
+
+
+func test_escaped_and_backslash_files_are_refused() -> void:
+	var cases: Dictionary = {
+		"escaped NUL": "{\"format\": 1, \"a\": \"\\u0000\"}",
+		"escaped e acute": "{\"format\": 1, \"a\": \"\\u00e9\"}",
+		"escaped newline": "{\"format\": 1, \"a\": \"x\\ny\"}",
+		"escaped quote": "{\"format\": 1, \"a\": \"x\\\"y\"}",
+		"a lone backslash": "{\"format\": 1} \\",
+		"escaped key": "{\"for\\u006dat\": 1}",
+	}
+	for label: String in cases:
+		for name: String in ["settings.json", "progress.json", "game.json"]:
+			_clean()
+			DirAccess.make_dir_recursive_absolute(DIR)
+			_text(name, cases[label])
+			assert_eq(JsonFile.read(_path(name), 1000000)["status"], &"bad", "%s in %s" % [label, name])
+			var store: SaveStore = SaveStore.new(DIR)
+			match name:
+				"settings.json":
+					assert_eq(store.load_settings().to_data(), Settings.new().to_data(), label)
+				"progress.json":
+					assert_eq(store.load_progress().to_data(), Progress.new().to_data(), label)
+				_:
+					assert_null(store.load_game(), label)
+					assert_false(_exists("game.json"), "a refused game save is deleted")
+
+
+func test_a_file_of_many_escapes_is_refused_at_once() -> void:
+	# 40,000 escapes would make the parser print an engine error each. The byte check comes first.
+	var text: String = "{\"format\": 1, \"pad\": \"" + "\\u0000".repeat(40000) + "\"}"
+	_text("progress.json", text)
+	var started: int = Time.get_ticks_msec()
+	var store: SaveStore = SaveStore.new(DIR)
+	assert_eq(store.load_progress().to_data(), Progress.new().to_data())
+	assert_true(Time.get_ticks_msec() - started < 3000, "refused without parsing")
+
+
+func test_an_escaped_date_key_in_a_game_save_is_refused() -> void:
+	var game: Game = Game.create(Modes.KLONDIKE_1, 5, "2026-11-08", 1)
+	game.play(Rules.tap_move(game.board, 0, -1, -1), false)
+	var text: String = JsonFile.to_text(game.to_data())
+	assert_true(text.contains("\"2026-11-08\""))
+	_text("game.json", text.replace("\"2026-11-08\"", "\"2026-11-0\\u0038\""))
+	assert_null(SaveStore.new(DIR).load_game(), "the escaped date is a correct date, but the backslash is refused")
+	assert_false(_exists("game.json"))
+	_text("game.json", text)
+	assert_not_null(SaveStore.new(DIR).load_game(), "the same text without the escape loads")
+
+
+func test_no_save_text_holds_a_backslash() -> void:
+	var settings: Settings = Settings.new()
+	settings.style = &"modern"
+	settings.table = &"table_5"
+	settings.back = &"back_5"
+	settings.card_size = &"large"
+	settings.four_color = true
+	settings.high_contrast = true
+	settings.reduce_motion = true
+	settings.auto_move = false
+	settings.left_handed = true
+	settings.show_timer = true
+	settings.sound = false
+	settings.ambient = true
+	var progress: Progress = Progress.new()
+	var serial: int = 0
+	for mode: StringName in Modes.ALL:
+		var game: Game = Game.create(mode, 17, "2026-11-08" if Daily.MODES.has(mode) else "", serial)
+		serial += 1
+		game.pay_hint()
+		game.undos = 3
+		game.add_active_ms(900)
+		progress.record_game(game, serial % 2 == 0)
+	progress.take_position(Modes.FREECELL, 40)
+	var saved: Game = _game(12)
+	for data: Dictionary in [settings.to_data(), progress.to_data(), saved.to_data()]:
+		var text: String = JsonFile.to_text(data)
+		assert_ne(text, "", "every file can be written")
+		assert_false(text.contains("\\"), "no backslash")
+	var store: SaveStore = SaveStore.new(DIR)
+	assert_true(store.save_settings(settings))
+	assert_true(store.save_progress(progress))
+	assert_true(store.save_game(saved))
+	for name: String in ["settings.json", "progress.json", "game.json"]:
+		assert_eq(JsonFile.read(_path(name), 1000000)["status"], &"ok", name + " reads back")
+		assert_false(_read(name).contains("\\"))
+
+
+func test_a_newer_format_in_one_file_locks_only_that_file() -> void:
+	var store: SaveStore = SaveStore.new(DIR)
+	var progress: Progress = Progress.new()
+	progress.take_serial()
+	progress.take_serial()
+	assert_true(store.save_progress(progress))
+	var settings: Settings = Settings.new()
+	settings.style = &"classic"
+	assert_true(store.save_settings(settings))
+	# progress.json at 2, settings.json at 1.
+	var newer: String = _read("progress.json").replace("\"format\":1", "\"format\":2")
+	assert_ne(newer, _read("progress.json"))
+	_text("progress.json", newer)
+	var again: SaveStore = SaveStore.new(DIR)
+	assert_eq(again.load_settings().style, &"classic", "settings.json still loads")
+	assert_eq(again.load_progress().to_data(), Progress.new().to_data(), "defaults for the newer file")
+	assert_true(again.is_locked("progress.json"))
+	assert_false(again.is_locked("settings.json"))
+	assert_true(again.save_settings(Settings.new()), "settings.json can still be written")
+	assert_false(again.save_progress(Progress.new()))
+	assert_eq(_read("progress.json"), newer)
+	# And the other way round: settings.json at 2, progress.json at 1.
+	_clean()
+	DirAccess.make_dir_recursive_absolute(DIR)
+	store = SaveStore.new(DIR)
+	assert_true(store.save_progress(progress))
+	assert_true(store.save_settings(settings))
+	var newer_settings: String = _read("settings.json").replace("\"format\":1", "\"format\":2")
+	assert_ne(newer_settings, _read("settings.json"))
+	_text("settings.json", newer_settings)
+	again = SaveStore.new(DIR)
+	assert_eq(again.load_progress().next_serial, 2, "progress.json still loads")
+	assert_eq(again.load_settings().to_data(), Settings.new().to_data())
+	assert_true(again.is_locked("settings.json"))
+	assert_false(again.is_locked("progress.json"))
+	assert_true(again.save_progress(progress))
+	assert_false(again.save_settings(Settings.new()))
+
+
+func _bad_replay_text() -> String:
+	var data: Dictionary = _game(5).to_data()
+	(data["steps"] as Array).append("063")  # parses, passes the cheap checks, fails the replay
+	return JsonFile.to_text(data)
+
+
+func test_a_tmp_that_fails_its_replay_deletes_all_three_copies_unreplayed() -> void:
+	var store: SaveStore = SaveStore.new(DIR)
+	store.save_game(_game(3))
+	store.save_game(_game(6))  # now the file and the .bak both replay fine
+	assert_true(_exists("game.json.bak"))
+	_text("game.json.tmp", _bad_replay_text())
+	assert_null(SaveStore.new(DIR).load_game(), "the .tmp is the one copy replayed; it fails, so the launch has no game")
+	assert_false(_exists("game.json"))
+	assert_false(_exists("game.json.bak"))
+	assert_false(_exists("game.json.tmp"))
+
+
+func test_a_file_that_fails_its_replay_deletes_the_bak_unreplayed() -> void:
+	var good: Game = _game(3)
+	_text("game.json", _bad_replay_text())
+	_text("game.json.bak", JsonFile.to_text(good.to_data()))
+	assert_null(SaveStore.new(DIR).load_game())
+	assert_false(_exists("game.json"))
+	assert_false(_exists("game.json.bak"), "the older copy is not tried")
+
+
+func test_a_cut_off_tmp_still_falls_through_to_the_file() -> void:
+	var good: Game = _game(4)
+	_text("game.json", JsonFile.to_text(good.to_data()))
+	_text("game.json.tmp", JsonFile.to_text(_game(8).to_data()).substr(0, 60))
+	var loaded: Game = SaveStore.new(DIR).load_game()
+	assert_not_null(loaded)
+	assert_eq(loaded.to_data(), good.to_data())
+	assert_false(_exists("game.json.tmp"))
+
+
+func test_a_game_save_over_the_size_cap_is_refused_unread() -> void:
+	assert_eq(SaveStore.MAX_BYTES["game.json"], 262144)
+	_text("game.json", "{\"format\": 1, \"pad\": \"" + "x".repeat(262144) + "\"}")
+	assert_null(SaveStore.new(DIR).load_game())
+	assert_false(_exists("game.json"))
+
+
+func test_a_game_at_the_history_ceiling_saves_and_loads_under_the_cap() -> void:
+	var game: Game = Game.create(Modes.KLONDIKE_1, 1, "", 4)
+	var steps: int = 0
+	for i: int in Game.MAX_HISTORY_MOVES:
+		if game.play(Rules.tap_move(game.board, 0, -1, -1), false).is_empty():
+			fail("refused early")
+			return
+		steps += 1
+	var store: SaveStore = SaveStore.new(DIR)
+	assert_true(store.save_game(game))
+	assert_true(FileAccess.get_file_as_string(_path("game.json")).length() < 262144)
+	var loaded: Game = SaveStore.new(DIR).load_game()
+	assert_not_null(loaded)
+	if loaded != null:
+		assert_eq(loaded.move_count(), Game.MAX_HISTORY_MOVES)
+
+
+func test_each_file_is_compared_with_its_own_format_constant() -> void:
+	assert_eq(Settings.FORMAT, 1)
+	assert_eq(Progress.FORMAT, 1)
+	assert_eq(Game.FORMAT, 1)
+	var store: SaveStore = SaveStore.new(DIR)
+	assert_eq(store._format_of("settings.json"), Settings.FORMAT)
+	assert_eq(store._format_of("progress.json"), Progress.FORMAT)
+	assert_eq(store._format_of("game.json"), Game.FORMAT)
+
+
+func test_the_serial_ceiling_round_trips() -> void:
+	var store: SaveStore = SaveStore.new(DIR)
+	var progress: Progress = Progress.new()
+	progress.next_serial = Progress.MAX_SERIAL - 1
+	var game: Game = Game.create(Modes.FREECELL, 5, "", progress.take_serial())
+	assert_eq(game.serial, Progress.MAX_SERIAL - 1)
+	progress.record_game(game, true)
+	assert_eq(progress.stats(Modes.FREECELL).played, 1)
+	assert_true(store.save_progress(progress))
+	var loaded: Progress = SaveStore.new(DIR).load_progress()
+	assert_eq(loaded.recorded, Progress.MAX_SERIAL - 1)
+	assert_eq(loaded.next_serial, Progress.MAX_SERIAL)
+	# The next game takes the ceiling itself. It plays, saves and resumes, but is never counted.
+	var last: Game = Game.create(Modes.FREECELL, 6, "", loaded.take_serial())
+	assert_eq(last.serial, Progress.MAX_SERIAL)
+	var result: Dictionary = loaded.record_game(last, true)
+	assert_eq(result, {"best": [], "unlocked": []})
+	assert_eq(loaded.stats(Modes.FREECELL).played, 1, "nothing changed")
+	assert_eq(loaded.recorded, Progress.MAX_SERIAL - 1)
+	assert_true(store.save_progress(loaded))
+	var again: Progress = SaveStore.new(DIR).load_progress()
+	assert_eq(again.recorded, Progress.MAX_SERIAL - 1)
+	assert_eq(again.next_serial, Progress.MAX_SERIAL)
+	assert_eq(again.to_data(), loaded.to_data(), "what the game writes, it reads back")
+	# The game at the ceiling saves and resumes.
+	last.play(Rules.legal_moves(last.board)[0], true)
+	assert_true(store.save_game(last))
+	var resumed: Game = SaveStore.new(DIR).load_game()
+	assert_not_null(resumed)
+	assert_eq(resumed.serial, Progress.MAX_SERIAL)

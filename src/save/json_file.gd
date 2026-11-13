@@ -9,7 +9,9 @@ const ROOT: String = "user://"
 
 ## Returns {"status": StringName, "data": Variant, "text": String}. Status: &"ok",
 ## &"missing", &"locked" (exists but cannot be opened) or &"bad" (over max_bytes, a NUL
-## byte or a byte of 0x80 or above, or not valid JSON).
+## byte, a byte of 0x80 or above or a backslash, or not valid JSON). A backslash is refused
+## because JSON escapes (\u0000 and the like) pass an ASCII check and then make the parser
+## print an engine error for each one, which stalls a launch (security review M1).
 static func read(path: String, max_bytes: int) -> Dictionary:
 	var result: Dictionary = {"status": &"missing", "data": null, "text": ""}
 	var state: StringName = probe(path)
@@ -28,7 +30,7 @@ static func read(path: String, max_bytes: int) -> Dictionary:
 	var bytes: PackedByteArray = file.get_buffer(length)
 	file.close()
 	for value: int in bytes:
-		if value == 0 or value >= 128:
+		if value == 0 or value >= 128 or value == 92:  # NUL, 0x80 and above, and the backslash
 			result["status"] = &"bad"
 			return result
 	var text: String = bytes.get_string_from_ascii()
@@ -53,11 +55,14 @@ static func probe(path: String) -> StringName:
 	return &"ok"
 
 
-## Sorted keys. Empty when the text is not plain ASCII.
+## Sorted keys. Empty when the text is not plain ASCII or holds a backslash, so the game never
+## writes a file its own reader refuses. A quote in a string is escaped with a backslash, and a
+## control character is written raw, so those give "" too.
 static func to_text(data: Dictionary) -> String:
 	var text: String = JSON.stringify(data, "", true)
 	for i: int in text.length():
-		if text.unicode_at(i) > 127:
+		var code: int = text.unicode_at(i)
+		if code > 127 or code == 92 or code < 32:
 			return ""
 	return text
 

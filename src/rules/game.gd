@@ -5,7 +5,8 @@ class_name Game extends RefCounted
 ## construction: earned() sums the points of the moves still in the history, and paid
 ## never goes down (RULES 9.2). Game never reads settings: the UI passes auto_move.
 
-const MAX_HISTORY_MOVES: int = 100000  ## a far ceiling: 28 hours at one move a second in one deal
+const MAX_HISTORY_MOVES: int = 20000  ## a far ceiling: 5.5 hours at one move a second in one deal (ARCH 7.6)
+const MAX_STEP_MOVES: int = 2000  ## moves in one step at most: a player action with its auto-moves, or a Finish
 const FORMAT: int = 1
 ## Ceilings of the saved fields (ARCH 7.5, 7.6). Counters saturate here, so the game never
 ## holds a value its own loader refuses.
@@ -75,7 +76,10 @@ func play(move: int, auto_move: bool) -> Array[Dictionary]:
 
 ## RULES 12.2: Finish is offered now.
 func can_finish() -> bool:
-	return not _won and Rules.finish_line(board).size() > 0
+	if _won or _moves.size() >= MAX_HISTORY_MOVES:
+		return false
+	var size: int = Rules.finish_line(board).size()
+	return size > 0 and size <= MAX_STEP_MOVES and _moves.size() + size <= MAX_HISTORY_MOVES
 
 
 ## Plays Rules.finish_line() as one step, ending in the win. [] when it is not offered.
@@ -84,8 +88,8 @@ func finish() -> Array[Dictionary]:
 	if _won:
 		return events
 	var line: PackedInt32Array = Rules.finish_line(board)
-	if line.is_empty() or _moves.size() + line.size() > MAX_HISTORY_MOVES:
-		return events
+	if line.is_empty() or line.size() > MAX_STEP_MOVES or _moves.size() + line.size() > MAX_HISTORY_MOVES:
+		return events  # the same test as can_finish()
 	started = true
 	for move: int in line:
 		events.append(_apply_event(move, true))
@@ -248,10 +252,10 @@ static func from_data(data: Variant) -> Game:
 		if typeof(step) != TYPE_STRING:
 			return null
 		var text: String = step
-		if text.length() > MAX_HISTORY_MOVES * 3:
-			return null
+		if text.length() > MAX_STEP_MOVES * 3:
+			return null  # checked before the text is parsed
 		var moves: PackedInt32Array = Move.parse_line(text)
-		if moves.is_empty():
+		if moves.is_empty() or moves.size() > MAX_STEP_MOVES:
 			return null
 		total += moves.size()
 		if total > MAX_HISTORY_MOVES:

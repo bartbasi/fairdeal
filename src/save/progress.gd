@@ -54,7 +54,9 @@ func take_serial() -> int:
 func record_game(game: Game, won: bool) -> Dictionary:
 	var best: Array[StringName] = []
 	var result: Dictionary = {"best": best, "unlocked": [] as Array[StringName]}
-	if game.serial <= recorded or not _stats.has(game.mode):
+	# A game at the serial ceiling plays, saves and resumes, but is never counted: recorded could
+	# not be written back below next_serial (security review L2).
+	if game.serial <= recorded or game.serial >= MAX_SERIAL or not _stats.has(game.mode):
 		return result
 	var row: ModeStats = _stats[game.mode]
 	var wins_before: int = total_wins()

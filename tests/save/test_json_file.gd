@@ -190,3 +190,50 @@ func test_remove() -> void:
 	assert_true(JsonFile.remove(path), "already gone is fine")
 	assert_false(JsonFile.remove("res://project.godot"), "never outside user://")
 	assert_true(FileAccess.file_exists("res://project.godot"))
+
+
+# Security review M1: no backslash, in or out
+
+
+func test_a_backslash_anywhere_is_refused() -> void:
+	var cases: Array = [
+		"{\"a\": \"x\\ny\"}", "{\"a\": \"\\u0000\"}", "{\"a\": \"\\u00e9\"}", "{\"a\": \"x\\\"y\"}",
+		"{\"a\": 1} \\", "{\"k\\u0065y\": 1}", "\\", "{\"a\": \"2026-11-0\\u0038\"}",
+	]
+	for text: String in cases:
+		assert_eq(JsonFile.read(_write_text("bs.json", text), 1000000)["status"], &"bad", text)
+	assert_eq(JsonFile.read(_write_text("ok.json", "{\"a\": \"plain\"}"), 1000)["status"], &"ok", "the same shape without it")
+
+
+func test_a_file_of_many_escapes_is_refused_without_parsing_it() -> void:
+	var text: String = "{\"a\": \"" + "\\u0000".repeat(40000) + "\"}"
+	var path: String = _write_text("many.json", text)
+	var started: int = Time.get_ticks_msec()
+	assert_eq(JsonFile.read(path, 1000000)["status"], &"bad")
+	assert_true(Time.get_ticks_msec() - started < 3000, "no parser error for each escape")
+
+
+func test_to_text_refuses_a_quote_a_backslash_and_a_control_character() -> void:
+	assert_eq(JsonFile.to_text({"a": "x\"y"}), "", "a quote is escaped with a backslash")
+	assert_eq(JsonFile.to_text({"a": "x\\y"}), "")
+	assert_eq(JsonFile.to_text({"a": "x\ty"}), "", "a tab")
+	assert_eq(JsonFile.to_text({"a": "x\ny"}), "", "a newline")
+	assert_eq(JsonFile.to_text({"a": "x\u0001y"}), "", "a control character")
+	assert_eq(JsonFile.to_text({"x\"y": 1}), "", "in a key")
+	assert_eq(JsonFile.to_text({"a": ["ok", "x\\y"]}), "", "deep inside")
+	assert_ne(JsonFile.to_text({"a": "plain text 123", "b": [1, 2], "c": {"d": true}}), "")
+
+
+func test_write_atomic_writes_nothing_for_such_text() -> void:
+	for value: String in ["x\"y", "x\\y", "x\ty"]:
+		var path: String = DIR.path_join("refused.json")
+		assert_false(JsonFile.write_atomic(path, {"a": value}))
+		assert_false(FileAccess.file_exists(path))
+		assert_false(FileAccess.file_exists(path + ".tmp"))
+	# A write that worked before is untouched by a refused one.
+	var good: String = DIR.path_join("kept.json")
+	assert_true(JsonFile.write_atomic(good, {"a": 1}))
+	var before: String = FileAccess.get_file_as_string(good)
+	assert_false(JsonFile.write_atomic(good, {"a": "x\\y"}, before))
+	assert_eq(FileAccess.get_file_as_string(good), before)
+	assert_false(FileAccess.file_exists(good + ".bak"))
