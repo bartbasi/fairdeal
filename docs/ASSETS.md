@@ -25,5 +25,6 @@ The art director, render engineer and audio engineer add a row for each asset th
 |---|---|---|
 | docs/art/screens/lamplight_*.png, slices_menu_cover.png | prototypes/styles/capture.gd | Lamplight pitch screenshots from hard stop A. The Classic and Modern screenshots (about 16 MB) were left out of git; capture.gd makes them again. |
 | docs/art/screens/lamplight_index_sheet.png, lamplight_deck_100.png, lamplight_deck_143.png, lamplight_spider_normal.png, lamplight_spider_large.png, lamplight_court_sheet_v2.png | prototypes/styles/theme_sheet.gd | Review sheets of the Lamplight design system at the Fold5 cover's real size. Not shipped. |
+| docs/art/screens/render_cover_normal.png, render_cover_large.png, render_cover_drag_hint.png, render_cover_cue.png | tests/render/render_shots.gd | Review screenshots of TableView at the Fold5 cover's real size. Not shipped. |
 
 The launcher icons and store graphics go here once their tool scripts exist.
