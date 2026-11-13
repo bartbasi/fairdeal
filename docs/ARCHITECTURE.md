@@ -469,6 +469,8 @@ static func token_runs(token: int) -> int              # Spider runs the move re
 static func is_won(board: Board) -> bool
 static func next_auto_move(board: Board) -> int        # the next safe auto-move of RULES 12.1.2 to 12.1.7, or -1
 static func finish_line(board: Board) -> PackedInt32Array   # the finishing play of RULES 12.2, or empty when Finish is not offered
+static func event_kind(board: Board, move: int) -> StringName   # the ARCH 4.3 kind of move, read from board before the move
+                                                       # is applied. The one mapping Game and Replay both use.
 static func freecell_limits(board: Board) -> Vector2i  # x: the limit onto a card, y: into an empty column (RULES 6.4.3).
                                                        # y is 0 when no column is empty. (0, 0) outside FreeCell.
 static func can_lift(board: Board, pile: int, index: int) -> int   # OK, or FACE_DOWN, NOT_MOVABLE, OVER_LIMIT, EMPTY (RULES 13.2.5)
@@ -496,7 +498,9 @@ static func drop_move(board: Board, pile: int, index: int, target: int) -> int
 - `tap_move()` returns `hint` itself when the tap is on a card of the hinted group, or on the stock for a hinted stock move, and `hint` is legal (RULES 13.1.6). Otherwise it uses the normal tap order.
 - **Refusals on special piles.** `can_lift()` on a stock gives `FACE_DOWN` when the stock holds cards and `EMPTY` when it is empty. `tap_move()` on a stock is the draw, recycle or row deal; it gives `EMPTY` when there is nothing to draw, recycle or deal, and `DEAL_BLOCKED` for a Spider row deal refused under RULES 5.4.2. The TriPeaks waste and the Spider runs area give `NOT_MOVABLE` from both `can_lift()` and `tap_move()` when they hold cards. An empty pile, an index out of range or a pile number out of range gives `EMPTY`.
 - **FreeCell taps.** A tap on a group larger than the limit onto a card gives `OVER_LIMIT` (from `can_lift()`, RULES 6.4.9). A group that can be lifted but fits no spot gives `NO_TARGET`, also when its only spot is an empty column it is too large for. Only a drag shows the limit message for an empty column (RULES 8.1.3).
-- **Klondike Finish** (`finish_line()`, RULES 12.2.6): the play counts stock actions from 0 at its start and resets the count at each foundation move. When no foundation move exists and the count has reached ceil(T / k) + 1 (T the cards in stock and waste, k the draw count, RULES 10.3.10), the play fails and the line is empty.
+- **Klondike full pass** (RULES 10.3.10): `KlondikeRules.full_pass_limit(board) -> int` gives the limit, with T the cards in the stock plus the waste: Draw 1 is T + 1, Draw 3 is 2 x ceil(T / 3) + 1. `finish_line()` and `Hints.fallback()` both use it, so the two never disagree.
+- **Klondike Finish** (`finish_line()`, RULES 12.2.6): the play counts stock actions from 0 at its start and resets the count at each foundation move. When no foundation move exists and the count has reached `full_pass_limit()`, or the stock and waste are both empty, the play fails and the line is empty.
+- **Event kinds** (`event_kind()`): Klondike gives `draw` from the stock, `recycle` to the stock, `to_foundation`, `from_foundation`, else `to_column`. Spider gives `deal_row` from the stock, else `to_column`. FreeCell gives `to_cell`, `to_foundation`, else `to_column`. TriPeaks gives `draw` from the stock, else `to_waste`. Today `Game._kind_of()` and `Replay._kind_of()` each hold a private copy of this mapping. The rules-engineer adds `event_kind()` and the solver-engineer switches `Replay` to it in the next round; then both private copies go.
 - Each refusal code maps to exactly one reaction, fixed by RULES 8.1.3 and 8.1.4. The UI follows this table; the rules only return the code.
 
 | Code | From | Reaction |
@@ -516,6 +520,12 @@ A drop on a point that is no pile at all (`TableLayout.drop_target()` gives -1) 
 ```gdscript
 class_name Game extends RefCounted                     # src/rules/game.gd
 const MAX_HISTORY_MOVES: int = 100000                  # a far ceiling: 28 hours at one move a second in one deal
+const FORMAT: int = 1                                  # game.json format (ARCH 7.6)
+const MAX_SERIAL: int = 1000000000000                  # the ceilings of ARCH 7.6; counters saturate at them
+const MAX_PAID: int = 1000000000
+const MAX_HINTS: int = 1000000
+const MAX_UNDOS: int = 1000000000000
+const MAX_ACTIVE_MS: int = 1000000000000
 var mode: StringName                                   # read only outside src/rules/ (all fields below too)
 var deal: int
 var daily: String                                      # "" or the date key ("2026-11-08") this daily deal was dealt for (RULES 16.4)
@@ -536,7 +546,8 @@ func play(move: int, auto_move: bool) -> Array[Dictionary]
                                                        # nothing when the move is not legal, the game is won, or the history
                                                        # holds MAX_HISTORY_MOVES.
 func can_finish() -> bool                              # RULES 12.2: Finish is offered now
-func finish() -> Array[Dictionary]                     # plays Rules.finish_line() as one step, ending in the win; [] when not offered
+func finish() -> Array[Dictionary]                     # plays Rules.finish_line() as one step, ending in the win; [] when not
+                                                       # offered, or when the line would take the history past MAX_HISTORY_MOVES
 func can_undo() -> bool                                # a step to undo and the game is not won
 func undo() -> bool                                    # RULES 8.2: takes back the last step, newest move first; never runs auto-moves
 func restart() -> void                                 # RULES 8.4: back to the deal; keeps paid, hints, undos, active_ms, started
@@ -545,10 +556,13 @@ func earned() -> int                                   # the sum of the points o
 func score() -> int                                    # max(0, earned() + bonus - paid) (RULES 9.2.3)
 func move_count() -> int                               # moves in the history (RULES 8.5.1)
 func step_count() -> int
-func stock_streak() -> int                             # RULES 10.3.10: stock actions since the last move that was not one
-func pay_hint() -> void                                # adds Scoring.HINT_COST to paid, and 1 to hints (RULES 10.2)
-func pay_check() -> void                               # adds Scoring.CHECK_COST to paid, and 1 to hints (RULES 11.3, 11.5).
-                                                       # The caller calls it only for a yes or no answer, never for "not sure".
+func stock_streak() -> int                             # RULES 10.3.10: moves in a row at the end of the history that go to or
+                                                       # from the stock pile (Klondike draw and recycle, Spider row deal,
+                                                       # TriPeaks draw). Always 0 in FreeCell, which has no stock.
+func pay_hint() -> void                                # adds Scoring.HINT_COST to paid, and 1 to hints (RULES 10.2); nothing after a win
+func pay_check() -> void                               # adds Scoring.CHECK_COST to paid, and 1 to hints (RULES 11.3, 11.5);
+                                                       # nothing after a win. The caller calls it only for a yes or no answer,
+                                                       # never for "not sure".
 func add_active_ms(ms: int) -> void                    # ms 0 to 1000 per call; held at 10^12 in all
 func steps_text() -> PackedStringArray                 # each step as a line (ARCH 2.4): the player's move first, then its auto-moves
 func to_data() -> Dictionary                           # the shape of ARCH 7.6
@@ -559,7 +573,7 @@ static func from_data(data: Variant) -> Game           # all or nothing: null wh
 - **Score is undo safe by construction.** Each move's points come from its undo token. `earned()` sums the moves still in the history, so undo takes back exactly what a move earned, and `paid` never goes down, so undo never refunds a hint (RULES 9.2.5). `paid` is never clamped to what was earned: a hint taken with too few points is paid from the next points earned (RULES 9.2.6, 0.2.2).
 - **The held card and the TriPeaks run** are in the Board, so undo and restart restore them with everything else (RULES 8.2.2).
 - **Restart** reverts every move (or deals again), clears the history and keeps the rest (RULES 8.4.2). It does not add to `undos`.
-- **After a win** `play`, `undo`, `finish` and `restart` change nothing. The stock bonus is added once, at the winning move.
+- **After a win** `play`, `undo`, `finish`, `restart`, `pay_hint` and `pay_check` change nothing. The stock bonus is added once, at the winning move.
 - Game never reads settings. The UI passes `auto_move` from `Settings.auto_move` on every call.
 
 ### 4.3 Events
@@ -584,7 +598,9 @@ class_name Hints extends RefCounted                    # src/rules/hints.gd
 static func fallback(game: Game) -> int                # RULES 10.3.4 to 10.3.10 and 10.4: a move, or -1 for "No helpful move found"
 ```
 
-The solver half of a hint is in ARCH 5.3. `fallback` never suggests a pointless move (RULES 10.4) and uses `game.stock_streak()` for the Klondike full pass.
+The solver half of a hint is in ARCH 5.3. `fallback` never suggests a pointless move (RULES 10.4) and stops offering the Klondike stock once `game.stock_streak()` reaches `KlondikeRules.full_pass_limit()` (ARCH 4.1).
+
+Two Spider exceptions to the pointless filter, both because the move does change the board in a useful way: a move that completes a run (category 1 of RULES 10.3.7) is never filtered, and category 3 (onto a same-suit card one rank higher) is exempt from RULES 10.4.2, since leaving an other-suit card for a same-suit one builds a run. Category 3 has its own test instead: the group must not already sit on a same-suit card one rank higher.
 
 ### 4.5 Scoring constants (answered at hard stop A, 2026-11-12)
 
@@ -619,7 +635,10 @@ const NO_WIN: int = 1                                  # the whole search space 
 const UNKNOWN: int = 2                                 # stopped first: time, nodes, memory or a cancel
 var outcome: int
 var line: PackedInt32Array                             # WIN: the moves from the given position to the win; empty otherwise
-var stopped_by: StringName                             # UNKNOWN: &"time", &"nodes", &"memory" or &"cancel"; &"" otherwise
+var stopped_by: StringName                             # UNKNOWN: &"time", &"nodes", &"memory", &"cancel" or &"error"; &"" otherwise.
+                                                       # &"error" is a solver bug (with push_error): a found line failed its
+                                                       # replay check, or the search chose a move that was not legal. The
+                                                       # answer is then "not sure", as for any UNKNOWN.
 var nodes: int                                         # positions expanded
 var elapsed_ms: int
 
@@ -634,17 +653,21 @@ const SHOW_MS: int = 10000                             # RULES 17.4, 17.5: "Show
 const PHONE_MAX_STATES: int = 400000                   # positions remembered at most during one solve on the phone (memory, ARCH 12)
 static func solve(board: Board, max_ms: int, max_nodes: int, max_states: int, stop: SolveStop = null) -> SolveResult
                                                        # Synchronous and pure. max_ms 0 means no time limit, max_nodes 0 no
-                                                       # node limit. Never changes board (it works on a copy).
+                                                       # node limit, max_states 0 no limit on positions remembered. max_states
+                                                       # holds for each search phase, not the solve as a whole. Never changes
+                                                       # board (each phase works on its own copy).
 ```
+
+`Solver.wins()`, `run_search()`, `make_policy()`, `PLANS` and `OPEN_PHASE_NODES` are public only for tests/solver/ and tools/deals/. Other areas call `solve()` and the constants above, nothing else. `run_search()` can give `stopped_by` `&"pruned"`; `solve()` never returns it.
 
 The rules every solve follows:
 
 1. **One rules engine.** Legal moves come only from `Rules.legal_moves()` and `Rules.is_legal()`, and positions change only through `Rules.apply()` and `Rules.revert()`. The solver may order moves, hash positions and prune however it likes, as long as pruning never removes the only winning line.
 2. **Full information** (RULES 2.2, 0.2.1): the solver sees face down cards and the stock order.
 3. **No auto-moves** are added to a line. A line is raw moves. The replay plays it with auto-move off (RULES 17.2).
-4. **WIN is checked.** Before returning WIN, `solve` plays the line on a fresh copy of the board through `Rules.is_legal()` and `Rules.apply()` and checks `Rules.is_won()`. If that fails it returns UNKNOWN and calls `push_error` (a solver bug). So "yes" is never a guess.
+4. **WIN is checked.** Before returning WIN, `solve` plays the line on a fresh copy of the board through `Rules.is_legal()` and `Rules.apply()` and checks `Rules.is_won()`. If that fails it returns UNKNOWN with `stopped_by` `&"error"` and calls `push_error` (a solver bug). So "yes" is never a guess.
 5. **NO_WIN means proven.** Only when every reachable position was searched, with pruning that is proven never to lose a win (for example the safe moves of RULES 12.1.2 and 2.4). Hitting any limit gives UNKNOWN. So "no" is never a guess (brief section 11).
-6. **Stopping.** `solve` reads the clock (`Time.get_ticks_msec()`) and `stop.is_cancelled()` at least every 256 nodes, so a cancel or a deadline takes effect within about 10 ms on the phone.
+6. **Stopping.** `solve` reads the clock (`Time.get_ticks_msec()`) and `stop.is_cancelled()` before every node, so the search notices a cancel or a deadline within about 2 ms on the PC. Freeing its tables and joining the thread take longer (ARCH 5.2).
 7. **Determinism.** With `max_ms` 0, the same board and limits give the same result and line on every machine. The library generator uses node limits only (ARCH 6.5), so its results do not depend on how fast the PC is.
 8. **No shared state.** No static variables that change, in src/solver/ as in src/rules/, so a solve on a worker thread touches nothing the main thread uses.
 
@@ -656,12 +679,14 @@ A solve with a 1 or 3 second budget runs on a worker thread, not in time slices 
 class_name SolveTask extends RefCounted                # src/solver/solve_task.gd: one solve on a worker thread
 func start(board: Board, max_ms: int) -> void          # copies board; starts Thread with PRIORITY_LOW; max_states is PHONE_MAX_STATES, max_nodes 0
 func is_done() -> bool                                 # the worker has returned
-func cancel() -> void                                  # returns at once; the worker stops within about 10 ms with UNKNOWN, &"cancel"
+func cancel() -> void                                  # returns at once; the worker then stops with UNKNOWN, &"cancel"
 func finish() -> SolveResult                           # joins the thread and returns the result. Blocks until the worker returns,
-                                                       # so call it only after is_done() or cancel().
+                                                       # so call it only after is_done() or cancel(). With no task started, or a
+                                                       # thread that failed to start: UNKNOWN, &"cancel".
 ```
 
 - The play screen polls `is_done()` once a frame, then calls `finish()`. Tests call `start()` then `finish()`, which waits, so tests stay synchronous.
+- **Cancel, then finish later.** Measured on the dev PC, `cancel()` to the worker returning took 13 to 45 ms in the worst cases (the search notices within 2 ms; freeing its tables and the low priority thread take the rest). So `finish()` right after `cancel()` could block the main thread for a frame or two. The UI may instead call `cancel()`, keep the task, and call `finish()` on a later frame once `is_done()` is true, ignoring the result. A new `start()` before then finishes the old task itself, which may block as before. On app pause, focus loss and close request the UI finishes at once. The rules below still hold: the task is finished before it is dropped.
 - **At most one task at a time.** Starting a hint or check while one runs cancels and finishes the old one first.
 - **A task is always finished before it is dropped.** Whoever starts it calls `cancel()` then `finish()` when the board changes, when the play screen closes, and on `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_APPLICATION_FOCUS_OUT` and `NOTIFICATION_WM_CLOSE_REQUEST`. A `Thread` freed while it runs is an engine error.
 - The board stays live while a task runs. Any move, undo or restart cancels the task, and nothing is paid (RULES 10.2.2 charges only when a hint is shown). The Hint button shows a quiet busy state while its task runs; a second tap on it does nothing.
@@ -698,14 +723,18 @@ func step() -> Dictionary                              # plays the next move: on
 func position() -> int                                 # moves played so far
 func length() -> int
 func is_done() -> bool                                 # the line is played and the board is won
-func failed() -> bool                                  # a move was not legal, or the line ended without a win
+func failed() -> bool                                  # a move was not legal, the line won before its end, or it ended without a win
 ```
+
+Replay events have the ARCH 4.3 shape, with the kind from `Rules.event_kind()` (ARCH 4.1) once the next round lands.
 
 A replay never touches a `Game`, statistics, score, unlocks or the daily result (RULES 17.3). If `failed()` turns true, the UI stops and shows "This replay could not be played in this copy of Fair Deal Solitaire. Installing the app again should fix it." The tests make this impossible for shipped lines (ARCH 13).
 
 ### 5.6 Risk: GDScript speed
 
-A rough estimate before the phase 4 measurements: one solver node (generate moves, apply, hash, revert) costs about 30 to 80 microseconds in GDScript on the dev PC, and 2 to 3 times that on the Fold5. So a hint gets about 5,000 to 15,000 nodes on the phone and a check about 15,000 to 45,000. That is likely enough for TriPeaks, FreeCell and most Klondike positions, and often not enough for mid-game four suit Spider, where hints will then use the fallback and checks will answer "not sure". Both are honest answers, never guesses. The library generator has no such limit (ARCH 6.5). The solver-engineer measures nodes per second on the PC and on the Fold5 in phase 4, and the DM brings the numbers to hard stop B.
+A rough estimate before the phase 4 measurements: one solver node (generate moves, apply, hash, revert) costs about 30 to 80 microseconds in GDScript on the dev PC, and 2 to 3 times that on the Fold5. So a hint gets about 5,000 to 15,000 nodes on the phone and a check about 15,000 to 45,000. That is likely enough for TriPeaks, FreeCell and most Klondike positions, and often not enough for mid-game four suit Spider, where hints will then use the fallback and checks will answer "not sure". Both are honest answers, never guesses. The library generator has no such limit (ARCH 6.5).
+
+**Measured in phase 4:** docs/reviews/solver-speed.md has the numbers (nodes per second per mode on the dev PC, solve times, line lengths, memory per position, cancel times). A node costs more than the estimate above: about 1,000 to 2,200 nodes a second on the PC, TriPeaks about 11,000. Phone numbers there are estimates. The outcome the estimate expected still holds: TriPeaks, FreeCell and most late game Klondike and Spider 1 and 2 suit positions get an answer in time. **Four suit Spider hints and checks will mostly fall back on the phone**: the hint uses `Hints.fallback()`, the check answers "not sure". Both are honest. This is measured on the Fold5 in phase 5.
 
 ## 6. The deal library: data/deals/ (solver-engineer)
 
@@ -737,7 +766,7 @@ One folder per mode, named by the mode id (`klondike_1` and so on). Lines come i
 
 ### 6.3 Size estimate
 
-Estimates only, for 5,000 deals a mode at 3 characters a move. The solver-engineer reports the real median and 95th percentile line lengths per mode in phase 4.
+Estimates only, for 5,000 deals a mode at 3 characters a move. Measured in phase 4 (docs/reviews/solver-speed.md): about 15.6 MB of line text at 5,000 deals a mode, under the budget below, and the largest lines chunk about 170 KB.
 
 | Mode | Assumed average line | Lines, raw | deals.json |
 |---|---|---|---|
@@ -786,7 +815,8 @@ The DM runs the generator as a long local job (CLAUDE.md). The solver-engineer d
 - **Candidates in a fixed order.** For mode m, candidate k is the k-th distinct value of `1 + rng.below(999999)` from `Pcg32.new(index of m in Modes.ALL, 1000)`. So the library is spread over the whole range, and "New winnable deal" does not walk 1, 2, 4, 5.
 - **Node limits only**, never time, so a rerun on any machine finds the same deals and lines (ARCH 5.1 rule 7).
 - **Shards.** Several processes can split the candidates (candidate k goes to shard k mod n), and a merge keeps the proven candidates in candidate order, up to the target count. The result is the same however many shards ran.
-- **Writes** the files of ARCH 6.2 atomically through `JsonFile`, and a report per mode: candidates tried, proven winnable, proven not winnable, stopped, the nodes and time per deal, and line lengths.
+- **Writes** the files of ARCH 6.2 atomically. `JsonFile.write_atomic()` writes inside user:// only, so tools/deals/common.gd writes data/deals/ itself: the text from `JsonFile.to_text()` to a `.tmp`, read back and compared, then renamed into place.
+- **Reports** per mode: candidates tried, proven winnable, proven not winnable, stopped, the nodes and time per deal, and line lengths.
 - **Verifies** with a separate tool: every stored line is replayed through `Rules` from `Deal.layout()` to a win. A winning line that plays legally is a complete proof, so this is how brief section 11's re-verification is done. The verifier can also re-solve a sample per mode from scratch and compare (open question Q6 asks Bart at hard stop B whether the replay alone is enough; build both).
 - **The rules that decide winnability are final** (CLAUDE.md, 2026-11-12): TriPeaks King and Ace wrap, one pass through the TriPeaks stock, a Spider row may be dealt with empty columns only when fewer than 10 cards are on the table, and FreeCell cards never come back down from a foundation. Any later change to the rules engine's legal moves means the verifier runs again over every shipped line, and failing deals are regenerated before release.
 
@@ -921,12 +951,14 @@ static func read(path: String, max_bytes: int) -> Dictionary
 static func probe(path: String) -> StringName          # &"missing", &"locked" or &"ok"; reads nothing
 static func to_text(data: Dictionary) -> String        # sorted keys; "" when not plain ASCII
 static func write_atomic(path: String, data: Dictionary, backup_of: String = "") -> bool   # ARCH 7.3; only inside user://
+                                                       # (false for any other path; the deal tools write their own, ARCH 6.5)
 static func remove(path: String) -> bool               # true when no file is there afterwards
 
 class_name Fields extends RefCounted                   # src/rules/fields.gd: field readers for parsed JSON, used by src/rules/ and src/save/
 static func whole(value: Variant, low: int, high: int) -> bool   # a finite whole number in range (int or float from the parser)
 static func to_int(value: Variant) -> int              # after whole() is true
 static func date_key(value: Variant) -> bool           # "YYYY-MM-DD", a real calendar date from 2000-01-01 to 2200-12-31
+static func days_in_month(year: int, month: int) -> int   # Gregorian, leap years included; month 1 to 12
 
 class_name SaveStore extends RefCounted                # src/save/save_store.gd: every save file (ARCH 7)
 func _init(dir: String = "user://") -> void            # tests pass a folder under user://tests/; anything outside user:// is refused
@@ -940,7 +972,9 @@ func delete_game() -> void
 func is_locked(file_name: String) -> bool              # "settings.json", "progress.json" or "game.json"
 
 class_name Settings extends RefCounted                 # src/save/settings.gd: the fields of ARCH 7.5, with their defaults
+const FORMAT: int = 1                                  # settings.json format
 const STYLES: Array[StringName] = [&"lamplight", &"classic", &"modern"]   # RULES 19.3; lamplight is the default
+const CARD_SIZES: Array[StringName] = [&"normal", &"large"]
 var style: StringName = &"lamplight"
 var table: StringName = &"table_1"                     # an id in Unlocks.TABLES; table_1 is "Style's own"
 var back: StringName = &"back_1"                       # an id in Unlocks.BACKS; back_1 is "Style's own"
@@ -968,9 +1002,13 @@ var fewest_moves: int                                  # -1 for none
 var hints: int
 var undos: int
 func win_percent() -> int                              # rounded to nearest, half up: (200 * won + played) / (2 * played); -1 when played is 0
+func to_data() -> Dictionary                           # the row of ARCH 7.5 without position (Progress adds it)
+static func from_data(data: Variant) -> ModeStats      # null for a bad row: any field missing or bad, or a relation of ARCH 7.5 broken
 
 class_name Progress extends RefCounted                 # src/save/progress.gd
 var daily: DailyRecord
+var next_serial: int                                   # ARCH 7.5, 7.7; read only outside src/save/
+var recorded: int                                      # -1 before the first recorded game; read only outside src/save/
 func stats(mode: StringName) -> ModeStats              # read only
 func total_wins() -> int                               # over every mode (RULES 15.1)
 func take_serial() -> int                              # returns next_serial and adds 1; the caller saves
@@ -979,7 +1017,11 @@ func record_game(game: Game, won: bool) -> Dictionary  # RULES 14.3, 14.4, 16. C
                                                        # {"best": Array[StringName] of &"best_score", &"best_time", &"fewest_moves"
                                                        # just set, "unlocked": Array[StringName] of ids opened by this win}.
                                                        # Does nothing and returns {"best": [], "unlocked": []} when game.serial
-                                                       # is at or below recorded.
+                                                       # is at or below recorded. When game.serial is at or above next_serial,
+                                                       # next_serial moves to game.serial + 1.
+                                                       # "best": best_score only when the score is above 0 (a 0 is stored but
+                                                       # not shown as new); best_time and fewest_moves on any win that sets
+                                                       # them, the first win included.
 func position(mode: StringName) -> int                 # the library position, -1 when not yet picked
 func fill_positions(sizes: Dictionary, rng: Pcg32) -> void   # mode to library size; picks rng.below(size) for every mode at -1, in Modes.ALL order
 func take_position(mode: StringName, size: int) -> int # RULES 3.1.6: returns position mod size, then moves it on by one; the caller saves
@@ -1002,6 +1044,8 @@ func record_end(key: String, mode: StringName, won: bool, score: int, moves: int
 func shown_streak(today: String) -> int                # RULES 16.5: streak when today is last_win or the day after, else 0
 func result(today: String, mode: StringName) -> Dictionary   # {} when that mode has no result for today; else its state ("won" or
                                                        # "played"), score, moves and time_ms
+func to_data() -> Dictionary                           # the "daily" object of ARCH 7.5
+static func from_data(data: Variant) -> DailyRecord    # an empty record when anything in it is bad
 
 class_name Unlocks extends RefCounted                  # src/save/unlocks.gd: RULES 15
 const TABLES: Array[StringName] = [&"table_1", &"table_2", &"table_3", &"table_4", &"table_5"]   # RULES 19.4.1 order
@@ -1486,7 +1530,7 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 | Card atlas memory | one atlas, for the current look only: about 64 cells (52 faces, the back, the 9 slot marks, a shadow). About 2.5 MB at the cover's Spider card (84 x 117 px), about 14 MB at the largest card (about 200 x 280 px, Klondike on the inner screen), at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
 | Sound memory | the current style's five sounds, about 100 KB, plus the shared ambient track |
 | Solver threads | 1, at low priority |
-| Solver memory | at most about 150 MB for `PHONE_MAX_STATES` positions; the solver-engineer measures and sets the constant |
+| Solver memory | at most about 150 MB for `PHONE_MAX_STATES` positions. Measured (docs/reviews/solver-speed.md): 400,000 positions is about 101 MB in four suit Spider, about 70 MB in Klondike; a 3 s check keeps far fewer |
 
 **Only the current style is kept, not all three.** Keeping three baked atlases would hold about 43 MB at the largest card size for a choice players make rarely, and every atlas would still need baking again after every fold and every change of card size, four-color or high contrast. One atlas means one code path: a style switch is the same re-bake as a fold.
 
@@ -1583,10 +1627,10 @@ Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Noth
 
 ## 15. Build order
 
-1. **Phase 4, rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/. `JsonFile` and `Daily` early, since the solver and the generator need them. Deliver `Board` and `Rules` first, so the solver can start against them.
-2. **Phase 4, solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh re-solve of a sample, Q6), a 100 deal library per mode, and the speed report (nodes per second on the PC and the Fold5, line lengths, solve times per mode) for hard stop B.
+1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). Left for the next round: `Rules.event_kind()` (ARCH 4.1).
+2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh re-solve of a sample, Q6), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
 3. **Phase 5, first:** the cover Spider slice: `Layout`, `TableLayout`, a first `CardArt` in Lamplight, `TableView`, on the phone, proving ARCH 9 before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
-4. **Phase 5, then in parallel:** the save area (rules-engineer), the theme with all three styles (art-director), render, every screen and the App (ui-engineer), audio. The DM runs the full library generation.
+4. **Phase 5, then in parallel:** the theme with all three styles (art-director), render, every screen and the App (ui-engineer), audio. The DM runs the full library generation.
 
 ## 16. Open questions
 
