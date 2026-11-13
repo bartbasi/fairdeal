@@ -95,6 +95,15 @@ func test_no_scene_or_resource_holds_a_script() -> void:
 			fail("%s holds a script; put it in a .gd file" % path)
 
 
+func test_the_game_never_uses_the_prototypes() -> void:
+	# prototypes/ is left out of the export, so a path into it would break the game.
+	for path: String in _scripts():
+		if not _in_any(path, GAME_DIRS):
+			continue
+		if FileAccess.get_file_as_string(path).contains("res://prototypes"):
+			fail("%s uses a file in prototypes/, which does not ship" % path)
+
+
 func test_only_the_links_file_opens_addresses() -> void:
 	for path: String in _scripts():
 		if LINKS_FILES.has(path):

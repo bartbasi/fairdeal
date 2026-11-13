@@ -1,10 +1,10 @@
 # Fair Deal Solitaire: Architecture
 
-Owner: architect. Status: first version, phase 3 (design), 2026-11-08. Not yet reviewed at hard stop A.
+Owner: architect. Status: second version, 2026-11-12, after hard stop A. Every hard stop A answer is in (ARCH 14). Sections 2 to 7 are the phase 4 brief for the rules-engineer and the solver-engineer.
 
 This is the contract every agent builds against: folders and owners, the data model, every public class, method, signal and data shape that crosses an area boundary, the seeded generator and the deals, the solver, the deal library, saves, orientation and layout, the Spider portrait proof for the Fold5 cover screen, outbound links, the performance budget and the tests. Do not invent a public method that another area must call. If you need a change here, put it in your report for the DM.
 
-Sources: docs/BRIEF.md, CLAUDE.md, docs/design/RULES.md (draft for hard stop A, 2026-11-08), the playbook sections 4 to 6, 11 and 13, and Forkline's docs/ARCHITECTURE.md (C:\bart\forkline), a shipped Play, Inc. game on the same engine. RULES.md holds every game rule and number, and it wins over this document on every rule. If the two disagree, this document has a bug: report it. "RULES 4.3.2" means rule 4.3.2 of RULES.md. "ARCH 5.2" means section 5.2 of this file.
+Sources: docs/BRIEF.md, CLAUDE.md (including Bart's hard stop A decisions of 2026-11-12), docs/design/RULES.md (every recommendation in its sections 0.1 and 0.2 accepted by Bart on 2026-11-12), the playbook sections 4 to 6, 11 and 13, and Forkline's docs/ARCHITECTURE.md (C:\bart\forkline), a shipped Play, Inc. game on the same engine. RULES.md holds every game rule and number, and it wins over this document on every rule. If the two disagree, this document has a bug: report it. "RULES 4.3.2" means rule 4.3.2 of RULES.md. "ARCH 5.2" means section 5.2 of this file.
 
 Units: "lpx" is a logical pixel of the 1080 x 2400 base viewport (ARCH 8.3). "dp" is an Android density independent pixel. On the Fold5 cover screen 1 dp is 3.14 lpx.
 
@@ -21,16 +21,16 @@ Units: "lpx" is a logical pixel of the 1080 x 2400 base viewport (ARCH 8.3). "dp
 
 ## 1. Folders and owners
 
-The ownership table in CLAUDE.md is the source. Paths marked "proposed" are the architect's proposal for the paths CLAUDE.md leaves with the DM. The DM records them in CLAUDE.md.
+The ownership table in CLAUDE.md is the source. The owners below for the paths the brief left open were proposed here and recorded by the DM in CLAUDE.md on 2026-11-08.
 
 ```
 FairDeal/
   project.godot, LICENSE, NOTICE, README.md, CLAUDE.md     DM
   scenes/main.tscn                                         DM: holds only the App root node with src/app/app.gd (ARCH 10.3)
-  src/app/                                                 ui-engineer (proposed): App, the composition root, routing, lifecycle, saving moments
+  src/app/                                                 ui-engineer: App, the composition root, routing, lifecycle, saving moments
   src/ui/, scenes/ui/                                      ui-engineer: every screen, the HUD, input, Layout, TableLayout, Links
   src/rules/                                               rules-engineer: the rules engine, Pcg32, deals, Game and history, scoring, hints fallback
-  src/save/                                                rules-engineer (proposed): JsonFile, SaveStore, Settings, Progress, statistics, unlocks, daily deal storage
+  src/save/                                                rules-engineer: JsonFile, SaveStore, Settings, Progress, statistics, unlocks, daily deal storage
   src/solver/                                              solver-engineer: Solver, SolveTask, Replay, DealLibrary
   data/deals/                                              solver-engineer: the deal library files (ARCH 6)
   tools/deals/                                             solver-engineer: the library generator and verifier
@@ -38,23 +38,23 @@ FairDeal/
   src/audio/                                               audio-engineer: AudioService and the synthesized sounds
   src/theme/                                               art-director: Palette, UiTheme, CardLook, CardArt, TableArt
   src/theme/fonts/                                         art-director: Outfit[wght].ttf and OFL.txt, unmodified
-  tools/icon/, icons/                                      art-director (proposed): the launcher icon tool and the PNGs it draws
+  tools/icon/, icons/                                      art-director: the launcher icon tool and the PNGs it draws
   tools/store/, scripts/, export_presets.cfg               release-engineer
   tests/rules/                                             rules-engineer
-  tests/save/                                              rules-engineer (proposed)
+  tests/save/                                              rules-engineer
   tests/solver/                                            solver-engineer
   tests/ui/                                                ui-engineer (also covers src/app/)
-  tests/render/                                            render-engineer (proposed)
-  tests/audio/                                             audio-engineer (proposed)
-  tests/theme/                                             art-director (proposed)
+  tests/render/                                            render-engineer
+  tests/audio/                                             audio-engineer
+  tests/theme/                                             art-director
   tests/project/, tests/run_tests.gd, tests/base_test.gd   DM
-  prototypes/styles/                                       art-director, until the two unchosen slices are deleted at hard stop A
+  prototypes/styles/                                       art-director: all three style slices, kept as the starting point for the design system (2026-11-12)
   docs/                                                    as in CLAUDE.md
 ```
 
 Why these owners:
 
-- **src/app/ to the ui-engineer.** The App glue routes screens, handles the back button and lifecycle notifications and decides when to save. That is screen work. The placeholder src/app/main.gd becomes src/app/app.gd; the DM points scenes/main.tscn at it once.
+- **src/app/ to the ui-engineer.** The App glue routes screens, handles the back button and lifecycle notifications, decides when to save and reads the phone's accessibility settings (src/app/system_prefs.gd, ARCH 10.5). That is screen work. The placeholder src/app/main.gd becomes src/app/app.gd; the DM points scenes/main.tscn at it once.
 - **src/save/ to the rules-engineer.** The brief gives the rules-engineer "save and load of game state". Statistics, unlocks and the daily deal are pure rules about counted games, with the same testing style. The rules-engineer builds them in phase 5, after the rules engine is done.
 - **The links file** is src/ui/links.gd, owned by the ui-engineer (ARCH 11).
 - **tools/icon/ and icons/ to the art-director**, as in Forkline. The icon is drawn with the theme's art.
@@ -162,7 +162,7 @@ A move is one int: `from | (to << 6) | (count << 12)`, with `from` and `to` pile
 | TriPeaks | draw (RULES 7.4.1) | 0 stock | 1 waste | 1 |
 | TriPeaks | play (RULES 7.3.1) | spot pile | 1 waste | 1 |
 
-Cards turning face up and Spider runs leaving the table are part of the move that caused them (RULES 1.6). They are never moves of their own.
+Cards turning face up and Spider runs leaving the table are part of the move that caused them (RULES 1.6). They are never moves of their own. There is no TriPeaks redeal move: the stock is played through once (RULES 7.4.3).
 
 The text form of a move is three characters from `0123456789abcdefghijklmnopqrstuvwxyz` (base 36): from, to, count. Examples: Klondike C1 to F0 is `721`; a Klondike Draw 3 draw is `013`; a Klondike recycle of 24 cards is `10o`; a Spider row deal is `00a`; FreeCell C7 to C0 with 13 cards is `f8d`; TriPeaks T27 to the waste is `t11`. A line is the moves' texts joined with nothing between them. Every pile number fits one character (the largest is 29) and so does every count (the largest is 24).
 
@@ -359,7 +359,7 @@ static func shuffled(mode: StringName, number: int) -> PackedInt32Array   # s
 static func layout(mode: StringName, number: int) -> Board   # the deal as RULES 3.3 to 3.6 place it; null when the number is out of range
 ```
 
-`Deal.layout` puts each stock in pile order so that its top card is the next card dealt: the Klondike stock is s51 (bottom) up to s28 (top); the Spider stock is s103 (bottom) up to s54 (top), so a row deal takes s54 to column 0, s55 to column 1, and so on; the TriPeaks stock is s51 up to s29, and the waste is s28. Face down cards are the ones RULES 3.3 to 3.6 name, with `RulesConfig.TRIPEAKS_FACE_DOWN` (ARCH 14) deciding TriPeaks rows 1 to 3.
+`Deal.layout` puts each stock in pile order so that its top card is the next card dealt: the Klondike stock is s51 (bottom) up to s28 (top); the Spider stock is s103 (bottom) up to s54 (top), so a row deal takes s54 to column 0, s55 to column 1, and so on; the TriPeaks stock is s51 up to s29, and the waste is s28. Face down cards are the ones RULES 3.3 to 3.6 name. In TriPeaks, rows 1 to 3 are face down (RULES 3.6.6, 7.2.4).
 
 ### 3.5 Deal numbers for players
 
@@ -450,6 +450,7 @@ const NO_TARGET: int = -3                              # it can be picked up but
 const OVER_LIMIT: int = -4                             # FreeCell: larger than the group limit (RULES 6.4.9)
 const DEAL_BLOCKED: int = -5                           # Spider: a row deal refused under RULES 5.4.2
 const EMPTY: int = -6                                  # an empty pile, or an empty stock with nothing to recycle
+const SAME_PILE: int = -7                              # drop_move(): the group was dropped back on the pile it came from
 const OK: int = 0                                      # can_lift(): the group can be picked up
 
 static func legal_moves(board: Board) -> PackedInt32Array   # every legal move (RULES 8.1.1), sorted by from, then to, then count
@@ -472,13 +473,29 @@ static func tap_move(board: Board, pile: int, index: int, hint: int) -> int
                                                        # points at, or -1. A move, or a refusal code.
 static func drop_move(board: Board, pile: int, index: int, target: int) -> int
                                                        # RULES 13.2: the move for a group lifted from card index of pile and
-                                                       # dropped on pile target. A move, or a refusal code.
+                                                       # dropped on pile target. A move, or a refusal code: SAME_PILE when
+                                                       # target equals pile (checked first), OVER_LIMIT when a FreeCell group
+                                                       # is larger than the limit into an empty target column, else NO_TARGET.
 ```
 
 - `legal_moves()` lists moves that look pointless too (RULES 8.1.1). Its sort order is fixed so tests and the solver can rely on it.
 - `apply()` does everything RULES says belongs to the move: cards turning face up, Spider runs leaving (RULES 5.5.2, 5.5.3), the Klondike held card (12.1.7) and the TriPeaks run count (9.6.1, 9.6.6). It works out the move's points when it is made (9.2.1).
 - `apply()` and `revert()` allocate nothing for a plain move, so the solver can search with them in place.
-- Which refusal shows the "no" cue and which shows nothing is the UI's mapping of RULES 8.1.2, 4.3.5, 5.2.4, 7.3.4, 13.1.5 and 13.2.5. See open question Q7.
+- `next_auto_move()` follows the strict Klondike safe rule and, in Klondike Draw 3, looks at column top cards only, never the waste (RULES 12.1.2 to 12.1.4). It never moves the held card (12.1.7).
+- `tap_move()` returns `hint` itself when the tap is on a card of the hinted group, or on the stock for a hinted stock move, and `hint` is legal (RULES 13.1.6). Otherwise it uses the normal tap order.
+- Each refusal code maps to exactly one reaction, fixed by RULES 8.1.3 and 8.1.4. The UI follows this table; the rules only return the code.
+
+| Code | From | Reaction |
+|---|---|---|
+| `FACE_DOWN` | tap, lift | nothing at all, no sound (8.1.4) |
+| `EMPTY` | tap, lift | nothing at all, no sound (8.1.4) |
+| `SAME_PILE` | drop | the group settles back quietly, no sound (8.1.4, 13.2.3) |
+| `NOT_MOVABLE` | tap, lift | the "no" cue (8.1.3) |
+| `NO_TARGET` | tap, drop | the "no" cue; a failed drop also returns the group to its place (8.1.3, 13.2.3) |
+| `OVER_LIMIT` | lift, drop | the "no" cue and "You can move up to N cards right now." (6.4.9) |
+| `DEAL_BLOCKED` | tap on the stock | the "no" cue on the stock and "Fill every empty column before you deal a new row." (5.4.2) |
+
+A drop on a point that is no pile at all (`TableLayout.drop_target()` gives -1) is a failed drop: the "no" cue, as `NO_TARGET`.
 
 ### 4.2 Game: one game in progress, with its history
 
@@ -492,7 +509,7 @@ var serial: int                                        # set by the App from Pro
 var board: Board                                       # the current position
 var started: bool                                      # RULES 1.9: true after the first move, even if undone
 var paid: int                                          # RULES 9.2.2: every hint and paid check cost, never lowered
-var hints: int                                         # hints shown, plus paid checks while Scoring.CHECK_COUNTS_AS_HINT (RULES 10.2.4, 11.5)
+var hints: int                                         # hints shown plus paid checks (RULES 10.2.4, 11.5: no separate check count)
 var undos: int                                         # RULES 8.2.6
 var active_ms: int                                     # RULES 14.3.2, added by the UI
 var bonus: int                                         # the TriPeaks stock bonus, set at the win (RULES 9.6.4); 0 otherwise
@@ -515,9 +532,9 @@ func score() -> int                                    # max(0, earned() + bonus
 func move_count() -> int                               # moves in the history (RULES 8.5.1)
 func step_count() -> int
 func stock_streak() -> int                             # RULES 10.3.10: stock actions since the last move that was not one
-func pay_hint() -> void                                # adds Scoring.hint_cost(mode) to paid, and 1 to hints
-func pay_check() -> void                               # adds Scoring.check_cost(mode) to paid when Scoring.CHECK_IS_PAID, and 1
-                                                       # to hints when CHECK_COUNTS_AS_HINT; does nothing otherwise
+func pay_hint() -> void                                # adds Scoring.HINT_COST to paid, and 1 to hints (RULES 10.2)
+func pay_check() -> void                               # adds Scoring.CHECK_COST to paid, and 1 to hints (RULES 11.3, 11.5).
+                                                       # The caller calls it only for a yes or no answer, never for "not sure".
 func add_active_ms(ms: int) -> void                    # ms 0 to 1000 per call; held at 10^12 in all
 func steps_text() -> PackedStringArray                 # each step as a line (ARCH 2.4): the player's move first, then its auto-moves
 func to_data() -> Dictionary                           # the shape of ARCH 7.6
@@ -525,7 +542,7 @@ static func from_data(data: Variant) -> Game           # all or nothing: null wh
 ```
 
 - **One step is one player action plus its automatic moves** (RULES 8.2.1). Undo takes back one step. A Finish is one step and is never undone, because it ends in a win (8.2.8).
-- **Score is undo safe by construction.** Each move's points come from its undo token. `earned()` sums the moves still in the history, so undo takes back exactly what a move earned, and `paid` never goes down, so undo never refunds a hint (RULES 9.2.5). `Scoring.DEBT_CARRIES` (ARCH 14) is how 0.2.2 is switched.
+- **Score is undo safe by construction.** Each move's points come from its undo token. `earned()` sums the moves still in the history, so undo takes back exactly what a move earned, and `paid` never goes down, so undo never refunds a hint (RULES 9.2.5). `paid` is never clamped to what was earned: a hint taken with too few points is paid from the next points earned (RULES 9.2.6, 0.2.2).
 - **The held card and the TriPeaks run** are in the Board, so undo and restart restore them with everything else (RULES 8.2.2).
 - **Restart** reverts every move (or deals again), clears the history and keeps the rest (RULES 8.4.2). It does not add to `undos`.
 - **After a win** `play`, `undo`, `finish` and `restart` change nothing. The stock bonus is added once, at the winning move.
@@ -555,35 +572,27 @@ static func fallback(game: Game) -> int                # RULES 10.3.4 to 10.3.10
 
 The solver half of a hint is in ARCH 5.3. `fallback` never suggests a pointless move (RULES 10.4) and uses `game.stock_streak()` for the Klondike full pass.
 
-### 4.5 Constants that wait for hard stop A
+### 4.5 Scoring constants (answered at hard stop A, 2026-11-12)
 
 ```gdscript
 class_name Scoring extends RefCounted                  # src/rules/scoring.gd: every point value of RULES 9 and every cost
-const KLONDIKE_TO_FOUNDATION: int = 10                 # RULES 9.3; KLONDIKE_FROM_FOUNDATION -10, KLONDIKE_WASTE_TO_COLUMN 5, KLONDIKE_FLIP 5
-const SPIDER_FLIP: int = 5                             # RULES 9.4; SPIDER_RUN 100
+const KLONDIKE_TO_FOUNDATION: int = 10                 # RULES 9.3: a card reaches a foundation, from the waste or a column
+const KLONDIKE_FROM_FOUNDATION: int = -10              # RULES 9.3: a card leaves a foundation for a column
+const KLONDIKE_WASTE_TO_COLUMN: int = 5                # RULES 9.3: the waste's top card moves to a column
+const KLONDIKE_FLIP: int = 5                           # RULES 9.3: a face down column card turns face up
+const SPIDER_FLIP: int = 5                             # RULES 9.4
+const SPIDER_RUN: int = 100                            # RULES 9.4: a completed run leaves the table
 const FREECELL_TO_FOUNDATION: int = 10                 # RULES 9.5
-const TRIPEAKS_RUN_STEP: int = 10                      # RULES 9.6.2: the n-th card of a run earns n x 10
-const TRIPEAKS_PEAK: int = 100                         # RULES 9.6.3
-const TRIPEAKS_STOCK_CARD: int = 20                    # RULES 9.6.4
-const HINT_COST: int = 20                              # RULES 0.1.4, 10.2.1
-const CHECK_IS_PAID: bool = true                       # RULES 0.1.5: option (b) when true, (a) when false
-const CHECK_COST: int = 20                             # RULES 11.3 (b)
-const CHECK_COUNTS_AS_HINT: bool = true                # RULES 11.5
-const DEBT_CARRIES: bool = true                        # RULES 0.2.2: false would clamp paid so Earned - Paid stays at 0 or above
-static func hint_cost(mode: StringName) -> int         # HINT_COST for every mode today; per mode costs change only here
-static func check_cost(mode: StringName) -> int
-
-class_name RulesConfig extends RefCounted              # src/rules/rules_config.gd: the rule choices of RULES 0
-const TRIPEAKS_WRAP: bool = true                       # RULES 0.1.1, 7.3.2
-const TRIPEAKS_REDEALS: int = 0                        # RULES 0.1.2, 7.4.3: 0 is no redeal. Any other value needs RULES to say how a redeal works first.
-const SPIDER_DEAL_WITH_FEW: bool = true                # RULES 0.2.4, 5.4.3
-const FREECELL_FOUNDATION_DOWN: bool = false           # RULES 0.2.5, 6.4.7
-const TRIPEAKS_FACE_DOWN: bool = true                  # RULES 0.2.7, 7.2.4
-const TAP_FOLLOWS_HINT: bool = true                    # RULES 0.2.15, 13.1.6
-const KLONDIKE_DRAW3_AUTO_FROM_WASTE: bool = false     # RULES 0.2.16, 12.1.4
+const TRIPEAKS_RUN_STEP: int = 10                      # RULES 9.6.2: the n-th card of a run earns n x 10, no cap
+const TRIPEAKS_PEAK: int = 100                         # RULES 9.6.3: clearing T0, T1 or T2, on top of its run points
+const TRIPEAKS_STOCK_CARD: int = 20                    # RULES 9.6.4: each card left in the stock at the win
+const HINT_COST: int = 20                              # RULES 0.1.4, 10.2.1: every game and mode
+const CHECK_COST: int = 20                             # RULES 0.1.5, 11.3: paid only for a yes or no answer
 ```
 
-The full list of hard stop A switches, including the ones that are not constants, is ARCH 14.
+Every other move earns 0 (RULES 9.3 to 9.6), including draws, recycles, Spider row deals and column to column moves. There is no move bonus (RULES 0.2.13) and no time bonus.
+
+The rule choices of RULES 0 are not constants. Each was decided at hard stop A, the deal library depends on several of them, and a switch that could be flipped later would invite a change that silently breaks the library. So src/rules/ builds the chosen rule only, with no switch and no code for the other option. The list, with the rule each one cites, is ARCH 14. There is no `RulesConfig` class.
 
 ## 5. The solver: src/solver/ (solver-engineer)
 
@@ -605,9 +614,9 @@ func cancel() -> void
 func is_cancelled() -> bool
 
 class_name Solver extends RefCounted                   # src/solver/solver.gd
-const HINT_MS: int = 1000                              # RULES 10.3.1
+const HINT_MS: int = 1000                              # RULES 10.3.1 (1 second, confirmed here for the phone, ARCH 5.6)
 const CHECK_MS: int = 3000                             # RULES 11.1
-const SHOW_MS: int = 10000                             # "Show me how" for a deal not in the library (Q5)
+const SHOW_MS: int = 10000                             # RULES 17.4, 17.5: "Show me how" for a deal not in the library
 const PHONE_MAX_STATES: int = 400000                   # positions remembered at most during one solve on the phone (memory, ARCH 12)
 static func solve(board: Board, max_ms: int, max_nodes: int, max_states: int, stop: SolveStop = null) -> SolveResult
                                                        # Synchronous and pure. max_ms 0 means no time limit, max_nodes 0 no
@@ -764,8 +773,8 @@ The DM runs the generator as a long local job (CLAUDE.md). The solver-engineer d
 - **Node limits only**, never time, so a rerun on any machine finds the same deals and lines (ARCH 5.1 rule 7).
 - **Shards.** Several processes can split the candidates (candidate k goes to shard k mod n), and a merge keeps the proven candidates in candidate order, up to the target count. The result is the same however many shards ran.
 - **Writes** the files of ARCH 6.2 atomically through `JsonFile`, and a report per mode: candidates tried, proven winnable, proven not winnable, stopped, the nodes and time per deal, and line lengths.
-- **Verifies** with a separate tool: every stored line is replayed through `Rules` from `Deal.layout()` to a win. A winning line that plays legally is a complete proof, so this is how brief section 11's re-verification is done (open question Q6).
-- **Any change to a rule constant** that changes legal moves (`TRIPEAKS_WRAP`, `TRIPEAKS_REDEALS`, `SPIDER_DEAL_WITH_FEW`, `FREECELL_FOUNDATION_DOWN`) or to the rules engine's moves means the verifier runs again, and failing deals are regenerated. So those choices must be final before the long run at hard stop B.
+- **Verifies** with a separate tool: every stored line is replayed through `Rules` from `Deal.layout()` to a win. A winning line that plays legally is a complete proof, so this is how brief section 11's re-verification is done. The verifier can also re-solve a sample per mode from scratch and compare (open question Q6 asks Bart at hard stop B whether the replay alone is enough; build both).
+- **The rules that decide winnability are final** (CLAUDE.md, 2026-11-12): TriPeaks King and Ace wrap, one pass through the TriPeaks stock, a Spider row may be dealt with empty columns only when fewer than 10 cards are on the table, and FreeCell cards never come back down from a foundation. Any later change to the rules engine's legal moves means the verifier runs again over every shipped line, and failing deals are regenerated before release.
 
 ## 7. Saves: src/save/ (rules-engineer)
 
@@ -816,12 +825,16 @@ Ceilings are far above anything a real player reaches. Counters saturate at thei
 **settings.json**
 
 ```json
-{"format": 1, "sound": true, "ambient": false, "auto_move": true, "left_handed": false,
- "card_size": "normal", "four_color": false, "high_contrast": false, "reduce_motion": false,
- "show_timer": false, "table": "table_1", "back": "back_1"}
+{"format": 1, "style": "lamplight", "table": "table_1", "back": "back_1", "card_size": "normal",
+ "four_color": false, "high_contrast": false, "reduce_motion": false, "auto_move": true,
+ "left_handed": false, "show_timer": false, "sound": true, "ambient": false}
 ```
 
-- Every key is optional. A missing or bad one takes its default, shown above. `card_size` is `"normal"` or `"large"`. `table` and `back` must be ids in `TableArt.TABLES` and `TableArt.BACKS` (ARCH 10.1); the App also falls back to the default when the item is not unlocked (ARCH 7.8, `Unlocks`).
+- These are the rows of RULES 19.1, with the defaults shown above. Every key is optional. A missing or bad one takes its default; an unknown key is dropped at the next write.
+- `style` is `"lamplight"`, `"classic"` or `"modern"` (`Settings.STYLES`, RULES 19.3).
+- `table` is an id in `Unlocks.TABLES` (`"table_1"` to `"table_5"`) and `back` an id in `Unlocks.BACKS` (`"back_1"` to `"back_5"`). `table_1` and `back_1` mean "Style's own": the table or back of the current style, always open (RULES 15.2, 19.4.2). They are ids, not art, so a style switch never rewrites them (RULES 19.4.3).
+- `card_size` is `"normal"` or `"large"`. The rest are bools.
+- A saved table or back that is a valid id but not open for `Progress.total_wins()` falls back to `table_1` or `back_1` (RULES 19.4.5). The App does this after loading progress, in memory; the corrected value is written with the next settings change. Only a damaged or edited save can hold one, since nothing ever locks again (RULES 15.1).
 
 **progress.json**
 
@@ -831,13 +844,19 @@ Ceilings are far above anything a real player reaches. Counters saturate at thei
    "klondike_1": {"played": 12, "won": 9, "streak": 3, "best_streak": 5, "best_score": 705,
                   "best_time_ms": 241000, "fewest_moves": 118, "hints": 4, "undos": 30, "position": 1771}},
  "daily": {"day": "2026-11-08",
-           "results": {"klondike_1": {"state": "won", "score": 650, "moves": 131, "time_ms": 300500}},
+           "results": {"klondike_1": {"state": "won", "score": 650, "moves": 131, "time_ms": 300500},
+                       "freecell": {"state": "played", "score": 120, "moves": 40, "time_ms": 95000}},
            "streak": 3, "best_streak": 7, "last_win": "2026-11-08"}}
 ```
 
 - `next_serial` 0 to 10^12; `recorded` -1 to `next_serial` - 1 (-1 before the first recorded game).
 - `modes`: keys are mode ids; an unknown key is dropped and a missing mode is empty. For each mode, `played` and `won` 0 to 10^9 with `won` at most `played`; `streak` 0 to `won`; `best_streak` `streak` to `won`; `best_score` -1 (none) to 10^9; `best_time_ms` -1 (none) to 10^12; `fewest_moves` -1 (none) to `Game.MAX_HISTORY_MOVES`; `hints` and `undos` 0 to 10^12; `position` -1 (not yet picked) to 10^6. A mode entry with any bad field, or that breaks any of these relations, is reset to empty, except `position`, which is kept when it alone is valid. Statistics are never reset by the game otherwise (RULES 14.4.5).
-- `daily`: `day` and `last_win` are `""` or a date key from 2000-01-01 to 2200-12-31 (RULES 16.7). `results` keys are modes in `Daily.MODES`, each `{"state": "won" or "lost", "score": 0 to 10^9, "moves": 0 to 10^6, "time_ms": 0 to 10^12}`, and only for `day`. `streak` and `best_streak` 0 to 100,000, `best_streak` at least `streak`. A bad daily object is reset to empty.
+- `daily`: `day` and `last_win` are `""` or a date key from 2000-01-01 to 2200-12-31 (RULES 16.7). `results` keys are modes in `Daily.MODES`, each `{"state": "won" or "played", "score": 0 to 10^9, "moves": 0 to 10^6, "time_ms": 0 to 10^12}`, and only for `day`. "played" is a started daily that ended without a win (RULES 16.4); it is never shown as lost (16.4.1). "In progress" is not stored here: it is a saved game.json whose `daily` is today's key. `streak` and `best_streak` 0 to 100,000, `best_streak` at least `streak`. A bad daily object is reset to empty.
+- **How a daily end updates the record** (`DailyRecord.record_end()`, RULES 16.4 to 16.7), for a daily game dealt for date W:
+  1. If `day` is `""` or earlier than W, `day` becomes W and `results` is emptied. If `day` is later than W, `results` is left alone (a result for an older date never replaces a newer day).
+  2. When `day` is W: with no result for the mode, store this game as "won" or "played". A "played" result becomes "won", with this game's score, moves and time, when this game is won (16.4.2). A "won" result never changes (16.6).
+  3. **On every daily win, the streak update of RULES 16.5 runs, whatever result was stored before.** So a played day that later becomes won counts for the streak (16.4.2). Running it on a second win of the same day is safe: W equals `last_win`, so nothing changes (16.6). `best_streak` follows `streak`.
+  4. A daily that is not won never changes the streak.
 
 **game.json**
 
@@ -907,17 +926,20 @@ func delete_game() -> void
 func is_locked(file_name: String) -> bool              # "settings.json", "progress.json" or "game.json"
 
 class_name Settings extends RefCounted                 # src/save/settings.gd: the fields of ARCH 7.5, with their defaults
-var sound: bool = true
-var ambient: bool = false
-var auto_move: bool = true
-var left_handed: bool = false
+const STYLES: Array[StringName] = [&"lamplight", &"classic", &"modern"]   # RULES 19.3; lamplight is the default
+var style: StringName = &"lamplight"
+var table: StringName = &"table_1"                     # an id in Unlocks.TABLES; table_1 is "Style's own"
+var back: StringName = &"back_1"                       # an id in Unlocks.BACKS; back_1 is "Style's own"
 var card_size: StringName = &"normal"                  # &"normal" or &"large"
 var four_color: bool = false
-var high_contrast: bool = false
-var reduce_motion: bool = false
+var high_contrast: bool = false                        # the row only; the effective value is App.high_contrast() (ARCH 10.5)
+var reduce_motion: bool = false                        # the row only; the effective value is App.reduced_motion() (ARCH 10.5)
+var auto_move: bool = true
+var left_handed: bool = false
 var show_timer: bool = false
-var table: StringName = &"table_1"
-var back: StringName = &"back_1"
+var sound: bool = true
+var ambient: bool = false
+func copy() -> Settings
 func to_data() -> Dictionary
 static func from_data(data: Variant) -> Settings       # any bad field falls back to its default
 
@@ -962,21 +984,26 @@ var results: Dictionary                                # mode to {"state", "scor
 var streak: int
 var best_streak: int
 var last_win: String
-func record_end(key: String, mode: StringName, won: bool, score: int, moves: int, time_ms: int) -> void   # RULES 16.4 to 16.6
+func record_end(key: String, mode: StringName, won: bool, score: int, moves: int, time_ms: int) -> void   # ARCH 7.5 steps 1 to 4
 func shown_streak(today: String) -> int                # RULES 16.5: streak when today is last_win or the day after, else 0
-func result(today: String, mode: StringName) -> Dictionary   # {} when that mode has no result for today
+func result(today: String, mode: StringName) -> Dictionary   # {} when that mode has no result for today; else its state ("won" or
+                                                       # "played"), score, moves and time_ms
 
 class_name Unlocks extends RefCounted                  # src/save/unlocks.gd: RULES 15
+const TABLES: Array[StringName] = [&"table_1", &"table_2", &"table_3", &"table_4", &"table_5"]   # RULES 19.4.1 order
+const BACKS: Array[StringName] = [&"back_1", &"back_2", &"back_3", &"back_4", &"back_5"]
 const THRESHOLDS: Array = [[1, &"back_2"], [3, &"table_2"], [6, &"back_3"], [10, &"table_3"],
 	[20, &"back_4"], [35, &"table_4"], [50, &"back_5"], [75, &"table_5"]]   # RULES 0.2.14, 15.2
-static func is_open(id: StringName, total_wins: int) -> bool   # table_1 and back_1 are always open
+static func is_open(id: StringName, total_wins: int) -> bool   # table_1 and back_1 ("Style's own") are always open; false for an unknown id
 static func wins_needed(id: StringName, total_wins: int) -> int   # 0 when open (RULES 15.5)
 static func newly_open(before: int, after: int) -> Array[StringName]
 ```
 
 Day number vectors for tests/save/ (computed 2026-11-08): 2026-01-01 is 0; 2026-11-08 is 311; 2025-12-31 is -1; 2026-12-31 is 364; 2027-01-01 is 365; 2028-02-29 is 789; 2028-03-01 is 790; 2000-01-01 is -9497; 2200-12-31 is 63916. With N = 5000, `entry` gives 0, 311, 4999, 364, 365, 789, 790, 503 and 3916.
 
-Unlocks need no storage of their own: they follow from `Progress.total_wins()`.
+Unlocks need no storage of their own: they follow from `Progress.total_wins()`. They do not depend on the card style (RULES 15.6).
+
+The id lists live in src/save/ because settings validation needs them and src/save/ may not use src/theme/ (ARCH 1.1). src/theme/ draws and names the same ids, written as literals there; tests/theme/ checks that every id in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` has art and a name.
 
 ## 8. Orientation and layout
 
@@ -1070,7 +1097,7 @@ Ten columns across 1,080 lpx: an outer margin of 13 lpx each side, a gap of 6 lp
 | Column pitch (card plus gap) | 106 | 33.8 | 5.6 |
 | Outer margin | 13 | 4.1 | 0.7 |
 
-The width cannot grow: it is the screen width divided by ten. So in portrait, Large cannot mean wider cards (9.3 and Q2).
+The width cannot grow: it is the screen width divided by ten. So in portrait, Large cannot mean wider cards. Bart decided on 2026-11-12 that Large means a bigger index, not wider cards (RULES 19.5).
 
 ### 9.3 The index
 
@@ -1089,6 +1116,10 @@ Readability target: the ANSI/HFES 100 minimum for reading is a character height 
 | **Peek** (`CardArt.peek_height`): the offset that shows the rank | 60 lpx (the same line) | **at most 66 lpx (21 dp)** |
 
 Why Normal is one line: side by side, the strip is only as tall as the rank, so long columns stay fully readable (9.4). Stacked, Normal would fit about 22 face up cards instead of 35. The art director designs the faces within these numbers and may make the index larger on wider cards, but `strip_height` and `peek_height` must not exceed the table, so the fit below holds everywhere.
+
+**One set of numbers for all three styles** (RULES 19.3.4). Lamplight, Classic table and Modern clean share the card aspect, the card sizes, `strip_height` and `peek_height`. They depend on the card size setting only, never on the style. So a style switch never moves a card and never changes how many cards fit in a column. Modern clean's larger index must fit inside these heights.
+
+**Readability is judged on the phone** (Bart, 2026-11-12). The Normal cover index, about 2.3 mm, is judged on the Fold5 in phase 5 with the first cover Spider slice. If it is too small, the fallback is the stacked index for Normal as well: Normal then fits about 22 face up cards at full index instead of 35, and the 5 + 25 design column uses the compression of 9.5 the way Large does. Only `strip_height` and `peek_height` change; no contract shape changes.
 
 ### 9.4 Vertical fanning: the longest realistic column
 
@@ -1127,7 +1158,7 @@ So on the cover, Normal shows the design column with no compression at all, and 
 
 So the top card is always whole, the cards nearest it keep the most index, and a column never runs off the screen. A group being dragged keeps the offsets it had.
 
-### 9.6 Touch targets: what cannot work as briefed
+### 9.6 Touch targets narrower than 48 dp (option A, Bart 2026-11-12)
 
 Said plainly: **in Spider portrait, a card cannot be a 48 dp wide touch target on the cover.** Ten columns side by side in 344 dp give each column at most 34 dp. Ten 48 dp columns need 480 dp. On any phone in portrait (up to about 412 dp wide), ten columns give at most 41 dp. The same holds in TriPeaks portrait (ten cards across the bottom row, 34 dp) and FreeCell portrait (eight columns, 42 dp on the cover). Klondike's seven columns reach 48 dp on the cover (151 lpx pitch).
 
@@ -1140,11 +1171,7 @@ What the layout does instead (the ui-engineer builds these):
 - **Tap to move is the main control** (RULES 13.1), so most play is taps on top cards.
 - **Everything else keeps 48 dp:** every button, the stock, the HUD, dialogs.
 
-Options for Bart:
-
-- **A (recommended).** Accept card targets narrower than 48 dp in Spider, TriPeaks and FreeCell portrait, with the measures above. It is the only way to show ten Spider columns side by side on a 344 dp screen, and the inner screen meets 48 dp in all four games (9.8).
-- **B.** A two tap control: tap a column to select its movable group, then tap a target. Bigger targets, more taps; not in the brief.
-- **C.** Spider in a rotated layout on the cover. This revisits the fixed portrait decision.
+**Decided.** Bart accepted option A on 2026-11-12: on the cover, Spider, FreeCell and TriPeaks cards may be narrower than 48 dp, each card's touch area is its full share of the row, and drops are forgiving, as above. It is the only way to show ten Spider columns side by side on a 344 dp screen, and the inner screen meets 48 dp in all four games (9.8). The two tap control and the rotated cover layout were not chosen.
 
 ### 9.7 The other games on the cover (quick check)
 
@@ -1162,83 +1189,110 @@ Options for Bart:
 
 ### 10.1 Theme: src/theme/ (art-director)
 
-The style Bart picks at hard stop A fills these classes. Nothing here depends on which style it is. src/theme/ uses nothing outside Godot's core types: it takes suit and rank as ints, never a `Card`.
+There are three fixed card styles: Lamplight (the default), Classic table and Modern clean (RULES 19.3). No plugin system: each style is code in src/theme/, picked by its id. src/theme/ uses nothing outside Godot's core types: it takes suit and rank as ints, never a `Card`, and style, table and back ids as StringNames.
+
+**What follows the style** (RULES 19.3.2): the card faces, the court cards, the style's own table, the style's own card back, the empty pile marks, the win animation (render, ARCH 10.2) and the sounds (audio, ARCH 10.4). **What does not:** the HUD, the menus and every other screen keep one shared look in every style, built by `UiTheme`. The layout, the card aspect, the card sizes and the index heights are the same in every style too (ARCH 9.3, RULES 19.3.4).
+
+The art-director ports what it needs from prototypes/styles/ into src/theme/. Nothing in src/ preloads or calls anything in prototypes/.
 
 ```gdscript
-class_name CardLook extends RefCounted                 # src/theme/card_look.gd: how cards and the table look right now
+class_name CardLook extends RefCounted                 # src/theme/card_look.gd: how play looks right now
 const NORMAL: int = 0
 const LARGE: int = 1
+var style: StringName = &"lamplight"                   # Settings.style: &"lamplight", &"classic" or &"modern"
 var size: int = NORMAL                                 # Settings.card_size
 var four_color: bool = false                           # Settings.four_color
-var high_contrast: bool = false                        # the effective high contrast (ARCH 10.5)
-var back: StringName = &"back_1"
-var table: StringName = &"table_1"
+var high_contrast: bool = false                        # the effective high contrast, App.high_contrast() (ARCH 10.5)
+var table: StringName = &"table_1"                     # an open table id; table_1 is the style's own table
+var back: StringName = &"back_1"                       # an open back id; back_1 is the style's own back
+func copy() -> CardLook
 func equals(other: CardLook) -> bool
 
 class_name CardArt extends RefCounted                  # src/theme/card_art.gd
 enum Slot { COLUMN, FOUNDATION, CELL, STOCK, STOCK_RECYCLE, STOCK_EMPTY, WASTE, SPOT, RUNS }   # empty pile marks
-const ASPECT: float = 1.4                              # card height / width
+const ASPECT: float = 1.4                              # card height / width, every style
 const MIN_WIDTH: float = 100.0                         # the narrowest card any layout uses (ARCH 9.2)
 const DOWN: float = 24.0                               # face down fan offsets (ARCH 9.4)
 const DOWN_MIN: float = 12.0
 const TIGHT: float = 24.0
-static func strip_height(look: CardLook) -> float      # at most 60 (Normal) or 110 (Large), ARCH 9.3
-static func peek_height(look: CardLook) -> float       # at most 60 (Normal) or 66 (Large)
-static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook) -> void
-static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void
-static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void
+static func strip_height(look: CardLook) -> float      # at most 60 (Normal) or 110 (Large), ARCH 9.3; depends on look.size only
+static func peek_height(look: CardLook) -> float       # at most 60 (Normal) or 66 (Large); depends on look.size only
+static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook) -> void   # in look.style
+static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void   # back_1: look.style's own back
+static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void   # in look.style
 
 class_name TableArt extends RefCounted                 # src/theme/table_art.gd
-const TABLES: Array[StringName] = [&"table_1", &"table_2", &"table_3", &"table_4", &"table_5"]   # table_1 is the default
-const BACKS: Array[StringName] = [&"back_1", &"back_2", &"back_3", &"back_4", &"back_5"]        # back_1 is the default
-static func name_of(id: StringName) -> String          # the player facing name of a table or back
-static func draw_table(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void
+static func name_of(id: StringName) -> String          # the player facing name of a style, table or back id: "Lamplight",
+                                                       # "Classic table", "Modern clean"; "Style's own" for table_1 and back_1;
+                                                       # the art-director's names for table_2 to table_5 and back_2 to back_5
+static func draw_table(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void   # table_1: look.style's own table; any other
+                                                       # id: that unlocked table, the same design in every style (RULES 15.3)
 
-class_name Palette extends RefCounted                  # src/theme/palette.gd: the color tokens of the chosen style, as constants
+class_name Palette extends RefCounted                  # src/theme/palette.gd: the color tokens of play, per style
+static func color(style: StringName, high_contrast: bool, token: StringName) -> Color   # the tokens are listed in docs/art/
 
 class_name UiTheme extends RefCounted                  # src/theme/ui_theme.gd
-static func build(high_contrast: bool) -> Theme        # every screen's Theme, Outfit throughout
+static func build(high_contrast: bool) -> Theme        # every screen's Theme, the HUD included: one shared look, Outfit throughout
 ```
 
-- Suits read by shape alone in every look; `four_color` adds color (clubs green and diamonds blue, for example), never replaces shape (brief 3.5).
-- High contrast changes cards, table and UI text. Every text pair meets 4.5:1 in every look and every table, checked by a script in tests/theme/.
-- Every unlockable table keeps text and cards at 4.5:1, and every back reads as a back on every table (RULES 15.3).
+- The ids are the ones in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` (ARCH 7.8). An unknown id is a programming error: `push_error`, then draw the default (`lamplight`, `table_1`, `back_1`).
+- Suits read by shape alone in every style; `four_color` adds color (clubs green and diamonds blue, for example), never replaces shape (brief 3.5, RULES 19.7.1).
+- High contrast changes cards, table and UI text, in every style.
+- **Contrast checks** (tests/theme/ and the contrast script, RULES 15.3), each with High contrast off and on:
+  - every text pair at 4.5:1 and every graphic pair at 3:1 for each style on its own table, with its own back;
+  - each unlocked table (`table_2` to `table_5`) against the card faces of all three styles, text and cards at 4.5:1;
+  - each back on every table it can appear on (RULES 19.4.4): a style's own back on that style's own table and on every unlocked table; each unlocked back on every style's own table and on every unlocked table;
+  - the shared UI theme.
 
 ### 10.2 Render: src/render/, shaders/ (render-engineer)
 
 ```gdscript
 class_name TableView extends Node2D                    # src/render/table_view.gd: the table and every card
 signal settled()                                       # every queued animation has finished
-func set_look(look: CardLook) -> void                  # draws the card atlas again when the look changed
+func set_look(look: CardLook) -> void                  # applies a new look at once, with no animation (below)
 func set_reduced_motion(on: bool) -> void              # the effective reduced motion (ARCH 10.5)
 func set_layout_rects(table: Rect2, piles: Array[Rect2], slots: PackedInt32Array, card_size: Vector2) -> void
                                                        # the table area, each pile's resting rect for its bottom card and its
                                                        # CardArt.Slot mark; card_size in lpx (re-bakes the atlas when it changed)
 func show_cards(placements: Dictionary, animate: bool) -> void   # not show(): CanvasItem.show() exists
-                                                       # placements: uid to {"card": int, "rect": Rect2, "z": int}.
+                                                       # placements: uid to {"card": int, "rect": Rect2, "z": int, "pile": int}.
                                                        # animate false: every card goes to its place now and the queue is cleared.
                                                        # animate true: queued after any running step; each step moves the cards
-                                                       # that changed place or face, in STEP_MS (Q4), or at once under reduced motion.
+                                                       # that changed place or face, in STEP_MS (Q4). Reduced motion: below.
 func flush() -> void                                   # ends every running and queued step at once
 func lift(uids: PackedInt32Array) -> void              # a drag starts: these cards follow drag_to(), drawn above everything
-func drag_to(offset: Vector2) -> void                  # from where the drag started
-func put_back() -> void                                # a drop that made no move: the lifted cards go home
-func shake(uids: PackedInt32Array) -> void             # the "no" cue (RULES 8.1.2): a short shake, a brief outline under reduced motion
+func drag_to(offset: Vector2) -> void                  # from where the drag started; follows the finger under reduced motion too
+func put_back() -> void                                # a drop that made no move: the lifted cards slide home
+func shake(uids: PackedInt32Array) -> void             # the "no" cue (RULES 8.1.2): a short shake
 func show_hint(uids: PackedInt32Array, target: Rect2) -> void   # the hint highlight: a shape as well as a color
 func clear_hint() -> void
-func play_deal(placements: Dictionary) -> void         # the deal: cards fly from the stock to their places; at once under reduced motion
-func play_win() -> void                                # the win animation; a short calm version under reduced motion
+func play_deal(placements: Dictionary) -> void         # a deal or a Restart: cards fly from the stock to their places
+func play_win() -> void                                # the win animation of the current style
 func stop_win() -> void
 func is_busy() -> bool                                 # a step, the deal or the win is animating
 
 class_name PerfProbe extends Node                      # src/render/perf_probe.gd: debug builds only (ARCH 12.4)
-func set_scene(scene: String) -> void                  # "deal", "drag", "win", "idle"; starts a new summary
+func set_scene(scene: String) -> void                  # "deal", "drag", "win", "idle", "style"; starts a new summary
 ```
 
+- **Reduced motion** (RULES 19.6.2). Under `set_reduced_motion(true)`:
+  - `show_cards(..., true)`: a card whose place changed does not slide. It shows at its new place with a quick fade in, about 100 ms (`FADE_MS`, render's constant). A card turning face up does not turn over: its face fades in. Cards whose new `pile` has the `RUNS` slot (a completed Spider run leaving) fade out where they lie, then show in the runs area with no motion. Steps still play one after another, so auto-complete and "Show me how" stay one move at a time (RULES 19.6.3).
+  - `play_deal()`: no cards fly. Every card fades in at its place together.
+  - `put_back()`: the cards are home at once.
+  - `shake()`: no movement; a brief outline shows around the cards.
+  - `show_hint()`: steady, with no pulse or bounce.
+  - `play_win()`: nothing moves and nothing new is drawn. It returns at once, `is_busy()` stays false and `settled` is emitted. The end screen fades in (UI).
+  - Dragging, the order of moves and the sounds do not change.
+- **A look change** (`set_look()`), from any setting of ARCH 10.5 that changes `CardLook`:
+  - The card atlas is baked again when `style`, `size`, `four_color`, `high_contrast` or `back` changed. The table layer is drawn again when `style`, `table` or `high_contrast` changed. Nothing is redone when `equals()` holds.
+  - The atlas cell layout (which cell holds which face, the back and each slot mark) depends only on the card size in pixels, never on the style or the other look fields. So every card keeps its cell, and the swap is one texture change for all cards at once.
+  - No card node is created, freed, moved or reordered, and no queued step is cleared or restarted. A step that is running finishes with the new texture. A face down card stays face down. The game is never read or written (RULES 19.2.1, 19.3.3).
+  - The new atlas is baked before the old one is freed, so no frame shows a missing card.
 - Render keys every card node by `Card.uid()`, which is unique in a deal, Spider included (ARCH 2.2). That is how it knows which card went where, for a move, an undo, a restart or a resume, without knowing the move.
 - Face up comes from `Card.is_up()` of each placement's card. A face down card always draws its back: render never draws the face of a face down card.
 - Input never waits for an animation. The play screen calls `flush()` before it shows a new player action, so a quick player never waits.
 - Render never decides where a card goes and never does hit testing. Both are `TableLayout`'s (ARCH 10.3).
+- The win animation is drawn per style (RULES 19.3.2), within the budget of ARCH 12.1.
 
 ### 10.3 UI and the App: src/ui/, scenes/ui/, src/app/ (ui-engineer)
 
@@ -1248,10 +1302,17 @@ class_name App extends Control                         # src/app/app.gd, root of
 ## Routes between screens, saves on lifecycle notifications, handles the back button.
 func build() -> void                                   # the layers and the front door; _ready calls it, tests may call it first
 func apply_layout(window: Vector2, safe: Rect2) -> void   # every open screen and modal; called on every resize
+func apply_settings(settings: Settings) -> void        # the Settings screen calls it on every change: saves, then applies (ARCH 10.5)
 func leave_app() -> void                               # focus loss, app pause, close request: save the game, cancel any SolveTask
 func handle_back() -> StringName                       # &"modal", &"page", or &"quit" when nothing is left (the caller quits)
-func reduced_motion() -> bool                          # ARCH 10.5
-func high_contrast() -> bool                           # ARCH 10.5
+func look() -> CardLook                                # the current look, a copy (ARCH 10.5)
+func reduced_motion() -> bool                          # ARCH 10.5: the row or the phone
+func high_contrast() -> bool                           # ARCH 10.5: the row or the phone
+func phone_reduces_motion() -> bool                    # the phone asks for less motion: the Settings screen shows RULES 19.6.1's line
+
+class_name SystemPrefs extends RefCounted              # src/app/system_prefs.gd: the phone's own accessibility settings (ARCH 10.5)
+static func reduce_motion() -> bool                    # false when unknown or on any failure
+static func high_contrast() -> bool                    # false when unknown or on any failure
 
 class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window
 static func build(mode: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_handed: bool) -> TableLayout
@@ -1259,26 +1320,33 @@ var landscape: bool
 var card_size: Vector2
 var area: Rect2                                        # the tableau area
 var pile_rects: Array[Rect2]                           # each pile's resting rect for its bottom card, by pile number
-func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes, with the fanning of ARCH 9.5
+func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes, "pile" included, with the
+                                                       # fanning of ARCH 9.5
 func hit(board: Board, point: Vector2) -> Vector2i     # (pile, card index) under point; index -1 for a pile's empty spot; (-1, -1) for none
-func drop_target(board: Board, point: Vector2, legal_targets: PackedInt32Array) -> int   # ARCH 9.6: the pile a drop goes to, or -1
+func drop_target(board: Board, point: Vector2, from_pile: int, legal_targets: PackedInt32Array) -> int
+                                                       # ARCH 9.6: the pile a drop goes to, or -1. from_pile when the point is
+                                                       # over the group's own pile (no snapping away from it), so the play
+                                                       # screen gets Rules.SAME_PILE and returns the group quietly.
 
 class_name Links extends RefCounted                    # src/ui/links.gd (ARCH 11)
 ```
 
+`TableLayout` reads only `look.size` from the look, never the style, so the same layout serves all three styles (RULES 19.3.4).
+
 App flow:
 
-1. **Launch.** `DealLibrary.load_from()`; if it has problems, show the damaged message (ARCH 6.4) and stop. `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
-2. **Play** opens the game choice (CLAUDE.md, 2026-11-07): a Continue card on top when a game is saved; the Daily Deal card for the four games of `Daily.MODES`, with each game's state today; then Klondike, Spider, FreeCell and TriPeaks, each with its modes, New winnable deal, New random deal and Type a number. Random deals are labeled honestly (RULES 2.5).
+1. **Launch.** `DealLibrary.load_from()`; if it has problems, show the damaged message (ARCH 6.4) and stop. `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. Fall back to `table_1` or `back_1` for a table or back that is not open (ARCH 7.5). Read `SystemPrefs` once. `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService and give it the style. Build the `CardLook`. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
+2. **Play** opens the game choice (CLAUDE.md, 2026-11-07): a Continue card on top when a game is saved; the Daily Deal card for the four games of `Daily.MODES`, with each game's state today (RULES 16.4.1: "Not played yet", "In progress" from a saved daily game, "Won" or "Played" from `DailyRecord.result()`); then Klondike, Spider, FreeCell and TriPeaks, each with its modes, New winnable deal, New random deal and Type a number. Random deals are labeled honestly (RULES 2.5).
 3. **A new game.** If a started game is in progress, confirm first (RULES 14.1.2, 14.1.3), then record it as not won. Then `Game.create(mode, deal, daily, progress.take_serial())`, save progress and the game, and open the play screen. A new winnable deal takes `library.deal_at(mode, progress.take_position(mode, library.size(mode)))`. A random deal takes the clock generator (ARCH 3.6). A daily takes `library.daily_deal(mode, today)` and passes today's key as `daily`.
-4. **Playing.** The play screen sends every action through `Game` (ARCH 4.2) and every resulting board to `TableView` through `TableLayout.placements()`, saves the game after every step (ARCH 7.1), feeds `game.add_active_ms()` while the play screen shows, the app is in front, Pause is closed, the game is started and not won (RULES 14.3.2; frame deltas capped at 250 ms), and runs hints and checks as in ARCH 5.3.
+4. **Playing.** The play screen sends every action through `Game` (ARCH 4.2) and every resulting board to `TableView` through `TableLayout.placements()`, saves the game after every step (ARCH 7.1), feeds `game.add_active_ms()` while the play screen shows, the app is in front, Pause is closed, the game is started and not won (RULES 14.3.2; frame deltas capped at 250 ms), and runs hints and checks as in ARCH 5.3. A Restart plays `TableView.play_deal()`.
 5. **End.** On a win, or on Give up after its confirm (RULES 14.1): when the game was started, `progress.record_game(game, won)` and save progress; then `SaveStore.delete_game()`; then the end screen with any records and unlocks it returned (RULES 14.4.4, 15.4). A game that was never started ends uncounted (RULES 14.1.4). The end screen offers "Show me how" (RULES 17.1): `library.line(mode, deal)` when the deal is in the library, else a `SolveTask` with `Solver.SHOW_MS`, then a `Replay`.
 6. **Saving on leave.** `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_APPLICATION_FOCUS_OUT` and `NOTIFICATION_WM_CLOSE_REQUEST` call `leave_app()`. Settings save when they change.
-7. **Back button.** One press, one step: close the top modal, else go back one screen, else on the front door quit (everything is already saved). On the play screen with nothing open, back opens Pause.
-8. **Resize.** The App connects its viewport's `size_changed` and calls `apply_layout(window, Layout.safe_rect())` (ARCH 8.4).
-9. **Debug builds** (`OS.is_debug_build()`) add a `PerfProbe` (ARCH 12.4). Release builds do not.
+7. **Coming back.** `NOTIFICATION_APPLICATION_RESUMED` and `NOTIFICATION_APPLICATION_FOCUS_IN` read `SystemPrefs` again, since the player may have changed the phone's setting meanwhile, and apply any change as a settings change (ARCH 10.5).
+8. **Back button.** One press, one step: close the top modal, else go back one screen, else on the front door quit (everything is already saved). On the play screen with nothing open, back opens Pause.
+9. **Resize.** The App connects its viewport's `size_changed` and calls `apply_layout(window, Layout.safe_rect())` (ARCH 8.4).
+10. **Debug builds** (`OS.is_debug_build()`) add a `PerfProbe` (ARCH 12.4). Release builds do not.
 
-Screens are internal to src/ui/: FrontDoor, GameChoice, PlayScreen (table, HUD, input), PausePanel (Resume, Info, Settings, Restart, Give up, the quiet coffee row), SettingsScreen, InfoScreen, AboutScreen, EndPanel, DealNumberDialog, ConfirmDialog, ReplayScreen. Their signals can change without a contract change. The coffee button follows CLAUDE.md (2026-11-08) and playbook section 5.
+Screens are internal to src/ui/: FrontDoor, GameChoice, PlayScreen (table, HUD, input), PausePanel (Resume, Info, Settings, Restart, Give up, the quiet coffee row), SettingsScreen, InfoScreen, AboutScreen, EndPanel, DealNumberDialog, ConfirmDialog, ReplayScreen. Their signals can change without a contract change. The coffee button follows CLAUDE.md (2026-11-08) and playbook section 5. Settings is reachable from Pause, so every setting can change mid-game (RULES 19.1.2). Under reduced motion, screens, panels and dialogs fade in and out with no slide or zoom (RULES 19.6.2).
 
 Left-handed layout (`Settings.left_handed`): `TableLayout` and the HUD mirror the place of the stock, waste, foundations, free cells and HUD controls. Pile order never mirrors: columns, foundations and free cells keep their left to right order on screen in pile order (RULES 1.8), so "leftmost" in RULES always matches the screen.
 
@@ -1287,6 +1355,7 @@ Left-handed layout (`Settings.left_handed`): `TableLayout` and the HUD mirror th
 ```gdscript
 class_name AudioService extends Node                   # src/audio/audio_service.gd
 func _init(gated: bool = OS.has_feature("mobile")) -> void   # gated: silent until the app is in front (as Forkline's); tests pass true on a desktop
+func set_style(style: StringName) -> void              # Settings.style: builds that style's sound set, then swaps it in (below)
 func set_enabled(on: bool) -> void                     # Settings.sound: off silences everything, the ambient track too
 func set_ambient(on: bool) -> void                     # Settings.ambient; heard only while set_enabled is on too
 func play(sound: StringName) -> void                   # &"deal", &"flip", &"place", &"invalid", &"win" (brief section 4)
@@ -1302,27 +1371,55 @@ func is_in_front() -> bool
 | `flipped` true | flip, just after the move's sound |
 | `won` true | nothing here: the play screen calls `play(&"win")` with the win animation |
 
-The play screen calls `play(&"deal")` when a deal is dealt or restarted, and `play(&"invalid")` with the "no" cue. At most 3 voices of one sound at once, 8 in all. The App creates the service as its own child, calls `set_enabled()` and `set_ambient()` at boot and on every change, and passes it down. The service makes its buses at run time. Sound stops when the app leaves the front and starts again when it comes back, as Forkline's does (its ARCH 3.8).
+The play screen calls `play(&"deal")` when a deal is dealt or restarted, and `play(&"invalid")` with the "no" cue. At most 3 voices of one sound at once, 8 in all. The App creates the service as its own child, calls `set_style()`, `set_enabled()` and `set_ambient()` at boot and on every change, and passes it down. The service makes its buses at run time. Sound stops when the app leaves the front and starts again when it comes back, as Forkline's does (its ARCH 3.8). Reduced motion never changes the sounds (RULES 19.6.3).
+
+**Sounds per style.** Each style has its own set of the five sounds, synthesized in code from that style's settings (as the prototypes do: Lamplight lower and softer, Modern brighter). Only the current style's set is in memory, about 100 KB of 16 bit mono at 22,050 Hz. `set_style()` builds the new set first, then swaps it in; a sound already playing finishes with the old stream. The same style again does nothing. An unknown style is a programming error: `push_error`, and the current set stays. The ambient track is one track shared by all three styles (Q10); `set_style()` never restarts it.
 
 ### 10.5 Settings: where each lives and who reads it
 
-Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, changed only on the Settings screen. The App applies a change at once to everything that reads it.
+Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, changed only on the Settings screen, in the row order of RULES 19.1. Every change takes effect at once, even mid-game (RULES 19.1.2), and no setting changes the game (19.2.1).
 
-| Setting | Field | Default | Read by |
+| Setting (RULES 19.1) | Field | Default | Read by |
 |---|---|---|---|
-| Sound | `sound` | on | App: `AudioService.set_enabled()` |
-| Ambient track | `ambient` | off | App: `AudioService.set_ambient()` |
-| Auto-move safe cards | `auto_move` | on | play screen: the `auto_move` argument of `Game.play()` |
-| Left-handed layout | `left_handed` | off | `TableLayout.build()` and the HUD |
+| Card style | `style` | Lamplight | `CardLook.style`: `CardArt`, `TableArt`, `Palette`, the atlas and the win animation (`TableView.set_look()`); `AudioService.set_style()` |
+| Table | `table` | `table_1`, "Style's own" | `CardLook.table`: `TableArt`; must be open (ARCH 7.5) |
+| Card back | `back` | `back_1`, "Style's own" | `CardLook.back`: `CardArt`; must be open |
 | Card size | `card_size` | Normal | `CardLook.size`: `TableLayout` (offsets), `CardArt` (index), the atlas |
 | Four-color suits | `four_color` | off | `CardLook.four_color`: `CardArt` |
-| High contrast | `high_contrast` | off | effective value `App.high_contrast()`: `CardLook.high_contrast`, `UiTheme.build()`, `TableArt` |
-| Reduce motion | `reduce_motion` | off | effective value `App.reduced_motion()`: `TableView.set_reduced_motion()`, UI transitions, the "no" cue |
+| High contrast | `high_contrast` | off | effective value `App.high_contrast()`: `CardLook.high_contrast`, `UiTheme.build()`, `TableArt`, `Palette` |
+| Reduce motion | `reduce_motion` | off | effective value `App.reduced_motion()`: `TableView.set_reduced_motion()`, UI transitions |
+| Auto-move safe cards | `auto_move` | on | play screen: the `auto_move` argument of `Game.play()`, from the next player action (RULES 12.1.6) |
+| Left-handed layout | `left_handed` | off | `TableLayout.build()` and the HUD |
 | Show timer | `show_timer` | off | HUD and end screen (RULES 14.4.4). The time is counted either way. |
-| Table color | `table` | `table_1` | `CardLook.table`: `TableArt`; must be unlocked |
-| Card back | `back` | `back_1` | `CardLook.back`: `CardArt`; must be unlocked |
+| Sound | `sound` | on | `AudioService.set_enabled()` |
+| Ambient track | `ambient` | off | `AudioService.set_ambient()` |
 
-- **Effective values.** `App.reduced_motion()` is `Settings.reduce_motion` or `DisplayServer.accessibility_should_reduce_animation()`. `App.high_contrast()` is `Settings.high_contrast` or `DisplayServer.accessibility_should_increase_contrast()`. Both functions exist in Godot 4.7.2 (checked 2026-11-08). Whether Android's own settings reach them on the Fold5 is checked on the phone by the ui-engineer; the in-app rows work either way (Q3).
+**How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and the effective high contrast, and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state: every call takes the look or the style.
+
+**Applying a change** (`App.apply_settings()`): save settings.json, then work out the new effective values and the new `CardLook`, then only what changed:
+
+- `style`: `TableView.set_look()` (a new atlas, the style's own table when `table` is `table_1`, its own back when `back` is `back_1`, its own slot marks and win animation) and `AudioService.set_style()`. The HUD and screens do not change. No card moves (RULES 19.3.3, 19.3.4), so the play screen does not rebuild its `TableLayout`.
+- `table`, `back`, `four_color`: `TableView.set_look()`.
+- `card_size`: `TableView.set_look()`, and the play screen builds a new `TableLayout` and calls `TableView.show_cards(placements, false)`, since the fan offsets change.
+- effective high contrast: `TableView.set_look()` and `UiTheme.build()` applied to the App's root.
+- effective reduced motion: `TableView.set_reduced_motion()` and the UI's transitions.
+- `left_handed`: a new `TableLayout`, then `show_cards(placements, false)`.
+- `sound`, `ambient`: the AudioService.
+- No change ever touches the `Game`, its history or its timer. tests/ui/ switches every style mid-game, with a hint showing and an animation running, and checks that `game.to_data()` and every card's place are unchanged.
+
+**Effective values.** `App.reduced_motion()` is `Settings.reduce_motion` or `SystemPrefs.reduce_motion()` (RULES 19.6.1). `App.high_contrast()` is `Settings.high_contrast` or `SystemPrefs.high_contrast()` (RULES 19.7.2). The saved rows are never changed by the phone's settings; the phone only adds.
+
+**Reading the phone's settings** (`SystemPrefs`, src/app/system_prefs.gd, ui-engineer):
+
+- Godot 4.7.2 has `DisplayServer.accessibility_should_reduce_animation()` and `accessibility_should_increase_contrast()`. Each returns an int: 1 yes, 0 no, -1 unknown. But the 4.7.2 Android export template reads no Android animation or contrast setting: on 2026-11-12 the architect searched its Java code (every classes.dex) and its native library for `animator_duration_scale`, `areAnimatorsEnabled`, `transition_animation_scale` and `high_text_contrast_enabled`, and none is there. So on Android these functions cannot answer, and the app reads the settings itself.
+- **On Android**, through Godot's built in Java bridge (`Engine.get_singleton("AndroidRuntime")` for the activity and `JavaClassWrapper.wrap()` for Android classes; both are in the 4.7.2 template, no plugin and no permission needed):
+  - Reduce motion: `android.provider.Settings$Global.getFloat(activity.getContentResolver(), "animator_duration_scale", 1.0)` is 0. That is what the phone's "Remove animations" accessibility switch sets.
+  - High contrast: `activity.getSystemService("uimode").getContrast()` is 0.5 or more (Android 14 and later), or `android.provider.Settings$Secure.getInt(resolver, "high_text_contrast_enabled", 0)` is 1 (the "High contrast text" switch). Either is enough.
+  - Every step checks for null and the expected type. Any failure (an older Android, a refused hidden setting, a missing method) gives false, never an error the player sees. Reads only, never writes.
+- **Elsewhere** (the Windows editor): the `DisplayServer` value 1 means yes; 0 and -1 mean no.
+- When: once at launch, and again on `NOTIFICATION_APPLICATION_RESUMED` and `NOTIFICATION_APPLICATION_FOCUS_IN`. Each read is a few milliseconds.
+- **Security.** src/app/system_prefs.gd is the only file that may name `JavaClassWrapper`, `JavaClass`, `JavaObject` or `AndroidRuntime`. Its class names, method names and keys are constants. It calls nothing else through the bridge. tests/project/ enforces this (a DM change, ARCH 13).
+- **Proven on the phone** by the ui-engineer in phase 5: turn the Fold5's "Remove animations" and its high contrast switches on and off with the app in the background, come back, and see the effective values follow. Samsung's own contrast switches may not set either key. If a switch does not reach the app, the Settings row is the only source for it on that phone; the DM tells Bart. The in-app rows work in every case.
 - **Safe areas** are not a setting: `Layout.safe_rect()` (ARCH 8.3).
 
 ## 11. Outbound links
@@ -1332,7 +1429,7 @@ The exact path is **res://src/ui/links.gd**. It is the only file that may call `
 ```gdscript
 class_name Links extends RefCounted                    # src/ui/links.gd (ui-engineer)
 const COFFEE_URL: String = "https://buymeacoffee.com/playinc"
-const SOURCE_URL: String = "https://github.com/bartbasi/fairdeal"   # the repo name follows the name confirmed at hard stop A
+const SOURCE_URL: String = "https://github.com/bartbasi/fairdeal"   # confirmed at hard stop A (2026-11-12)
 const SOURCE_SHOWN: String = "github.com/bartbasi/fairdeal"          # how About writes it
 const FEEDBACK_EMAIL: String = "bartbasi@gmail.com"
 ## Who opens a link. Empty means the phone (OS.shell_open). Tests put a recorder here.
@@ -1357,19 +1454,23 @@ static func feedback_url(version: String, device: String) -> String
 
 ## 12. Performance budget
 
-Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealing, dragging and the win animation (brief section 11), including while a hint or check runs.
+Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealing, dragging and the win animation (brief section 11), in every style, including while a hint or check runs.
 
 ### 12.1 Ceilings
 
 | Thing | Budget |
 |---|---|
-| Card nodes | 104 at most (Spider), one `Sprite2D` each, plus one shadow each if the style has shadows |
+| Card nodes | 104 at most (Spider), one `Sprite2D` each, plus at most one shadow `Sprite2D` each. The node count is the same in every style: a style without shadows hides them. |
 | Moving cards at once | 104 (the deal, a restart, the win) |
-| Particles alive | 300 in the win animation, pooled `CPUParticles2D`, none during play |
+| Particles alive | 300 in the win animation of any style, pooled `CPUParticles2D`, none during play |
 | Sound voices | 8, at most 3 of one sound |
 | Draw calls per frame | about 40 during play, about 80 during the win animation |
+| Card atlas memory | one atlas, for the current look only: about 64 cells (52 faces, the back, the 9 slot marks, a shadow). About 2.5 MB at the cover's Spider card (84 x 117 px), about 14 MB at the largest card (about 200 x 280 px, Klondike on the inner screen), at most 16 MB. While a new atlas bakes the old one stays, so the peak is twice that for a moment. |
+| Sound memory | the current style's five sounds, about 100 KB, plus the shared ambient track |
 | Solver threads | 1, at low priority |
 | Solver memory | at most about 150 MB for `PHONE_MAX_STATES` positions; the solver-engineer measures and sets the constant |
+
+**Only the current style is kept, not all three.** Keeping three baked atlases would hold about 43 MB at the largest card size for a choice players make rarely, and every atlas would still need baking again after every fold and every change of card size, four-color or high contrast. One atlas means one code path: a style switch is the same re-bake as a fold.
 
 ### 12.2 Time per frame on the Fold5 (16.7 ms)
 
@@ -1377,25 +1478,28 @@ Target: 60 fps on the Fold5 (Snapdragon 8 Gen 2), on both screens, during dealin
 - GPU: at most 8 ms.
 - The 99th percentile frame in each measured scene: at most 20 ms.
 - A worker thread solve must not move the main thread's numbers: the same scenes are measured with a check running.
-- One time costs allowed outside these scenes: baking the card atlas at launch, after a fold, or after a look change, at most 150 ms; loading a saved game, under 100 ms for a real game.
+- One time costs allowed outside these scenes, each a single long frame:
+  - baking the card atlas at launch, after a fold, or after a look change: at most 150 ms;
+  - **a style switch**, from the tap on the Settings row to the new look and sounds: at most 300 ms in all (the atlas at most 150 ms, the table layer at most 30 ms, the new sound set at most 100 ms). It happens on the Settings screen, where nothing animates, as with a fold. If the sound set takes longer, the audio-engineer builds it right after the new look shows, and the old sounds play until then;
+  - loading a saved game: under 100 ms for a real game.
 
 ### 12.3 How cards are drawn: baked once
 
 - Every card face the deal can show (52 faces, in the current look), the current back and the empty pile marks are drawn once with `CardArt` into one atlas texture (src/render/card_atlas.gd), at the card's real pixel size on this screen, so they stay sharp. The same approach as Forkline's MapAtlas.
-- Baking renders a `SubViewport` once (`UPDATE_ONCE`) and keeps its texture. It runs again only when the card size in pixels or the `CardLook` changes.
+- Baking renders a `SubViewport` once (`UPDATE_ONCE`) and keeps its texture. It runs again only when the card size in pixels or the `CardLook` changes (ARCH 10.2). The cell layout depends on the card size only, so a new atlas swaps in under every card at once.
 - Each card is a pooled `Sprite2D` showing a region of the atlas. During play a card only moves; its region changes when it turns over. No card is drawn with `_draw()` per frame.
 - All cards share one texture and one material, so the Compatibility renderer batches them into very few draw calls.
-- The table is drawn once into its own layer and again only on a resize or a table change.
-- Animations are `Tween`s on sprite positions; at most one step's worth at a time (ARCH 10.2).
+- The table is drawn once into its own layer and again only on a resize, a table change, a style change or a high contrast change.
+- Animations are `Tween`s on sprite positions, or on their alpha under reduced motion; at most one step's worth at a time (ARCH 10.2).
 - No `Light2D`, no screen reading shaders (`SCREEN_TEXTURE`, `BackBufferCopy`), no full screen transparent layers beyond one.
 
 ### 12.4 How it is measured
 
 1. **PerfProbe** (debug builds only, render-engineer) prints a line every 2 seconds: fps, the 99th percentile frame ms, process ms, draw calls, objects; and a summary per scene: mean, 99th percentile and worst frame. Read it with `adb logcat -s godot`.
-2. **Scenes**, on the cover and the inner screen: a Spider 4 suits deal; a drag of a 12 card group across the table; the win animation; a fold and an unfold mid-game; and each of these again with "Can I still win?" running.
+2. **Scenes**, on the cover and the inner screen, in each of the three styles: a Spider 4 suits deal; a drag of a 12 card group across the table; the win animation; a fold and an unfold mid-game; and each of these again with "Can I still win?" running. Plus a style switch mid-game: the time from the tap to the new look, and the atlas size.
 3. Godot renders at the display rate by default (`application/run/max_fps=0`), up to 120 fps on the Fold5. The render-engineer measures both, and the DM sets `application/run/max_fps=60` if 120 costs too much heat or paces badly.
 4. The dev PC is only an early warning. The Fold5 numbers decide, in phase 6.
-5. The render-engineer reports the numbers and the device state (screen, scene, mode) in its report.
+5. The render-engineer reports the numbers and the device state (screen, scene, mode, style) in its report.
 
 ## 13. Tests
 
@@ -1411,65 +1515,65 @@ General rules (CLAUDE.md "Writing tests" applies):
 
 | Folder | Owner | Covers |
 |---|---|---|
-| tests/project/ | DM | Source headers, the LICENSE MD5 and the NOTICE lines; no network code, no unsafe loaders, no Godot randomness in src/rules/, src/solver/, tools/deals/ and tests/; only res://src/ui/links.gd calls `shell_open`. Suggested: no `extends Node` and no `static var` in src/rules/ and src/solver/. |
-| tests/rules/ | rules-engineer | Every vector of ARCH 3.7; deck order and copies; every layout of RULES 3.3 to 3.6 for the vector deals; a test for every rule and edge case in RULES 4 to 13 for all four games; `legal_moves` order; apply then revert restores `equals()` for every legal move in many positions; scoring: undo takes back earned points, never refunds a hint, the score never goes below 0, in every game (brief section 11); the held card and the TriPeaks run through undo; auto-move and Finish; tap order, drop and refusal codes; `Hints.fallback` order; `Game.to_data()` and `from_data()` round trip at every step of many games in every mode; hostile game saves (illegal moves, wrong types, past ceilings, a won board, a daily outside the date range) give null; `Move` text round trip. |
-| tests/save/ | rules-engineer | Atomic write; a failed rename keeps the newest save in `.tmp`; `.tmp` wins on load; the `.bak` fallback; a locked file is never overwritten; a newer format is left alone (game.json deleted); hostile files (empty, truncated, huge, NUL, high bytes, wrong types, out of range, deep nesting, past ceilings); defaults per field; counters saturate; serial and `recorded` count a game once (ARCH 7.7); statistics rows of RULES 14.4.2 and win percent rounding; library positions (RULES 3.1.6); the day number vectors of ARCH 7.8; daily streak and results (RULES 16.4 to 16.7); unlock thresholds (RULES 15). |
+| tests/project/ | DM | Source headers, the LICENSE MD5 and the NOTICE lines; no network code, no unsafe loaders, no Godot randomness in src/rules/, src/solver/, tools/deals/ and tests/; only res://src/ui/links.gd calls `shell_open`; only res://src/app/system_prefs.gd names `JavaClassWrapper`, `JavaClass`, `JavaObject` or `AndroidRuntime` (ARCH 10.5); nothing in src/ names prototypes/. Suggested: no `extends Node` and no `static var` in src/rules/ and src/solver/. |
+| tests/rules/ | rules-engineer | Every vector of ARCH 3.7; deck order and copies; every layout of RULES 3.3 to 3.6 for the vector deals, TriPeaks rows 1 to 3 face down; a test for every rule and edge case in RULES 4 to 13 for all four games, as decided at hard stop A (TriPeaks wrap and one stock pass, the Spider row deal with fewer than 10 cards, no FreeCell card back down from a foundation, the strict Klondike safe rule and Draw 3 auto-move from columns only); `legal_moves` order; apply then revert restores `equals()` for every legal move in many positions; scoring with every value of ARCH 4.5: undo takes back earned points, never refunds a hint or a paid check, debt after a hint is paid from the next points earned, the score never goes below 0, in every game (brief section 11); the held card and the TriPeaks run through undo; auto-move and Finish; tap order, the hinted tap, drop and every refusal code of ARCH 4.1, `SAME_PILE` included; `Hints.fallback` order; `Game.to_data()` and `from_data()` round trip at every step of many games in every mode; hostile game saves (illegal moves, wrong types, past ceilings, a won board, a daily outside the date range) give null; `Move` text round trip. |
+| tests/save/ | rules-engineer | Atomic write; a failed rename keeps the newest save in `.tmp`; `.tmp` wins on load; the `.bak` fallback; a locked file is never overwritten; a newer format is left alone (game.json deleted); hostile files (empty, truncated, huge, NUL, high bytes, wrong types, out of range, deep nesting, past ceilings); defaults per field, every settings key of ARCH 7.5 included (an unknown style, table or back id takes its default); counters saturate; serial and `recorded` count a game once (ARCH 7.7); statistics rows of RULES 14.4.2 and win percent rounding; library positions (RULES 3.1.6); the day number vectors of ARCH 7.8; daily streak and results (RULES 16.4 to 16.7), including a played day that later becomes won and moves the streak, a second win of the same day that changes nothing, and a result for an older date that never replaces a newer day; unlock thresholds and ids (RULES 15), `table_1` and `back_1` always open. |
 | tests/solver/ | solver-engineer | WIN lines replay to a win through `Rules`; NO_WIN only on positions built to be lost, small enough to search fully; UNKNOWN at tiny node limits; the same board and limits give the same line; `SolveTask` start and finish, and cancel within its bound; `DealLibrary` loads every shipped file with no problems, and refuses hostile fixtures; every deals.json has `daily_count` as frozen (after the first release, a pinned list of the first entries); a fixed sample of 20 stored lines per mode replays to a win (`tools/deals/` verifies all of them before a release); `Replay` steps and failure. |
-| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
-| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark. |
-| tests/audio/ | audio-engineer | Every sound renders, is not silent and never clips; voice caps hold; disabled means silent; every event `kind` of ARCH 4.3 maps to a sound. |
-| tests/theme/ | art-director | Contrast: every text pair 4.5:1 and graphic pair 3:1 in every look, table and high contrast; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` within ARCH 9.3 at `MIN_WIDTH`; the index fits the card width at every rank; suits differ by shape in one color; the launcher icons exist at their sizes. |
+| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index, and no column ever past the area; the compression order of ARCH 9.5; drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; the effective reduce motion and high contrast with stubbed phone values; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
+| tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; under reduced motion nothing slides and `play_win()` returns at once. |
+| tests/audio/ | audio-engineer | Every sound of every style renders, is not silent and never clips; `set_style()` swaps the set and an unknown style keeps the current one; voice caps hold; disabled means silent; every event `kind` of ARCH 4.3 maps to a sound. |
+| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on; every id in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` within ARCH 9.3 at `MIN_WIDTH`, the same in every style; the index fits the card width at every rank in every style; suits differ by shape in one color; the launcher icons exist at their sizes. |
 
-## 14. Hard stop A switches
+## 14. Hard stop A answers (2026-11-12)
 
-Each choice Bart makes at hard stop A changes one place. The last column says whether the deal library depends on it: those must be final before the long generation run at hard stop B (ARCH 6.5).
+Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Nothing here waits any more. The last column says whether the deal library depends on it: those are final for the long generation run at hard stop B (ARCH 6.5).
 
-| RULES | Decision | Where | Default now | Library? |
+| RULES | Decision | Answer | Where it lives | Library? |
 |---|---|---|---|---|
-| 0.1.1 | TriPeaks wrap | `RulesConfig.TRIPEAKS_WRAP` | true | yes |
-| 0.1.2 | TriPeaks redeal | `RulesConfig.TRIPEAKS_REDEALS` | 0. Another value also needs RULES to define the redeal. | yes |
-| 0.1.3 | Point values | `Scoring` constants | RULES 9.3 to 9.6 | no |
-| 0.1.4 | Hint cost | `Scoring.HINT_COST`, `Scoring.hint_cost()` | 20 | no |
-| 0.1.5 | "Can I still win?" cost | `Scoring.CHECK_IS_PAID`, `Scoring.CHECK_COST` | (b): true, 20 | no |
-| 0.2.1 | Meaning of winnable | the solver's full information (ARCH 5.1 rule 2) | as RULES | no |
-| 0.2.2 | Debt after a hint | `Scoring.DEBT_CARRIES` | true | no |
-| 0.2.3 | Hints may use face down cards | the solver's full information. A hint that sees only what the player sees would be a different solver, not a switch. | as RULES | no |
-| 0.2.4 | Spider deal with fewer than 10 cards | `RulesConfig.SPIDER_DEAL_WITH_FEW` | true | yes |
-| 0.2.5 | FreeCell cards back down | `RulesConfig.FREECELL_FOUNDATION_DOWN` | false | yes |
-| 0.2.6 | Spider runs leave by themselves | `Rules.apply()`. The other choice needs new RULES text. | always | no |
-| 0.2.7 | TriPeaks covered cards face down | `RulesConfig.TRIPEAKS_FACE_DOWN` | true | no |
-| 0.2.8 | Daily modes | `Daily.MODES` | Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks | the daily list's modes |
-| 0.2.9 | What keeps the daily streak | `DailyRecord.record_end()` | as RULES 16.5 | no |
-| 0.2.10 | Restart is not a loss | `Game.restart()` and the App flow | as RULES | no |
-| 0.2.11 | One game at a time | game.json and the App flow (ARCH 7.1) | as RULES | no |
-| 0.2.12 | Random deals count in statistics | `Progress.record_game()` | as RULES | no |
-| 0.2.13 | Similar winning scores | nothing to change | accept | no |
-| 0.2.14 | Unlocks | `Unlocks.THRESHOLDS`, `TableArt.TABLES` and `BACKS` | as RULES 15.2 | no |
-| 0.2.15 | Tap follows a showing hint | `RulesConfig.TAP_FOLLOWS_HINT` | true | no |
-| 0.2.16 | Klondike safe rule; Draw 3 auto-move from the waste | `Rules.next_auto_move()`; `RulesConfig.KLONDIKE_DRAW3_AUTO_FROM_WASTE` | as RULES; false | no |
-| 10.3.1, 11.1 | Hint and check time limits | `Solver.HINT_MS`, `Solver.CHECK_MS` | 1000, 3000 | no |
-| 11.5 | A paid check counts as a hint | `Scoring.CHECK_COUNTS_AS_HINT` | true | no |
-| style | Classic table, Lamplight or Modern clean | src/theme/ holds the chosen style only; prototypes/ loses the other two | not chosen | no |
-| name | The app's name | `application/config/name` in project.godot (DM; `Links.app_name()` reads it); the source header line checked by tests/project/; `Links.SOURCE_URL` and `SOURCE_SHOWN`; NOTICE and README | Fair Deal Solitaire | no |
-| package | The package name | `package/unique_name` in export_presets.cfg (release-engineer) | io.github.bartbasi.fairdeal | no |
+| 0.1.1 | TriPeaks wrap | yes: an Ace plays on a King and a King on an Ace | `Rules` (RULES 7.3.2) | yes |
+| 0.1.2 | TriPeaks redeal | no: one pass through the stock; no redeal move | `Rules` (RULES 7.4.3) | yes |
+| 0.1.3 | Point values | RULES 9.3 to 9.6 as written | `Scoring` constants (ARCH 4.5) | no |
+| 0.1.4 | Hint cost | 20 in every game and mode | `Scoring.HINT_COST` | no |
+| 0.1.5 | "Can I still win?" cost | 20, paid only for a yes or no answer; "not sure" is free | `Scoring.CHECK_COST`; the flow of ARCH 5.3 | no |
+| 0.2.1 | Meaning of winnable | a win exists with every card seen | the solver's full information (ARCH 5.1 rule 2) | no |
+| 0.2.2 | Debt after a hint | carries: the score shows 0 and the rest is paid from the next points earned | `Game.score()`, `paid` never clamped (ARCH 4.2) | no |
+| 0.2.3 | Hints use the solver, face down cards included | yes; a hint only ever shows a move | ARCH 5.1, 5.3 | no |
+| 0.2.4 | Spider row deal with empty columns | allowed only when fewer than 10 cards are on the table | `Rules` (RULES 5.4.2, 5.4.3) | yes |
+| 0.2.5 | FreeCell cards back down from a foundation | never | `Rules` (RULES 6.4.7) | yes |
+| 0.2.6 | Spider runs leave by themselves | always, whatever the auto-move setting | `Rules.apply()` (RULES 5.5) | no |
+| 0.2.7 | TriPeaks covered cards | face down | `Deal.layout()`, `Rules.apply()` (RULES 7.2.4) | no |
+| 0.2.8 | Daily modes | Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks | `Daily.MODES` | the daily list's modes |
+| 0.2.9 | What keeps the daily streak | a win in any one of the four | `DailyRecord.record_end()` (ARCH 7.5) | no |
+| 0.2.10 | Restart | not a loss | `Game.restart()` and the App flow | no |
+| 0.2.11 | Leaving a started game | a loss after a plain confirm; one game at a time | game.json and the App flow (ARCH 7.1) | no |
+| 0.2.12 | Random deals and replays in statistics | they count | `Progress.record_game()` | no |
+| 0.2.13 | Move bonus | none | nothing to build | no |
+| 0.2.14 | Unlocks | 4 tables and 4 backs at 1, 3, 6, 10, 20, 35, 50, 75 wins | `Unlocks` (ARCH 7.8) | no |
+| 0.2.15 | Tap on the hinted card | makes the hinted move | `Rules.tap_move()` (RULES 13.1.6) | no |
+| 0.2.16 | Klondike auto-move | the strict safe rule; Draw 3 takes column cards only | `Rules.next_auto_move()` (RULES 12.1.2 to 12.1.4) | no |
+| 10.3.1, 11.1 | Hint and check time limits | 1 s and 3 s | `Solver.HINT_MS`, `Solver.CHECK_MS` | no |
+| 11.5 | A paid check | adds 1 to the hint count; no separate count | `Game.pay_check()` | no |
+| 17.4 | "Show me how" off the library | up to 10 s, with Cancel | `Solver.SHOW_MS` | no |
+| 0.3.1 | Card style | Lamplight by default; Classic table and Modern clean open from the start; switch any time | `Settings.style`, ARCH 10 | no |
+| 0.3.2 | Tables and backs | separate choices, any style; each style's own always open | `Settings.table`, `Settings.back`, `Unlocks` | no |
+| 0.3.3 | Reduce motion | a Settings row, and the phone's setting honored too | ARCH 10.5 | no |
+| 0.3.4 | Large cards in portrait | a bigger index, not wider cards | ARCH 9.2, 9.3 | no |
+| layout | Narrow cover cards | option A of ARCH 9.6 | `TableLayout` | no |
+| layout | Spider index on the cover | judged on the phone in phase 5; stacked index as the fallback | ARCH 9.3 | no |
+| name | The app's name | Fair Deal Solitaire | `application/config/name` (DM); the source header; `Links.SOURCE_URL` and `SOURCE_SHOWN`; NOTICE and README | no |
+| package | The package name | io.github.bartbasi.fairdeal | `package/unique_name` in export_presets.cfg (release-engineer) | no |
 
 ## 15. Build order
 
-1. **Phase 4, rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `RulesConfig`, `Fields`, `Game`, `Hints`, with tests/rules/. `JsonFile` early, since the solver needs it. Deliver `Board` and `Rules` first, so the solver can start against them.
-2. **Phase 4, solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier, a 100 deal library per mode, and the speed report (nodes per second on the PC and the Fold5, line lengths, solve times per mode) for hard stop B.
-3. **Phase 5, first:** the cover Spider slice: `Layout`, `TableLayout`, a first `CardArt` in the chosen style, `TableView`, on the phone, proving ARCH 9 before the other screens (brief section 5).
-4. **Phase 5, then in parallel:** the save area (rules-engineer), the theme (art-director), render, every screen and the App (ui-engineer), audio. The DM runs the full library generation.
+1. **Phase 4, rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/. `JsonFile` and `Daily` early, since the solver and the generator need them. Deliver `Board` and `Rules` first, so the solver can start against them.
+2. **Phase 4, solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh re-solve of a sample, Q6), a 100 deal library per mode, and the speed report (nodes per second on the PC and the Fold5, line lengths, solve times per mode) for hard stop B.
+3. **Phase 5, first:** the cover Spider slice: `Layout`, `TableLayout`, a first `CardArt` in Lamplight, `TableView`, on the phone, proving ARCH 9 before the other screens (brief section 5). Bart judges the Normal index on it (ARCH 9.3).
+4. **Phase 5, then in parallel:** the save area (rules-engineer), the theme with all three styles (art-director), render, every screen and the App (ui-engineer), audio. The DM runs the full library generation.
 
 ## 16. Open questions
 
-Each has a recommendation. The DM brings the ones for Bart to hard stop A.
+None blocks phase 4. Questions Q1, Q2, Q3, Q5, Q7, Q8 and Q9 of the first version were answered on 2026-11-12 (ARCH 14) or by RULES 8.1.3, 8.1.4, 16.4.1 and 17.4; their numbers are not used again.
 
-- **Q1. Spider, TriPeaks and FreeCell card targets on the cover are narrower than 48 dp** (ARCH 9.6). Recommendation: option A.
-- **Q2. "Large" in portrait means a larger index, not wider cards**, because portrait card width is the screen width divided by the columns in every game (ARCH 9.2, 9.7). Large also means fewer cards at full index before compression. Recommendation: accept, and keep the label "Card size: Normal, Large".
-- **Q3. Reduce motion as an in-app setting.** The brief says to respect reduced motion. Godot 4.7.2 has the system flag, but it is not known yet whether Android's setting reaches it. Recommendation: a "Reduce motion" row in Settings, off by default, with the system flag also honored (ARCH 10.5).
-- **Q4. Animation step length** (`STEP_MS` in src/render/). Recommendation: the render-engineer proposes it with the chosen style, about 120 to 180 ms per move, and auto-moves play one after another.
-- **Q5. "Show me how" for a deal not in the library has no time limit in RULES 17.4.** Recommendation: 10 seconds (`Solver.SHOW_MS`), with a quiet "Looking for a winning line" state and a Cancel.
-- **Q6. Re-verifying the library** (brief section 11 says "a clean run of the solver"). Recommendation: replay every stored line through the rules engine to a win, which is a complete proof and repeats exactly, plus a fresh solve of a sample per mode.
-- **Q7. Which refusals show the "no" cue.** RULES 8.1.2 says a failed tap or drop shows the cue, while 4.3.5, 5.2.4, 7.3.4 and 13.1.5 say some taps "do nothing", and 13.2.5 says a refused drag shows the cue. Recommendation for the designer: the cue for a refused tap or drag on a face up card, a refused stock tap (with its message where RULES gives one) and every failed drop; nothing for a tap on a face down or covered card or an empty pile. The refusal codes in ARCH 4.1 support either answer.
-- **Q8. The daily card after a loss.** RULES 16.4 lists three states (not played, in progress, won), so a lost daily has no state of its own. The record keeps "lost" anyway (ARCH 7.5), so either answer is a display change. Recommendation for the designer: show it as played, with Play again.
-- **Q9. Index readability at arm's length.** Normal on the cover Spider is a 2.3 mm cap height, Large 2.8 mm (ARCH 9.3). Recommendation: Bart judges both on the phone in phase 5. If Normal is too small, Normal can take the stacked layout too (about 22 face up cards at full index instead of 35).
+- **Q4. Animation step length** (`STEP_MS` in src/render/), phase 5, for the render-engineer, not Bart. Recommendation: about 120 to 180 ms per move, proposed with Lamplight and used by all three styles, with auto-moves playing one after another.
+- **Q6. Re-verifying the library** (brief section 11 says "a clean run of the solver"), for Bart at hard stop B. Recommendation: replaying every stored line through the rules engine to a win is the proof, since it is complete and repeats exactly; a fresh solve of a sample per mode backs it up. The solver-engineer builds both in phase 4, so the answer changes only which one the release check runs.
+- **Q10. The ambient track and the style**, phase 5, for Bart. RULES 19.3.2 says a style sets "the sounds"; this contract gives each style its own five sounds and keeps one quiet ambient track for all three (ARCH 10.4), because the ambient track is the costly one to synthesize and is off by default. Recommendation: one shared ambient track. If Bart wants one per style, only src/audio/ changes: `set_style()` also swaps the ambient track, which then needs its own time budget.
