@@ -18,34 +18,46 @@ const FORBIDDEN: PackedStringArray = [
 	"JavaClassWrapper", "JNISingleton", "decode_var", "to_native", "Expression",
 	"source_code", "load_resource_pack", "shell_show_in_file_manager",
 	"request_permission", "request_permissions",
+	"StreamPeerUDS", "UDSServer", "StreamPeerSocket", "SocketServer", "IP",
+	"JavaClass", "JavaObject",
 ]
 ## Calls the game itself must never make. Tests and tools may load scenes and
-## run Godot, so these are checked only in the game's own folders.
+## run Godot, so these are checked in everything that ships: every folder except
+## the ones the export leaves out.
 const GAME_FORBIDDEN: PackedStringArray = [
 	"ResourceLoader", "OS\\.execute", "OS\\.execute_with_pipe", "OS\\.create_process",
 	"OS\\.create_instance", "Engine\\.get_singleton", "ClassDB\\.instantiate",
 ]
-## The game's own folders.
-const GAME_DIRS: PackedStringArray = ["res://src/", "res://scenes/"]
+## Folders the export leaves out (export_presets.cfg). Everything else ships.
+const NOT_SHIPPED: PackedStringArray = [
+	"res://tests/", "res://tools/", "res://prototypes/", "res://scripts/",
+]
 ## Godot's own randomness. Deals, the solver and the tests use our seeded
-## generator only (CLAUDE.md), so these never appear in those folders.
+## generator only (CLAUDE.md). Deal numbers and library positions are picked in
+## the app and the save code, so the whole game is checked, not only the rules.
 const GODOT_RANDOM: PackedStringArray = [
 	"randi", "randf", "randi_range", "randf_range", "randfn", "randomize",
 	"rand_from_seed", "RandomNumberGenerator", "pick_random",
 ]
 ## Array.shuffle() takes no arguments. Our own shuffle always takes a generator.
 const GODOT_SHUFFLE: String = "\\.shuffle\\s*\\(\\s*\\)"
-const DEAL_DIRS: PackedStringArray = [
-	"res://src/rules/", "res://src/solver/", "res://tools/deals/", "res://tests/",
+## The only folders that may use Godot's randomness: throwaway prototypes, and the
+## tools that draw the icon and the store graphics. Everything else is checked.
+const RANDOM_ALLOWED: PackedStringArray = [
+	"res://prototypes/", "res://tools/icon/", "res://tools/store/",
 ]
 ## Files scanned: scripts, shaders, and scenes and resources, which can hold scripts.
 const SCANNED: PackedStringArray = ["gd", "gdshader", "tscn", "tres"]
+## Binary scenes and resources cannot be scanned, so the project has none.
+const BINARY: PackedStringArray = ["scn", "res"]
 ## The only file allowed to call OS.shell_open (docs/ARCHITECTURE.md section 11).
 const LINKS_FILES: PackedStringArray = ["res://src/ui/links.gd"]
 ## The rules engine and the solver run on a worker thread (docs/ARCHITECTURE.md
 ## section 5), so they hold no Nodes and no shared static state.
 const THREAD_SAFE_DIRS: PackedStringArray = ["res://src/rules/", "res://src/solver/"]
 const THREAD_UNSAFE: String = "(\\bextends\\s+(?:Node\\w*|Control|CanvasItem)\\b|\\bstatic\\s+var\\b)"
+## Skipped only at the top of the project. A folder with one of these names deeper
+## down would ship, so it is scanned.
 const SKIPPED_DIRS: PackedStringArray = [".godot", ".git", ".claude", "android", "build", "docs"]
 ## This folder names the forbidden words on purpose.
 const OWN_DIR: String = "res://tests/project"
@@ -64,7 +76,7 @@ func test_the_game_never_loads_resources_or_runs_programs() -> void:
 		"(\\b(?:" + "|".join(GAME_FORBIDDEN) + ")\\b|(?<![\\w.])load\\s*\\()")
 	var checked: int = 0
 	for path: String in _scripts():
-		if not _in_any(path, GAME_DIRS):
+		if _in_any(path, NOT_SHIPPED):
 			continue
 		checked += 1
 		_fail_on_match(path, regex)
@@ -75,7 +87,7 @@ func test_deals_solver_and_tests_never_use_godot_randomness() -> void:
 	var regex: RegEx = RegEx.create_from_string(
 		"(\\b(?:" + "|".join(GODOT_RANDOM) + ")\\b|" + GODOT_SHUFFLE + ")")
 	for path: String in _scripts():
-		if _in_any(path, DEAL_DIRS):
+		if not _in_any(path, RANDOM_ALLOWED):
 			_fail_on_match(path, regex)
 
 
@@ -98,10 +110,17 @@ func test_no_scene_or_resource_holds_a_script() -> void:
 func test_the_game_never_uses_the_prototypes() -> void:
 	# prototypes/ is left out of the export, so a path into it would break the game.
 	for path: String in _scripts():
-		if not _in_any(path, GAME_DIRS):
+		if _in_any(path, NOT_SHIPPED):
 			continue
 		if FileAccess.get_file_as_string(path).contains("res://prototypes"):
 			fail("%s uses a file in prototypes/, which does not ship" % path)
+
+
+func test_the_project_has_no_binary_scenes_or_resources() -> void:
+	var found: PackedStringArray = PackedStringArray()
+	_collect("res://", found, BINARY)
+	for path: String in found:
+		fail("%s is a binary scene or resource, which the checks cannot read" % path)
 
 
 func test_only_the_links_file_opens_addresses() -> void:
@@ -129,16 +148,16 @@ func _in_any(path: String, dirs: PackedStringArray) -> bool:
 
 func _scripts() -> PackedStringArray:
 	var files: PackedStringArray = PackedStringArray()
-	_collect("res://", files)
+	_collect("res://", files, SCANNED)
 	return files
 
 
-func _collect(dir_path: String, out: PackedStringArray) -> void:
+func _collect(dir_path: String, out: PackedStringArray, extensions: PackedStringArray) -> void:
 	for sub_dir: String in DirAccess.get_directories_at(dir_path):
 		var sub_path: String = dir_path.path_join(sub_dir)
-		if SKIPPED_DIRS.has(sub_dir) or sub_path == OWN_DIR:
+		if (dir_path == "res://" and SKIPPED_DIRS.has(sub_dir)) or sub_path == OWN_DIR:
 			continue
-		_collect(sub_path, out)
+		_collect(sub_path, out, extensions)
 	for file_name: String in DirAccess.get_files_at(dir_path):
-		if SCANNED.has(file_name.get_extension()):
+		if extensions.has(file_name.get_extension()):
 			out.append(dir_path.path_join(file_name))

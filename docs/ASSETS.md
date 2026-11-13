@@ -28,6 +28,7 @@ The art director, render engineer and audio engineer add a row for each asset th
 
 | Files | Made by | Notes |
 |---|---|---|
+| data/deals/<mode>/deals.json and lines_*.json | tools/deals/generate.gd, merge.gd, checked by verify.gd | The deal library: proven winnable deal numbers and one winning line for each, found by our own solver. Ships in the game. Target 5,000 deals per mode. |
 | docs/art/screens/lamplight_*.png, slices_menu_cover.png | prototypes/styles/capture.gd | Lamplight pitch screenshots from hard stop A. The Classic and Modern screenshots (about 16 MB) were left out of git; capture.gd makes them again. |
 | docs/art/screens/lamplight_index_sheet.png, lamplight_deck_100.png, lamplight_deck_143.png, lamplight_spider_normal.png, lamplight_spider_large.png, lamplight_court_sheet_v2.png | prototypes/styles/theme_sheet.gd | Review sheets of the Lamplight design system at the Fold5 cover's real size. Not shipped. |
 | docs/art/screens/classic_deck_100.png, classic_deck_143.png, classic_spider_normal.png, modern_deck_100.png, modern_deck_143.png, modern_spider_normal.png, unlockables_sheet.png | prototypes/styles/theme_sheet.gd | Review sheets of Classic, Modern and the unlockables. Not shipped. |
