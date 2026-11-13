@@ -344,9 +344,19 @@ static func next_auto_move(board: Board) -> int:
 	return best_move
 
 
+## RULES 10.3.10: the number of stock actions (draws and recycles) in a row, with no other
+## move, after which every waste top card the stock can show has been seen. T is the cards
+## in the stock plus the waste now. Draw 1: T + 1. Draw 3: 2 x ceil(T / 3) + 1.
+@warning_ignore("integer_division")
+static func full_pass_limit(board: Board) -> int:
+	var t: int = board._n[STOCK] + board._n[WASTE]
+	if board._draw == 3:
+		return 2 * ((t + 2) / 3) + 1
+	return t + 1
+
+
 ## RULES 12.2.2 and 12.2.6: offered when no column card is face down and the finishing
 ## play reaches a win. Empty when it is not offered.
-@warning_ignore("integer_division")
 static func finish_line(board: Board) -> PackedInt32Array:
 	var line: PackedInt32Array = PackedInt32Array()
 	if is_won(board):
@@ -356,7 +366,6 @@ static func finish_line(board: Board) -> PackedInt32Array:
 			if (board._cards[board._base[c] + i] & 512) == 0:
 				return line
 	var b: Board = board.copy()
-	var k: int = b._draw
 	var streak: int = 0
 	var guard: int = 0
 	while not is_won(b):
@@ -372,10 +381,10 @@ static func finish_line(board: Board) -> PackedInt32Array:
 		var stock_n: int = b._n[STOCK]
 		var waste_n: int = b._n[WASTE]
 		var t: int = stock_n + waste_n
-		if t == 0 or streak >= (t + k - 1) / k + 1:  # RULES 10.3.10: a full pass with no foundation move
+		if t == 0 or streak >= full_pass_limit(b):  # RULES 10.3.10, 12.2.6 step 2
 			return PackedInt32Array()
 		if stock_n > 0:
-			move = Move.make(STOCK, WASTE, mini(k, stock_n))
+			move = Move.make(STOCK, WASTE, mini(b._draw, stock_n))
 		else:
 			move = Move.make(WASTE, STOCK, waste_n)
 		apply(b, move)

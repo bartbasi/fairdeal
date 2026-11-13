@@ -21,7 +21,7 @@ static func pile(text: String) -> PackedInt32Array:
 static func make(mode: StringName, piles: Dictionary) -> Board:
 	var board: Board = Board.new(mode)
 	for key: Variant in piles:
-		board._set_pile(int(key), pile(String(piles[key])))
+		board.set_pile(int(key), pile(String(piles[key])))
 	return board
 
 
@@ -208,3 +208,53 @@ static func _tripeaks(board: Board) -> String:
 		if Card.is_up(board.top(pile_number)) == covered:
 			return "spot %d face does not match its covering" % s
 	return ""
+
+
+## The walk's policy. Most of the time it picks a move that scores (a card reaching a
+## foundation, a card turning up, a run done) or a TriPeaks play, so it gets somewhere.
+## Otherwise it avoids undoing the last move, stock actions and filling free cells, and
+## now and then it takes any legal move at all.
+static func pick(board: Board, moves: PackedInt32Array, rng: Pcg32, last: int) -> int:
+	if rng.below(10) < 8:
+		var good: PackedInt32Array = PackedInt32Array()
+		for m: int in moves:
+			if last > 0 and Move.from(m) == Move.to(last) and Move.to(m) == Move.from(last):
+				continue
+			var token: int = Rules.apply(board, m)
+			Rules.revert(board, m, token)
+			if Rules.token_points(token) > 0 or board.kind(Move.from(m)) == Board.Kind.SPOT:
+				good.append(m)
+		if good.size() > 0:
+			return good[rng.below(good.size())]
+	if rng.below(10) < 9:
+		var others: PackedInt32Array = PackedInt32Array()
+		for m: int in moves:
+			if last > 0 and Move.from(m) == Move.to(last) and Move.to(m) == Move.from(last):
+				continue
+			if board.kind(Move.from(m)) == Board.Kind.STOCK or board.kind(Move.to(m)) == Board.Kind.CELL:
+				continue
+			others.append(m)
+		if others.size() > 0:
+			return others[rng.below(others.size())]
+	return moves[rng.below(moves.size())]
+
+
+## A winning line of raw moves for the deal, found by a seeded walk with pick(), or empty
+## when no seed from 1 to 60 wins within the step limit. Deterministic.
+static func find_win(mode: StringName, number: int, steps: int = 3000) -> PackedInt32Array:
+	for seed_value: int in range(1, 61):
+		var rng: Pcg32 = Pcg32.new(seed_value, 99)
+		var board: Board = Deal.layout(mode, number)
+		var line: PackedInt32Array = PackedInt32Array()
+		var last: int = -1
+		for step: int in steps:
+			var moves: PackedInt32Array = Rules.legal_moves(board)
+			if moves.size() == 0:
+				break
+			var move: int = pick(board, moves, rng, last)
+			last = move
+			Rules.apply(board, move)
+			line.append(move)
+			if Rules.is_won(board):
+				return line
+	return PackedInt32Array()

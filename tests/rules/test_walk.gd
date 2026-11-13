@@ -55,35 +55,6 @@ func test_walk_tripeaks() -> void:
 		_walk(Modes.TRIPEAKS, number, 21 + number)
 
 
-## The walk's policy. Most of the time it picks a move that scores (a card reaching a
-## foundation, a card turning up, a run done) or a TriPeaks play, so it gets somewhere.
-## Otherwise it avoids undoing the last move, stock actions and filling free cells, and
-## now and then it takes any legal move at all.
-func _pick(board: Board, moves: PackedInt32Array, rng: Pcg32, last: int) -> int:
-	if rng.below(10) < 8:
-		var good: PackedInt32Array = PackedInt32Array()
-		for m: int in moves:
-			if last > 0 and Move.from(m) == Move.to(last) and Move.to(m) == Move.from(last):
-				continue
-			var token: int = Rules.apply(board, m)
-			Rules.revert(board, m, token)
-			if Rules.token_points(token) > 0 or board.kind(Move.from(m)) == Board.Kind.SPOT:
-				good.append(m)
-		if good.size() > 0:
-			return good[rng.below(good.size())]
-	if rng.below(10) < 9:
-		var others: PackedInt32Array = PackedInt32Array()
-		for m: int in moves:
-			if last > 0 and Move.from(m) == Move.to(last) and Move.to(m) == Move.from(last):
-				continue
-			if board.kind(Move.from(m)) == Board.Kind.STOCK or board.kind(Move.to(m)) == Board.Kind.CELL:
-				continue
-			others.append(m)
-		if others.size() > 0:
-			return others[rng.below(others.size())]
-	return moves[rng.below(moves.size())]
-
-
 func _walk(mode: StringName, number: int, seed_value: int) -> void:
 	var rng: Pcg32 = Pcg32.new(seed_value, 99)
 	var board: Board = Deal.layout(mode, number)
@@ -102,7 +73,7 @@ func _walk(mode: StringName, number: int, seed_value: int) -> void:
 			_check_brute_force(board, moves, label, step)
 		if moves.size() == 0:
 			break
-		var move: int = _pick(board, moves, rng, last)
+		var move: int = Helper.pick(board, moves, rng, last)
 		last = move
 		var before: Board = board.copy()
 		var token: int = Rules.apply(board, move)
@@ -249,7 +220,7 @@ func test_walks_reach_foundations_runs_and_flips() -> void:
 		var moves: PackedInt32Array = Rules.legal_moves(klondike)
 		if moves.size() == 0:
 			break
-		var move: int = _pick(klondike, moves, rng, -1)
+		var move: int = Helper.pick(klondike, moves, rng, -1)
 		var token: int = Rules.apply(klondike, move)
 		if klondike.kind(Move.to(move)) == Board.Kind.FOUNDATION:
 			reached_foundation = true

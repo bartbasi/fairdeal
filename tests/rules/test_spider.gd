@@ -26,7 +26,7 @@ func _with_runs(board: Board, count: int) -> void:
 	for i: int in count:
 		for r: int in range(13, 0, -1):
 			cards.append(Card.make(3, r, i) | Card.UP)
-	board._set_pile(11, cards)
+	board.set_pile(11, cards)
 
 
 ## Ten columns, each with the one card, so no column is empty.
@@ -414,7 +414,7 @@ func test_finish_is_refused_when_the_condition_does_not_hold() -> void:
 	assert_true(Rules.finish_line(b).size() > 0)
 	var with_stock: Board = _s(good, Modes.SPIDER_1)
 	_with_runs(with_stock, 7)
-	with_stock._set_pile(0, Helper.pile("-AS -2S -3S -4S -5S -6S -7S -8S -9S -10S"))
+	with_stock.set_pile(0, Helper.pile("-AS -2S -3S -4S -5S -6S -7S -8S -9S -10S"))
 	assert_eq(Rules.finish_line(with_stock).size(), 0, "the stock is not empty")
 	var face_down: Dictionary = good.duplicate()
 	face_down[1] = "-KS " + _seq("S", 12, 6)

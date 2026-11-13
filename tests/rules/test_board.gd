@@ -110,13 +110,13 @@ func test_equals_sees_every_part_of_the_position() -> void:
 	other.run = 3
 	assert_false(b.equals(other), "run")
 	other = b.copy()
-	other._set_pile(6, Helper.pile("KS 7H"))
+	other.set_pile(6, Helper.pile("KS 7H"))
 	assert_false(b.equals(other), "a face")
 	other = b.copy()
-	other._set_pile(6, Helper.pile("-KS 7D"))
+	other.set_pile(6, Helper.pile("-KS 7D"))
 	assert_false(b.equals(other), "a card")
 	other = b.copy()
-	other._set_pile(8, Helper.pile("2S"))
+	other.set_pile(8, Helper.pile("2S"))
 	assert_false(b.equals(other), "a pile")
 	assert_false(Board.new(Modes.KLONDIKE_1).equals(Board.new(Modes.KLONDIKE_3)), "mode")
 
@@ -129,5 +129,5 @@ func test_runs_done_counts_whole_runs() -> void:
 	var pile: PackedInt32Array = PackedInt32Array()
 	pile.append_array(run)
 	pile.append_array(run)
-	b._set_pile(11, pile)
+	b.set_pile(11, pile)
 	assert_eq(b.runs_done(), 2)

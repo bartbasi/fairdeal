@@ -79,11 +79,11 @@ static func _layout_klondike(board: Board, s: PackedInt32Array) -> void:
 			var card: int = s[k]
 			if c == r:
 				card |= Card.UP
-			board._put(6 + c, card)
+			board.put(6 + c, card)
 			k += 1
 	var i: int = 51
 	while i >= 28:
-		board._put(0, s[i])
+		board.put(0, s[i])
 		i -= 1
 
 
@@ -94,17 +94,17 @@ static func _layout_spider(board: Board, s: PackedInt32Array) -> void:
 		var card: int = s[k]
 		if k >= 44:
 			card |= Card.UP
-		board._put(1 + k % 10, card)
+		board.put(1 + k % 10, card)
 	var i: int = 103
 	while i >= 54:
-		board._put(0, s[i])
+		board.put(0, s[i])
 		i -= 1
 
 
 ## RULES 3.5: s[k] goes to column k mod 8, all face up.
 static func _layout_freecell(board: Board, s: PackedInt32Array) -> void:
 	for k: int in 52:
-		board._put(8 + k % 8, s[k] | Card.UP)
+		board.put(8 + k % 8, s[k] | Card.UP)
 
 
 ## RULES 3.6: s[k] goes to spot Tk, row 4 (T18 to T27) face up. s28 goes face up on
@@ -114,9 +114,9 @@ static func _layout_tripeaks(board: Board, s: PackedInt32Array) -> void:
 		var card: int = s[k]
 		if k >= 18:
 			card |= Card.UP
-		board._put(2 + k, card)
-	board._put(1, s[28] | Card.UP)
+		board.put(2 + k, card)
+	board.put(1, s[28] | Card.UP)
 	var i: int = 51
 	while i >= 29:
-		board._put(0, s[i])
+		board.put(0, s[i])
 		i -= 1

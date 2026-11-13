@@ -168,17 +168,17 @@ func runs_done() -> int:
 	return _n[pile] / 13
 
 
-## Puts a card on top of a pile. For Deal.layout() and for tests that build a position.
-func _put(pile: int, card_value: int) -> void:
+## Puts a card on top of a pile. For deals and tests: it is how Deal.layout() and tests build a position.
+func put(pile: int, card_value: int) -> void:
 	_cards[_base[pile] + _n[pile]] = card_value
 	_n[pile] += 1
 
 
-## Replaces a pile's cards. For tests that build a position.
-func _set_pile(pile: int, new_cards: PackedInt32Array) -> void:
+## Replaces a pile's cards. For deals and tests: nothing in a game calls it.
+func set_pile(pile: int, new_cards: PackedInt32Array) -> void:
 	var start: int = _base[pile]
 	for i: int in _n[pile]:
 		_cards[start + i] = 0
 	_n[pile] = 0
 	for card_value: int in new_cards:
-		_put(pile, card_value)
+		put(pile, card_value)
