@@ -11,7 +11,7 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 
 - **"Show me how from here."** After "Can I still win?" answers yes, let the player watch the rest of the winning line from the current position.
 - **"Take me back to a winnable spot."** After "Can I still win?" answers no, undo step by step until the solver says yes again.
-- **Klondike stuck notice.** After a full pass through the stock with no other move, show a quiet "No new moves" note pointing to Undo and "Can I still win?".
+- **Klondike stuck notice.** Once the full pass count in RULES 10.3.10 reaches its limit, show a quiet "No new moves" note pointing to Undo and "Can I still win?".
 - **TriPeaks finish button.** Offer one when every remaining tableau card is face up and the solver finds a line in a short time.
 - **Redo** after undo.
 - **One game in progress per game**, so starting Spider does not end a Klondike game.
@@ -41,6 +41,6 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
   - When the stock is empty and the waste holds only its top card, or no redeal is left, tapping the stock does nothing, with no cue (RULES 8.1.4).
   - "No more moves" (RULES 7.5.3) shows when the stock is empty, no redeal can be made, and no uncovered card fits on the waste. With no limit it never shows: the stock and waste always hold at least 24 cards between them, so a redeal is always possible once the stock is empty.
   - The stock bonus (RULES 9.6.4) is paid only in a game with no redeal in its current history. Otherwise recycled cards would earn a bonus they did not earn.
-  - Hints: the TriPeaks fallback (RULES 10.3.9) suggests a redeal after a draw, as a fourth item. With no limit it stops suggesting a redeal once a full pass through the stock and a redeal have passed with no card played, counted as in RULES 10.3.10 with k = 1.
+  - Hints: the TriPeaks fallback (RULES 10.3.9) suggests a redeal after a draw, as a fourth item. With no limit it stops suggesting a redeal once a full pass through the stock and a redeal have passed with no card played, counted with the Draw 1 limit in RULES 10.3.10 (T + 1), which is enough because a TriPeaks draw moves one card, so there is no grouping.
   - Info text, replacing the stock line: one redeal, "When the stock runs out, you can turn the pile over once to make a new stock."; no limit, "When the stock runs out, you can turn the pile over to make a new stock."
   - It would be a separate mode with its own solver library and its own statistics, because a redeal changes which deals can be won.

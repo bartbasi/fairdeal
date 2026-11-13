@@ -597,7 +597,7 @@ Reason: these are almost always a finger landing near the right card, and a shak
 2. A column move that turns a face-down card face up.
 3. Any other move to a foundation.
 4. The waste's top card to a column.
-5. A draw or recycle, unless a full pass has already been made with no other move (10.3.10).
+5. A draw or recycle, unless the count in 10.3.10 has reached its limit.
 
 **10.3.7** Fallback order, Spider:
 1. A move that completes a run.
@@ -618,7 +618,12 @@ Reason: these are almost always a finger landing near the right card, and a shak
 3. A draw.
 Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
-**10.3.10** Klondike full pass. Count the stock actions (draws and recycles) since the last move that was not a stock action. Let T be the cards in the stock plus the waste, and k be 1 for Draw 1 or 3 for Draw 3. Once that count reaches ceil(T / k) + 1, every stock state has been seen with no change to the board, so the fallback stops suggesting the stock.
+**10.3.10** Klondike full pass. Count the stock actions (draws and recycles) in the game's current history since the last move that was not a stock action, or since the deal if there is none. Undone moves are not in the history. Let T be the number of cards in the stock plus the waste. T stays the same while the count runs, because draws and recycles only move cards between those two piles. The limit is:
+- Draw 1: T + 1.
+- Draw 3: 2 x ceil(T / 3) + 1.
+Once the count reaches the limit, every waste top card that the stock can still show has been seen with no change to the board, so the fallback stops suggesting the stock.
+
+Why the limit is enough. Draw 3: at most ceil(T / 3) draws finish the current pass, 1 recycle follows, and ceil(T / 3) draws make one full pass, which shows every waste top that any later pass can show, because every pass after a recycle groups the cards the same way. The current pass is counted on its own because it can group the cards differently: after a waste card is played in the middle of a pass, the cards left in that pass fall into different threes. Draw 1 has no grouping, so the rest of the current pass, the recycle and the cards before the starting waste top need at most T actions.
 
 ### 10.4 Pointless moves (never suggested by the fallback hint)
 
@@ -682,7 +687,11 @@ Ties in TriPeaks: higher rows first (row 1 before row 4), then left to right.
 
 **12.2.5** TriPeaks: never offered. Every card play is a choice until the end.
 
-**12.2.6** Klondike finishing play. Repeat until won: if any card that can be seen (waste top or a column top) can go to a foundation, move the lowest rank one (ties in pile order). Otherwise draw, or recycle if the stock is empty. If a full pass (10.3.10) passes with no foundation move, the play fails and the button is not offered.
+**12.2.6** Klondike finishing play. Repeat until won:
+1. If any card that can be seen (waste top or a column top) can go to a foundation, move the lowest rank one (ties in pile order). This restarts the count.
+2. Otherwise, if the stock and waste are both empty, or the count of stock actions since the last foundation move (or since the play began) has reached the limit in 10.3.10, the play fails and the button is not offered.
+3. Otherwise draw, or recycle if the stock is empty, and add 1 to the count.
+Step 1 is always checked first, so the position after the last counted action is still looked at. The limit uses T as it is at that moment, so a waste card going up, which lowers T and regroups the waste, is covered by the restart.
 
 **12.2.7** Spider finishing play. Repeat until won: take the leftmost column whose top card is not an Ace. Find the leftmost other column whose bottom card is the same suit and one rank lower than that top card, and move that whole column onto it. Completed runs leave as usual. One such column always exists while the condition in 12.2.3 holds.
 
