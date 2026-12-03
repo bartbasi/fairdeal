@@ -8,11 +8,11 @@ Before each release, run scripts/check_apk.sh. It proves that the APK requests n
 
 - [ ] Does the app collect or share any of the required user data types? **No.**
 - [ ] Is all of the user data collected by your app encrypted in transit? Not applicable, because no data is collected.
-- [ ] Do you provide a way for users to request that their data is deleted? Not applicable, because no data is collected. The game's saved data stays on the phone and goes when the app is uninstalled.
+- [ ] Do you provide a way for users to request that their data is deleted? Not applicable, because no data is collected. The game never sends its saved data anywhere. It is kept on the phone and goes when the app is uninstalled. The app turns off Android's cloud backup (`allowBackup=false`). Whether Android copies app data in a phone to phone transfer is Android's own doing and is not decided by the app: see "Open choices" in docs/release.md.
 - [ ] Data types (location, personal info, financial info, health, messages, photos, audio, files, calendar, contacts, app activity, web browsing, app info and performance, device or other IDs): none collected, none shared. Leave every box empty.
 - [ ] Privacy policy URL: PLACEHOLDER. Set it only after Bart agrees to host the policy. docs/store/privacy-policy.md is the text.
 
-Why "No data collected" holds: the game has no network code and requests no permissions. The three outbound buttons (Buy me a coffee, Source code, Send feedback) only hand a fixed address to another app on the phone, and the game sends nothing itself. Playbook section 8 says Data safety stays "No data collected".
+Why "No data collected" holds: the game has no network code and requests no permissions. The three outbound buttons (Buy me a coffee, which shows in four places, the Source code link in About, and Send feedback in About) only hand a fixed address to another app on the phone, and the game sends nothing itself. Send feedback gives the email app a draft that holds the app version, the phone model and the Android version. The player can edit it, and nothing is sent unless the player sends it. The privacy policy says so. Playbook section 8 says Data safety stays "No data collected".
 
 ## App content
 

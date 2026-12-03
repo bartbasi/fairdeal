@@ -21,7 +21,7 @@ Fair Deal Solitaire saves a few things so you can pick up where you left off:
 - Your daily deal results and your daily streak.
 - The game you have in progress, with its moves, so you can undo and carry on after you leave the app.
 
-These are kept only in the app's own private storage on your phone. They never leave your device and Play, Inc. cannot see them. Uninstalling Fair Deal Solitaire deletes them. You can also clear them at any time in your phone's settings, under Apps, Fair Deal Solitaire, Storage, Clear data.
+These are kept in the app's own private storage on your phone. Fair Deal Solitaire never sends them anywhere, and Play, Inc. cannot see them. The app turns off Android's cloud backup for its data. If you set up a new phone from this one, any copying of app data is done by Android under your phone's own settings, not by Fair Deal Solitaire. Uninstalling Fair Deal Solitaire deletes the saved data on that phone. You can also clear it at any time in your phone's settings, under Apps, Fair Deal Solitaire, Storage, Clear data.
 
 The game uses your phone's date to choose the daily deal. It does not send the date anywhere.
 
@@ -31,7 +31,7 @@ Fair Deal Solitaire works fully offline. It never connects to the internet, and 
 
 Three buttons hand something to another app on your phone. The game itself sends nothing.
 
-- **Buy me a coffee** (on the front door, in Pause, and on the play screen during a game) opens buymeacoffee.com/playinc in your phone's browser. Anything you do there is between you and Buy Me a Coffee, and their privacy policy applies.
+- **Buy me a coffee** (on the front door, in About, in Pause, and on the play screen during a game when there is room for it) opens buymeacoffee.com/playinc in your phone's browser. Anything you do there is between you and Buy Me a Coffee, and their privacy policy applies.
 - **Source code** (in About) opens the source code page on GitHub, github.com/bartbasi/fairdeal, in your browser. Anything you do there is between you and GitHub, and their privacy policy applies.
 - **Send feedback** (in About) opens your own email app with a new message to bartbasi@gmail.com. The draft names the app's version, your phone's model and its Android version, so problems can be looked into. You can change or delete any of it, and nothing is sent unless you choose to send it. Your email app and your email provider handle the message under their own policies.
 
@@ -57,9 +57,9 @@ Questions about this policy can be sent to Play, Inc. at bartbasi@gmail.com.
 
 Draft notes for Bart (delete before publishing):
 
-1. The three outbound buttons are named as CLAUDE.md names them. The coffee button is described on the front door, in Pause and on the play screen (CLAUDE.md, 2026-11-08). About does not exist yet, so the Source code and Send feedback buttons are not built. Check the wording against the finished screens.
+1. The three outbound buttons are named as CLAUDE.md names them, and the places match the code on 2026-12-03: Buy me a coffee in src/ui/front_door.gd, about_screen.gd, pause_panel.gd and play_hud.gd (the play screen one shows only where there is spare room, so the text says "when there is room for it"); Source code and Send feedback in About (src/ui/about_screen.gd, links.gd). Check the wording once more against the finished screens on the phone.
 2. "Saved things" follows ARCH 7.1 (settings.json, progress.json, game.json). If a save file ever holds anything new, add it here before release.
-3. The playbook template says "Play, Inc. cannot see them". That is true because the app sends nothing.
+3. The playbook template says they "never leave your device". That is not safe to say: the manifest turns off cloud backup (`allowBackup=false`), but Android's own phone to phone transfer may still copy app data, and the app does not control that. The text now says only what the app does: it never sends the saves, and Play, Inc. cannot see them. The one sentence about a new phone is deliberately general. The exact Android behavior is a question for Bart, listed in docs/release.md under Open choices. The same line is in the playbook template (16.4), so other Play, Inc. apps may want the same change.
 4. The date line is there because the daily deal reads the phone's date. It is true, and it is better said than hidden.
 5. The "Source code" button points to github.com/bartbasi/fairdeal, which does not exist until hard stop D.
 6. "Ages 13 and over" matches the store target audience in the playbook. Content rating stays Everyone.

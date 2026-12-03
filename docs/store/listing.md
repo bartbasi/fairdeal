@@ -90,13 +90,14 @@ The full checklist is in data-safety.md. In short:
 
 Google Play's payments policy only allows in-app donation links to tax exempt charities outside the US. Bart accepted this risk for every Play, Inc. app on 2026-10-17. If review rejects the button, pull it fast. The button opens https://buymeacoffee.com/playinc in the phone's browser and sends nothing from the app.
 
-Where it lives (checked in the tree on 2026-12-02):
+Where it lives (checked in the tree at HEAD f180bea, 2026-12-03):
 
 - src/ui/links.gd holds the address and is the only file that opens a link.
 - src/ui/coffee_button.gd is the button itself.
 - src/ui/front_door.gd puts it on the front door.
+- src/ui/about_screen.gd puts it in About, under Supporting.
 - src/ui/pause_panel.gd puts it in Pause.
-- Still to come per ARCH 15 round C: the quiet button on the play screen, and the Supporting section in About. Add those files here once they exist.
+- src/ui/play_hud.gd puts a quiet one on the play screen, only where there is spare room and never while an overlay is open or the game is over.
 - README.md has a Support section with the same link.
 
 The listing text above does not mention it. Say nothing about it in the listing unless Bart wants to.
@@ -107,36 +108,39 @@ No other app's or game's name. No claims about being the best. No words about mo
 
 ## Claims checked against the project
 
-Each claim was checked against CLAUDE.md and docs/design/RULES.md. "Built" says whether the feature exists in the tree on 2026-12-02. The listing must not go out until every row says yes.
+Each claim was checked against CLAUDE.md, docs/design/RULES.md and the code in src/ui/, src/app/ and src/save/ at HEAD f180bea on 2026-12-03. "Built" says what exists in the code today. Nothing has been checked on the phone since the finished screens were built: the QA round of 2026-12-03 ran on Windows only. The listing must not go out until every row says yes and the phone checks below are done.
 
 | Claim | Where it comes from | Built |
 |---|---|---|
-| Four games, seven modes | CLAUDE.md decisions 2026-11-07; RULES 1.10 | Rules engine yes. Play screen for all seven modes is in round B. |
-| Every default deal proven winnable by our own solver | RULES 2.1; CLAUDE.md 2026-11-17 (7 modes, 5,000 each, release check passed) | Library yes. |
-| 5,000 checked deals for each of the seven ways to play | Same | Library yes: seven modes, 5,000 each. |
-| Random deal option, labeled honestly | RULES 2.5, 3 | Screen not built yet (UI). |
-| Hint costs 20 points, shown before the tap, never refused | RULES 10.1.4, 10.2.1 | Play screen in round B. Needs a check on the phone. |
-| Can I still win? yes, no or not sure | RULES 11 | Play screen in round B. |
-| Show me how, with play, pause and step | RULES 17; ARCH 5.4, 5.5 | Round C, not built yet. |
-| Free, unlimited undo | CLAUDE.md 2026-11-07; RULES 8 | Rules yes. UI in round B. |
-| Auto-complete | RULES 12.2 | Rules yes. UI in round B. |
-| Deal numbers you can type | RULES 3.1; CLAUDE.md | The deal number dialog is round C, not built yet. |
-| Daily deal for four games, same date same deal, streak | RULES 16 | Storage yes. The Daily Deal card is round B. |
-| Three card styles, switch in a game | RULES 19.3; CLAUDE.md 2026-11-12 | Theme yes. The Settings screen is round C. |
-| Normal and Large cards, four color suits, high contrast, reduce motion, left handed layout | RULES 19.1 | Settings screen is round C. |
-| Suits readable by shape | CLAUDE.md | Theme yes. Checked by the art director, not by me. |
-| Landscape layout by itself on foldable inner screens and wide windows | CLAUDE.md; ARCH 8 | Layout yes. Bart tried the cover slice. The inner screen with the finished screens is not proven yet. |
-| Tables and card backs unlocked by wins | RULES 15 | Unlock storage yes. The Settings screen is round C. |
-| Statistics per mode | RULES 14.4 | Storage yes. A statistics screen is not named in any round of ARCH 15. Ask the DM. |
-| Resume the same game after leaving | BRIEF 3.8; ARCH 7.7 | Save yes. Killing the app is a phone test, not yet run with the final screens. |
-| No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh | Checked by scripts/check_apk.sh on every build. |
+| Four games, seven modes | CLAUDE.md decisions 2026-11-07; RULES 1.10 | Yes. The game choice screen offers Klondike (Draw 1, Draw 3), Spider (1, 2, 4 suits), FreeCell and TriPeaks (src/ui/game_choice.gd). |
+| Every default deal proven winnable by our own solver | RULES 2.1; CLAUDE.md 2026-11-17 | Yes. The library holds the proven deals. New winnable deal draws from it. |
+| 5,000 checked deals for each of the seven ways to play | Same | Yes: seven modes, 5,000 each, release check passed. |
+| Random deal option, labeled honestly | RULES 2.5, 3 | Yes. "New random deal" on each game card, with "Random deal: it may not be possible to win." and "(Random)" on the deal line. |
+| Hint costs 20 points, shown before the tap, never refused | RULES 10.1.4, 10.2.1 | Yes. The button reads "Hint 20" and is never disabled for lack of points. Not tried on the phone. |
+| Can I still win? yes, no or not sure | RULES 11 | Yes. Three answers with the RULES words; "not sure" is free. Not tried on the phone. |
+| Show me how, with play, pause and step | RULES 17; ARCH 5.4, 5.5 | Yes. It is offered on the end screen after a win or after End game, and has Pause (Play), Step and Cancel (src/ui/replay_screen.gd). The listing says "after a game", which is right. |
+| Free, unlimited undo | CLAUDE.md 2026-11-07; RULES 8 | Yes. Undo button on the play screen. The history holds 20,000 moves (RULES 8.1.5), which no real game reaches, and Undo still works if it did. |
+| Auto-complete | RULES 12.2 | Yes. The Finish button shows when the rest is a formality. It is never offered in TriPeaks, so the listing says "a game" loosely. Bart may want "in Klondike, Spider and FreeCell". |
+| Deal numbers you can type | RULES 3.1; CLAUDE.md | Yes. "Type a number" on each game card, 1 to 999999 (src/ui/deal_number_dialog.gd). Every deal shows its number. |
+| Daily deal for four games, same date same deal, streak | RULES 16 | Yes. The Daily Deal card on the game choice screen shows four games (Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks) and the daily streak. "The same for everyone with the same date" holds only while the daily list stays frozen as shipped in the first public release (RULES 16.3). |
+| Three card styles, switch in a game | RULES 19.3; CLAUDE.md 2026-11-12 | Yes. Settings has the Card style row; a change shows at once, even mid-game. |
+| Normal and Large cards, four color suits, high contrast, reduce motion, left handed layout | RULES 19.1 | Yes. All five rows are in Settings (src/ui/settings_screen.gd) and act at once. |
+| Suits readable by shape | CLAUDE.md | Yes, in the theme. Checked by the art director, not by me. |
+| Landscape layout by itself on foldable inner screens and wide windows | CLAUDE.md; ARCH 8 | Layout yes. Bart tried the cover Spider slice. The finished screens on the inner screen are not proven on the phone. QA of 2026-12-03 (Windows only, window sizes) found two High layout problems: cards drawn over Pause and dialogs (H1), and the "You won" panel placed below the screen (H2). They are open. |
+| Tables and card backs unlocked by wins | RULES 15 | Yes. Settings lists them with "Win N more games" for locked ones. Only the first unlock was run end to end. |
+| Statistics per mode | RULES 14.4 | Yes. A Statistics button on the front door opens one card per mode with the ten rows of RULES 14.4.2, and the daily streaks. The text lists best score, best time and fewest moves; it does not need changing. |
+| Resume the same game after leaving | BRIEF 3.8; ARCH 7.7 | Yes in code: the game is saved when the app pauses or loses focus, and the Continue card resumes it. QA rebuilt the app from a save in all seven modes on Windows. Killing the app on the phone is not yet tried. |
+| No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh | Checked by scripts/check_apk.sh on every build (debug APK). There is no release build yet, so the release APK is not checked. |
 | Every card, table and sound made in code | CLAUDE.md; docs/ASSETS.md | Yes. The Outfit font is a file, so "every card, table and sound" is the safe wording. |
 | Free software under the GNU GPL v3 with additional terms | CLAUDE.md; NOTICE | Yes. The listing never counts the terms. |
-| Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12 | The repo does not exist until hard stop D. The listing must not go out before it does. |
+| Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12 | NOT TRUE TODAY. The repo does not exist until hard stop D. The listing must not go out before it does. |
 
-Claims I could not verify:
+Difficulty levels are not built and not decided, so the listing does not mention them. Add nothing about them until they are built and Bart agrees.
 
-- The statistics screen. No round of ARCH 15 names it.
-- That the inner screen and the cover screen both work with the finished screens. Only the cover Spider slice has been tried on the phone.
-- That the game is smooth on phones other than the Fold5. I did not claim it.
-- Any claim that needs the Settings, About or deal number screens, until round C is built.
+Claims still not true or not proven today:
+
+- The source code address: the repo does not exist yet (hard stop D).
+- Anything on the finished screens on the Fold5, cover or inner. Nothing was run on the phone after the cover slice. This covers the hint and check buttons, killing and resuming the app, and the landscape layout.
+- The two open High findings of the QA round (cards over Pause and dialogs; the win panel off screen). The listing does not claim anything they break, but a player would meet them.
+- A release build with no permissions: only the debug APK has been checked.
+- That the game is smooth on phones other than the Fold5. The listing does not claim it.
