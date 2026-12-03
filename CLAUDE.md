@@ -75,7 +75,7 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-11-17: The long library run finished on 2026-11-13. All seven modes hold 5,000 proven deals and passed the release check.
 - 2026-12-02: Launcher icon: option A, Build (a red Queen laid on a black King), from docs/art/screens/icon_options.png.
 - 2026-12-02: The win animations of the three styles are approved as shown in docs/art/screens/render_win_*.png.
-- 2026-12-02: Difficulty labels on the proven deals are approved for version 1, although they are not in the brief. They are worked out from what the solver recorded in the long run, with no new library run. The game-designer writes the rules first (docs/design/RULES.md), then the contract, then the build. The run's work files in `%APPDATA%\Godotpp_userdata\Fair Deal Solitaire\deals_work\` are kept until this is done.
+- 2026-12-02: Difficulty labels on the proven deals are approved for version 1, although they are not in the brief. They are worked out from what the solver recorded in the long run, with no new library run. The game-designer writes the rules first (docs/design/RULES.md), then the contract, then the build. The run's work files in `%APPDATA%\Godot\app_userdata\Fair Deal Solitaire\deals_work\` are kept until this is done.
 - 2026-12-02: One shared ambient track for all three styles (ARCH Q10). Each style keeps its own five sounds.
 
 ## Rules for every session and agent
