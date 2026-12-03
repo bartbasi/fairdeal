@@ -39,6 +39,9 @@ var _message_left: float = 0.0
 var _changes: int = 0                 ## counts every change of the board
 var _no_moves_for: int = -1
 var _end_opened: bool = false
+var _ended: bool = false             ## End game was chosen: the game is over and counted
+var _pause_page_open: bool = false   ## Pause opened Info or Settings: Pause comes back when it closes
+var _replay_open: bool = false       ## the end screen opened "Show me how": the end screen comes back
 var _pressed: bool = false
 var _press_point: Vector2 = Vector2.ZERO
 var _press_hit: Vector2i = Vector2i(-1, -1)
@@ -69,6 +72,7 @@ func _build() -> void:
 	hud.check_tapped.connect(request_check)
 	hud.finish_tapped.connect(request_finish)
 	app.leaving.connect(_on_leaving)
+	app.overlay_changed.connect(_update_coffee)
 	app.settings_changed.connect(_on_settings_changed)
 	set_process(true)
 
@@ -110,7 +114,7 @@ func tick(delta: float) -> void:
 		_message_left -= delta
 		if _message_left <= 0.0:
 			_clear_message()
-	if game.started and not game.is_won() and _in_front and visible and not app.overlay_open():
+	if game.started and not game.is_won() and not _ended and _in_front and visible and not app.overlay_open():
 		_ms += minf(delta, MAX_FRAME_SECONDS) * 1000.0
 		var whole: int = int(_ms)
 		if whole > 0:
@@ -161,6 +165,14 @@ func _on_settings_changed(old: Settings) -> void:
 		_update_hud()
 
 
+## The coffee button hides while any overlay, dialog or end screen is open, and when the game is
+## over (CLAUDE.md, 2026-11-08). Tapping it never touches the game.
+func _update_coffee() -> void:
+	if hud == null or game == null:
+		return
+	hud.set_coffee_blocked(app.overlay_open() or game.is_won() or _ended)
+
+
 func _refresh(animate: bool) -> void:
 	view.set_slots(layout.slots(game.board))
 	view.show_cards(layout.placements(game.board), animate)
@@ -176,24 +188,27 @@ func _step_ms() -> int:
 func _update_hud() -> void:
 	if game == null or hud == null or layout == null:
 		return
-	var can_finish: bool = not game.is_won() and game.can_finish()
-	hud.set_buttons(game.can_undo(), game.is_won(), _task_kind == &"hint", _task_kind == &"check", can_finish)
+	var over: bool = game.is_won() or _ended
+	_update_coffee()
+	var can_finish: bool = not over and game.can_finish()
+	hud.set_buttons(game.can_undo(), over, _task_kind == &"hint", _task_kind == &"check", can_finish)
 	var score: String = "Score %d   Moves %d" % [game.score(), game.move_count()]
 	var time: String = Texts.time_text(game.active_ms) if app.settings.show_timer else ""
 	var title: String = Texts.mode_name(game.mode)
 	if game.daily != "":
 		title = "Daily: " + title
 	var counters: PackedStringArray = _counters(can_finish)
+	var deal_text: String = Texts.deal_text(game.deal, is_random(), layout.landscape)
 	if layout.landscape:
 		var extra: PackedStringArray = PackedStringArray()
 		if time != "":
 			extra.append(time)
 		extra.append_array(counters)
-		hud.set_info(PackedStringArray([title, "Deal %d" % game.deal, score]), "\n".join(extra))
+		hud.set_info(PackedStringArray([title, deal_text, score]), "\n".join(extra))
 	else:
 		if time != "":
 			score += "   " + time
-		hud.set_info(PackedStringArray(["%s, deal %d" % [title, game.deal], score]), "   ".join(counters))
+		hud.set_info(PackedStringArray(["%s, %s" % [title, deal_text], score]), "   ".join(counters))
 
 
 ## The mode's own counters (ARCH 10.3.1): the stock, Spider's runs and deals, TriPeaks' run, and
@@ -206,7 +221,7 @@ func _counters(can_finish: bool) -> PackedStringArray:
 			result.append("Stock %d" % board.size(0))
 		&"spider":
 			result.append("Runs %d of 8" % board.runs_done())
-			result.append("Deals left %d" % (board.size(0) / 10))
+			result.append("Rows left %d" % (board.size(0) / 10))
 		&"freecell":
 			if layout.landscape or not can_finish:
 				result.append(Texts.limit_text(board))
@@ -249,7 +264,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func press(point: Vector2) -> void:
-	if game == null or game.is_won() or layout == null:
+	if game == null or game.is_won() or _ended or layout == null:
 		return
 	_pressed = true
 	_press_point = point
@@ -281,7 +296,7 @@ func release(point: Vector2) -> void:
 ## (the hinted move when the tap is on the hinted card, RULES 13.1.6), or the reaction of
 ## RULES 8.1.3 and 8.1.4 for its refusal.
 func tap(hit: Vector2i) -> void:
-	if game.is_won():
+	if game.is_won() or _ended:
 		return
 	if hit.x < 0:
 		_clear_hint()
@@ -335,7 +350,7 @@ func _drop(point: Vector2) -> void:
 		return
 	view.put_back()
 	if result != Rules.SAME_PILE:
-		_react(result, pile, index)
+		_react(result, pile, index, true)
 
 
 func _cancel_drag() -> void:
@@ -347,13 +362,16 @@ func _cancel_drag() -> void:
 
 ## The reaction table of ARCH 4.1. FACE_DOWN, EMPTY and SAME_PILE are quiet; every other
 ## refusal is the "no" cue on the cards it concerns, and two of them add a line of text.
-func _react(code: int, pile: int, index: int) -> void:
+func _react(code: int, pile: int, index: int, empty_drop: bool = false) -> void:
 	if code == Rules.FACE_DOWN or code == Rules.EMPTY or code == Rules.SAME_PILE or code > 0:
 		return
 	if code == Rules.DEAL_BLOCKED:
 		_say(Texts.DEAL_BLOCKED)
 	elif code == Rules.OVER_LIMIT:
-		_say("You can move up to %d cards right now." % Rules.freecell_limits(game.board).x)
+		# RULES 6.4.9: the limit that refused the move. A group that cannot be lifted met the limit
+		# onto a card; a failed drop into an empty column met the lower limit into an empty column.
+		var limits: Vector2i = Rules.freecell_limits(game.board)
+		_say(Texts.over_limit(maxi(1, limits.y if empty_drop else limits.x)))
 	_cue(_cue_uids(pile, index))
 
 
@@ -394,7 +412,7 @@ func _group_uids(pile: int, index: int) -> PackedInt32Array:
 ## One player action through Game (ARCH 10.3 step 4): flush the view, play, one queued step per
 ## event, one audio call, save. Returns true when the move was made.
 func play_move(move: int) -> bool:
-	if game.is_won():
+	if game.is_won() or _ended:
 		return false
 	view.flush()
 	var events: Array[Dictionary] = game.play(move, app.settings.auto_move)
@@ -409,7 +427,7 @@ func play_move(move: int) -> bool:
 
 ## The Finish button (RULES 12.2): every remaining move to the win, one step per card.
 func request_finish() -> void:
-	if game.is_won() or not game.can_finish():
+	if game.is_won() or _ended or not game.can_finish():
 		return
 	view.flush()
 	var events: Array[Dictionary] = game.finish()
@@ -438,7 +456,7 @@ func _after_events(events: Array[Dictionary]) -> void:
 
 
 func request_undo() -> void:
-	if game.is_won() or not game.can_undo():
+	if game.is_won() or _ended or not game.can_undo():
 		return
 	view.flush()
 	if not game.undo():
@@ -454,7 +472,7 @@ func request_undo() -> void:
 
 ## Restart (RULES 8.4): back to the deal, with the deal's animation. Not a loss.
 func restart_deal() -> void:
-	if game.is_won():
+	if game.is_won() or _ended:
 		return
 	app.close_all_modals()
 	_cancel_drag()
@@ -484,14 +502,14 @@ func _clear_hint() -> void:
 
 ## Hint (RULES 10): does nothing while a highlight shows (10.1.3) or a hint is being found.
 func request_hint() -> void:
-	if game.is_won() or hint_move > 0 or _task_kind == &"hint":
+	if game.is_won() or _ended or hint_move > 0 or _task_kind == &"hint":
 		return
 	_start_task(&"hint", Solver.HINT_MS)
 
 
 ## "Can I still win?" (RULES 11). The board is never changed.
 func request_check() -> void:
-	if game.is_won() or _task_kind == &"check":
+	if game.is_won() or _ended or _task_kind == &"check":
 		return
 	_start_task(&"check", Solver.CHECK_MS)
 
@@ -527,7 +545,7 @@ func poll_task() -> void:
 
 ## The flows of ARCH 5.3, from a result. Tests give it made up results.
 func apply_solve_result(kind: StringName, result: SolveResult) -> void:
-	if game.is_won():
+	if game.is_won() or _ended:
 		return
 	if kind == &"hint":
 		if result.outcome == SolveResult.NO_WIN:
@@ -636,19 +654,34 @@ func _on_won() -> void:
 	_update_hud()
 	if app.audio != null:
 		app.audio.play(&"win")
-	view.play_win()
+	# ARCH 10.2: the cards gather in the columns' width and the whole window's height, so the win
+	# stays off the HUD's side column on the inner screen.
+	view.play_win(win_area())
 	if view.is_busy():
 		view.settled.connect(open_end, CONNECT_ONE_SHOT)
 	else:
 		open_end()
 
 
-## The end screen, once.
+## The area the win's cards gather in (ARCH 10.2, "Round C").
+func win_area() -> Rect2:
+	return Rect2(layout.columns.position.x, 0.0, layout.columns.size.x, _window.y)
+
+
+## True when the deal is not in the library: a random deal (RULES 3.1.5).
+func is_random() -> bool:
+	return not app.library.has(game.mode, game.deal)
+
+
+## The end screen after a win (RULES 21.7.1), or after End game (21.7.2). Once for a win.
 func open_end() -> void:
+	if _ended:
+		EndPanel.open(app, self, false)
+		return
 	if _end_opened:
 		return
 	_end_opened = true
-	EndPanel.open(app, self)
+	EndPanel.open(app, self, true)
 
 
 func _check_no_moves_when_settled() -> void:
@@ -662,7 +695,7 @@ func _check_no_moves_when_settled() -> void:
 ## RULES 8.6: when the rules find no legal move at all, a quiet panel offers Undo, Restart and
 ## New deal. It does not end the game. It shows once for each position.
 func check_no_moves() -> void:
-	if game == null or game.is_won() or _no_moves_for == _changes or app.overlay_open():
+	if game == null or game.is_won() or _ended or _no_moves_for == _changes or app.overlay_open():
 		return
 	if not Rules.legal_moves(game.board).is_empty():
 		return
@@ -677,9 +710,9 @@ func check_no_moves() -> void:
 	panel.add_button(Texts.RESTART_DEAL, &"", func() -> void:
 		panel.close()
 		ask_restart())
-	panel.add_button(Texts.NEW_DEAL, &"", func() -> void:
+	panel.add_button(Texts.END_BUTTON, &"", func() -> void:
 		panel.close()
-		ask_new_game())
+		ask_end_game())
 	app.push_modal(panel)
 
 
@@ -688,7 +721,7 @@ func check_no_moves() -> void:
 
 ## Back and the Menu button (ARCH 10.3 step 7). After a win it shows the end screen.
 func open_pause() -> void:
-	if game.is_won():
+	if game.is_won() or _ended:
 		open_end()
 		return
 	if app.overlay_open():
@@ -705,22 +738,56 @@ func ask_restart() -> void:
 	app.push_modal(ConfirmDialog.create(app, Texts.RESTART_DEAL, Texts.RESTART_TEXT, Texts.START_OVER, Texts.KEEP_BUTTON, restart_deal))
 
 
-## RULES 14.1.2: a started game asks first, then ends as a loss. A game never started is
-## dropped without being counted (14.1.4). Then the game choice shows.
-func ask_new_game() -> void:
+## RULES 14.1.2, 21.4.4: End game. A started game asks first, then ends as a loss. A game never
+## started ends without a confirm and is not counted (14.1.4). Either way the end screen shows
+## (14.1.7).
+func ask_end_game() -> void:
+	if _ended or game.is_won():
+		return
 	if game.started:
-		app.push_modal(ConfirmDialog.create(app, Texts.END_TITLE, Texts.END_TEXT, Texts.END_BUTTON, Texts.KEEP_BUTTON, end_and_choose))
+		app.push_modal(ConfirmDialog.create(app, Texts.END_TITLE, Texts.END_TEXT, Texts.END_BUTTON, Texts.KEEP_BUTTON, end_game))
 	else:
-		end_and_choose()
+		end_game()
 
 
-## Ends the game (see ask_new_game) and goes back to the game choice. This screen is closed by
-## the last call, so nothing may touch it after.
-func end_and_choose() -> void:
+## Ends the game and shows "Game ended". The screen stays under it with the board as it was.
+func end_game() -> void:
+	if _ended or game.is_won():
+		return
 	_finish_all_tasks()
+	_cancel_drag()
+	_clear_hint()
+	_clear_message()
 	app.close_all_modals()
 	app.end_game(false)
-	app.pop_page()
+	_ended = true
+	_update_hud()
+	open_end()
+
+
+## Pause opened a page (Info or Settings): when it closes, Pause comes back.
+func open_page_from_pause(page: Control) -> void:
+	_pause_page_open = true
+	app.close_all_modals()
+	app.push_page(page)
+
+
+## The end screen's "Show me how" (RULES 17.1): the replay is a page above this screen, and the
+## end screen comes back when it closes.
+func show_replay() -> void:
+	_replay_open = true
+	app.close_all_modals()
+	app.open_replay(game.mode, game.deal)
+
+
+## The App calls this on the page that shows again when the page above it closed.
+func page_returned() -> void:
+	if _pause_page_open:
+		_pause_page_open = false
+		open_pause()
+	elif _replay_open:
+		_replay_open = false
+		EndPanel.open(app, self, game.is_won())
 
 
 ## The game choice, with the game still in progress (RULES 14.1.5).

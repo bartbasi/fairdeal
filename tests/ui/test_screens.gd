@@ -70,7 +70,7 @@ func test_the_front_door_has_play_and_coffee_and_play_opens_the_game_choice() ->
 	assert_not_null(door)
 	assert_eq(door.play_button.text, Texts.PLAY)
 	assert_eq(door.play_button.theme_type_variation, UiTheme.PRIMARY_BUTTON)
-	assert_eq(door.coffee_button.text, Texts.COFFEE)
+	assert_eq(door.coffee_button.label, Texts.COFFEE)
 	assert_eq(door.coffee_button.theme_type_variation, UiTheme.QUIET_BUTTON)
 	door.play_button.tapped.emit()
 	assert_eq(app.page_count(), 2)
@@ -115,7 +115,7 @@ func test_a_drag_that_ends_on_the_coffee_button_opens_nothing() -> void:
 
 func test_the_coffee_button_is_quiet_and_a_touch_target() -> void:
 	var button: CoffeeButton = CoffeeButton.new()
-	assert_eq(button.text, "Buy me a coffee", "normal case")
+	assert_eq(button.label, "Buy me a coffee", "normal case")
 	assert_eq(button.theme_type_variation, UiTheme.QUIET_BUTTON)
 	assert_false(button.disabled)
 	assert_true(button.custom_minimum_size.x >= Layout.MIN_TOUCH and button.custom_minimum_size.y >= Layout.MIN_TOUCH)
@@ -253,7 +253,8 @@ func test_every_hud_control_is_a_touch_target_inside_its_room_in_every_layout() 
 func test_the_hud_buttons_show_their_costs_before_the_tap_and_never_depend_on_points() -> void:
 	var screen: PlayScreen = start(&"klondike_1")
 	assert_eq(screen.hud.hint_button.text, "Hint 20")
-	assert_eq(screen.hud.check_button.text, "Can I still win? 20")
+	assert_eq(screen.hud.check_button.text, Texts.check_label(true), "stacked on a 160 lpx button")
+	assert_eq(Texts.check_label(false), "Can I still win? 20")
 	assert_false(screen.hud.hint_button.disabled, "never disabled for lack of points")
 	assert_false(screen.hud.check_button.disabled)
 	assert_true(screen.hud.undo_button.disabled, "nothing to undo yet")

@@ -1,8 +1,8 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 class_name PausePanel extends ModalPanel
-## Pause (playbook 6.4): Resume, Restart deal, New game (with a confirm when the game was
-## started), Main menu, and a quiet Buy me a coffee row. Info and Settings join in round C.
+## Pause (playbook 6.4, RULES 21.4): Resume, Restart deal, End game (with a confirm when the game
+## was started), Info, Settings, Main menu, and a quiet Buy me a coffee row.
 ## While it is open the active time does not count (RULES 14.3.2). Back is the same as Resume.
 
 var play: PlayScreen = null
@@ -17,7 +17,9 @@ static func open(app_root: App, screen: PlayScreen) -> PausePanel:
 	panel.add_title(Texts.PAUSED)
 	panel.add_button(Texts.RESUME, UiTheme.PRIMARY_BUTTON, panel.close)
 	panel.add_button(Texts.RESTART_DEAL, &"", screen.ask_restart)
-	panel.add_button(Texts.NEW_GAME, &"", screen.ask_new_game)
+	panel.add_button(Texts.END_BUTTON, &"", screen.ask_end_game)
+	panel.add_button(Texts.INFO, &"", func() -> void: screen.open_page_from_pause(InfoScreen.create(app_root)))
+	panel.add_button(Texts.SETTINGS, &"", func() -> void: screen.open_page_from_pause(SettingsScreen.create(app_root)))
 	panel.add_button(Texts.MAIN_MENU, &"", screen.leave_to_menu)
 	panel.coffee_button = CoffeeButton.new()
 	panel.add_control(panel.coffee_button)

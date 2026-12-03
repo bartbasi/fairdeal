@@ -24,6 +24,10 @@ var undo_button: TapButton = null
 var hint_button: TapButton = null
 var check_button: TapButton = null
 var finish_button: TapButton = null
+## Buy me a coffee in the room nothing else uses (CLAUDE.md, 2026-11-08). It is shown only when it
+## fits free_spare whole, never while an overlay is open or the game is over, and it never moves
+## or shrinks anything else.
+var coffee_button: CoffeeButton = null
 var info_label: Label = null
 var extra_label: Label = null
 var message_label: Label = null
@@ -34,6 +38,10 @@ var info_rect: Rect2 = Rect2()
 var _landscape: bool = false
 var _left: bool = false
 var _layout: TableLayout = null
+var _coffee_fits: bool = false
+var _coffee_blocked: bool = false
+var _hint_busy: bool = false
+var _check_busy: bool = false
 
 
 func _init() -> void:
@@ -41,9 +49,17 @@ func _init() -> void:
 	menu_button = _hud_button(Texts.MENU, menu_tapped)
 	undo_button = _hud_button(Texts.UNDO, undo_tapped)
 	hint_button = _hud_button(Texts.hint_label(), hint_tapped)
-	check_button = _hud_button(Texts.check_label(), check_tapped)
+	check_button = _hud_button(Texts.check_label(true), check_tapped)
+	# The label is broken by hand in a 160 lpx button ("Can I still" over "win? 20"), so it never
+	# wraps to a third line. The text may not make the button wider than its slot: "Checking" is
+	# 2 lpx wider than the padding leaves, and that 2 lpx sits in the side bearings of its letters.
+	check_button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	check_button.clip_text = true
 	finish_button = _hud_button(Texts.FINISH, finish_tapped)
 	finish_button.visible = false
+	coffee_button = CoffeeButton.on_table()
+	coffee_button.visible = false
+	add_child(coffee_button)
 	info_label = _hud_label(UiTheme.HUD_LABEL)
 	extra_label = _hud_label(UiTheme.HUD_LABEL)
 	message_label = _hud_label(UiTheme.HUD_MESSAGE)
@@ -111,12 +127,20 @@ func set_buttons(can_undo: bool, over: bool, hint_busy: bool, check_busy: bool, 
 	undo_button.disabled = over or not can_undo
 	hint_button.disabled = over or hint_busy
 	check_button.disabled = over or check_busy
-	hint_button.text = Texts.LOOKING if hint_busy else Texts.hint_label()
-	check_button.text = Texts.LOOKING if check_busy else Texts.check_label()
+	_hint_busy = hint_busy
+	_check_busy = check_busy
+	_refresh_labels()
 	var was: bool = finish_button.visible
 	finish_button.visible = can_finish and not over
 	if was != finish_button.visible and _layout != null:
 		place(_layout)
+
+
+## The labels of the two solver buttons: the cost before the tap (RULES 10.1.4, 11.3), or the busy
+## word while the solver works (RULES 21.3.1). The check label is one line on a wide button.
+func _refresh_labels() -> void:
+	hint_button.text = Texts.LOOKING if _hint_busy else Texts.hint_label()
+	check_button.text = Texts.CHECKING if _check_busy else Texts.check_label(not _landscape)
 
 
 # Place --------------------------------------------------------------------------------------------
@@ -133,6 +157,7 @@ func place(layout: TableLayout) -> void:
 	_layout = layout
 	_landscape = layout.landscape
 	_left = layout.left_handed
+	_refresh_labels()
 	var top: Rect2 = layout.hud_rects[0]
 	var strip: Rect2 = layout.hud_rects[1]
 	var touch: float = Layout.MIN_TOUCH
@@ -175,6 +200,40 @@ func place(layout: TableLayout) -> void:
 	extra_label.visible = _landscape and extra_label.text != ""
 	_set_rect(info_label, info_rect)
 	_set_rect(message_label, info_rect)
+	_place_coffee()
+
+
+## The coffee button goes into free_spare when its one line form, or else its stacked form, fits
+## there whole. If neither does, there is no spare room worth the name and it is not shown: the
+## Pause row is the way to reach it (CLAUDE.md, 2026-11-08).
+func _place_coffee() -> void:
+	_coffee_fits = false
+	var room: Rect2 = free_spare
+	if room.size.x >= Layout.MIN_TOUCH and room.size.y >= Layout.MIN_TOUCH:
+		for stack: bool in [false, true]:
+			coffee_button.set_stacked(stack)
+			var need: Vector2 = coffee_button.needed_size()
+			if need.x <= room.size.x and need.y <= room.size.y:
+				coffee_button.size = need
+				coffee_button.position = room.position + (room.size - need) / 2.0
+				_coffee_fits = true
+				break
+	_update_coffee()
+
+
+## True while an overlay is open or the game is over: the button is hidden then.
+func set_coffee_blocked(blocked: bool) -> void:
+	_coffee_blocked = blocked
+	_update_coffee()
+
+
+func _update_coffee() -> void:
+	coffee_button.visible = _coffee_fits and not _coffee_blocked
+
+
+## Whether the button has room on this layout, whatever else hides it.
+func coffee_fits() -> bool:
+	return _coffee_fits
 
 
 ## Every control that must be a touch target, for tests.

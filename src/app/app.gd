@@ -14,6 +14,8 @@ class_name App extends Control
 signal leaving
 ## Emitted by apply_settings() with the settings from before the change.
 signal settings_changed(old: Settings)
+## Emitted when a modal opens or closes: the coffee button on the play screen hides while one is open.
+signal overlay_changed
 
 const DAMAGED_TEXT: String = Texts.DAMAGED
 const CLOCK_STREAM: int = 7   # the generator stream of the clock draws (ARCH 3.4)
@@ -181,6 +183,7 @@ func push_modal(modal: Control) -> void:
 	_modal_layer.add_child(modal)
 	if window_size != Vector2.ZERO and modal.has_method(&"apply_layout"):
 		modal.call(&"apply_layout", window_size, safe_area)
+	overlay_changed.emit()
 
 
 func page_count() -> int:
@@ -212,6 +215,7 @@ func pop_modal() -> void:
 	if _modals.is_empty():
 		return
 	_discard(_modals.pop_back())
+	overlay_changed.emit()
 
 
 ## Closes the top page and shows the one under it. The first page is never closed this way.
@@ -219,7 +223,10 @@ func pop_page() -> void:
 	if _pages.size() < 2:
 		return
 	_discard(_pages.pop_back())
-	_pages[_pages.size() - 1].visible = true
+	var shown: Control = _pages[_pages.size() - 1]
+	shown.visible = true
+	if shown.has_method(&"page_returned"):   # the play screen brings Pause back when Info or Settings closes
+		shown.call(&"page_returned")
 
 
 ## One back press, one step (ARCH 10.3 step 7): the top modal closes; else the top page goes back
@@ -252,6 +259,7 @@ func close_modal(modal: Control) -> void:
 		return
 	_modals.remove_at(at)
 	_discard(modal)
+	overlay_changed.emit()
 
 
 ## Closes every modal.
@@ -284,6 +292,43 @@ func show_front_door() -> void:
 ## "Play" on the front door (CLAUDE.md, 2026-11-07).
 func open_game_choice() -> void:
 	push_page(GameChoice.create(self))
+
+
+## The Settings page (RULES 19). Every row takes effect at once, even mid-game.
+func open_settings() -> void:
+	push_page(SettingsScreen.create(self))
+
+
+## Info (playbook 6.2): opened only when tapped, always scrolled to the top.
+func open_info() -> void:
+	push_page(InfoScreen.create(self))
+
+
+## About (playbook 6.3): opened from the front door and from a row in Settings.
+func open_about() -> void:
+	push_page(AboutScreen.create(self))
+
+
+## One license text (playbook 6.3): a page above About.
+func open_license(which: StringName) -> void:
+	push_page(LicenseScreen.create(self, which))
+
+
+## "Show me how" for a deal (RULES 17): a page above the play screen. It never touches a Game.
+func open_replay(replay_mode: StringName, replay_deal: int) -> void:
+	var screen: ReplayScreen = ReplayScreen.create(self, replay_mode, replay_deal)
+	push_page(screen)
+	screen.begin()
+
+
+## The deal number dialog of a mode (ARCH 3.5, RULES 21.2.4).
+func open_number_dialog(mode: StringName) -> void:
+	push_modal(DealNumberDialog.create(self, mode))
+
+
+## Statistics (RULES 14.4).
+func open_stats() -> void:
+	push_page(StatsScreen.create(self))
 
 
 ## The Continue card: the saved game on its play screen.

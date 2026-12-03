@@ -18,6 +18,7 @@ var daily_states: Dictionary = {}      # mode id to the state text shown
 var mode_buttons: Dictionary = {}      # mode id to its ChoiceButton
 var winnable_buttons: Dictionary = {}  # game id to its TapButton
 var random_buttons: Dictionary = {}    # game id to its TapButton
+var number_buttons: Dictionary = {}    # game id to its TapButton
 var back_button: TapButton = null
 
 var _ground: Panel = null
@@ -88,6 +89,7 @@ func refresh() -> void:
 	mode_buttons.clear()
 	winnable_buttons.clear()
 	random_buttons.clear()
+	number_buttons.clear()
 	if app.has_game():
 		_build_continue()
 	_build_daily()
@@ -143,8 +145,8 @@ func _button(box: Control, text: String, variation: StringName, on_tap: Callable
 func _build_continue() -> void:
 	var box: VBoxContainer = _card()
 	var game: Game = app.game
-	_label(box, Texts.CONTINUE, UiTheme.HEADING)
-	_label(box, "%s, deal %d" % [Texts.mode_name(game.mode), game.deal])
+	_label(box, Texts.GAME_IN_PROGRESS, UiTheme.HEADING)
+	_label(box, "%s, %s" % [Texts.mode_name(game.mode), Texts.deal_text(game.deal, not app.library.has(game.mode, game.deal))])
 	_label(box, "Score %d, %d moves" % [game.score(), game.move_count()], UiTheme.CAPTION)
 	continue_button = _button(box, Texts.CONTINUE, UiTheme.PRIMARY_BUTTON, app.continue_game)
 
@@ -219,6 +221,8 @@ func _build_game(game_id: StringName) -> void:
 	random_buttons[game_id] = _button(box, Texts.NEW_RANDOM, &"",
 			func() -> void: app.request_random(selected_mode(game_id)))
 	_label(box, Texts.RANDOM_NOTE, UiTheme.CAPTION)
+	number_buttons[game_id] = _button(box, Texts.TYPE_NUMBER, &"",
+			func() -> void: app.open_number_dialog(selected_mode(game_id)))
 
 
 ## The mode a game card is set to: the last one picked while the app ran, else its first.

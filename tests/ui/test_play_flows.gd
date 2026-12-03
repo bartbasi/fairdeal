@@ -197,23 +197,35 @@ func test_leaving_a_started_game_asks_first_and_counts_a_loss() -> void:
 	tap_pile(screen, 0)
 	assert_true(screen.game.started)
 	var played_mode: StringName = screen.game.mode
-	screen.ask_new_game()
+	screen.ask_end_game()
 	var dialog: ConfirmDialog = app.top_modal() as ConfirmDialog
 	assert_not_null(dialog)
+	assert_true(dialog.shows_text(Texts.END_TITLE))
 	assert_true(dialog.shows_text(Texts.END_TEXT))
+	assert_eq(Texts.END_TEXT, "It will count as not won.")
 	assert_not_null(dialog.button_named(Texts.END_BUTTON))
 	assert_not_null(dialog.button_named(Texts.KEEP_BUTTON))
 	assert_eq(app.progress.stats(played_mode).played, 0, "nothing is counted before the confirm")
 	dialog.close()   # keep playing
 	assert_not_null(app.game)
 	assert_eq(app.progress.stats(played_mode).played, 0)
-	screen.ask_new_game()
+	screen.ask_end_game()
 	(app.top_modal() as ConfirmDialog).confirm()
 	assert_eq(app.progress.stats(played_mode).played, 1, "a loss")
 	assert_eq(app.progress.stats(played_mode).won, 0)
 	assert_null(app.game)
 	assert_false(FileAccess.file_exists(DIR.path_join("game.json")))
 	assert_eq(store().load_progress().stats(played_mode).played, 1)
+	assert_eq(app.page_count(), 3, "the play screen stays under the end screen")
+	var ended: EndPanel = app.top_modal() as EndPanel
+	assert_not_null(ended, "End game opens the end screen (RULES 14.1.7)")
+	assert_true(ended.shows_text(Texts.GAME_ENDED))
+	assert_false(ended.shows_text(Texts.YOU_WON))
+	assert_not_null(ended.button_named(Texts.NEXT_DEAL))
+	assert_not_null(ended.button_named(Texts.PLAY_AGAIN))
+	assert_not_null(ended.button_named(Texts.SHOW_ME_HOW))
+	assert_not_null(ended.button_named(Texts.CHOOSE_GAME))
+	ended.choose_game()
 	assert_eq(app.page_count(), 2, "back on the game choice")
 	assert_eq(app.modal_count(), 0)
 
@@ -222,11 +234,12 @@ func test_a_game_never_started_ends_without_a_confirm_and_is_not_counted() -> vo
 	var app: App = _app_with_pages()
 	var screen: PlayScreen = start(&"freecell", app)
 	assert_false(screen.game.started)
-	screen.ask_new_game()
-	assert_eq(app.modal_count(), 0, "no confirm")
+	screen.ask_end_game()
+	assert_true(app.top_modal() is EndPanel, "no confirm, and the end screen shows (RULES 14.1.7)")
+	assert_eq(app.modal_count(), 1)
 	assert_eq(app.progress.stats(&"freecell").played, 0, "not counted (RULES 14.1.4)")
 	assert_null(app.game)
-	assert_eq(app.page_count(), 2)
+	assert_eq(app.page_count(), 3)
 
 
 func test_a_new_deal_over_a_started_game_asks_then_starts_it_and_counts_the_old_one_lost() -> void:
@@ -425,12 +438,12 @@ func test_back_opens_pause_then_closes_it_and_resume_closes_it() -> void:
 	assert_eq(app.top_page(), screen)
 
 
-func test_pause_has_resume_restart_new_game_main_menu_and_a_quiet_coffee_row() -> void:
+func test_pause_has_resume_restart_end_game_main_menu_and_a_quiet_coffee_row() -> void:
 	var app: App = make_app()
 	var screen: PlayScreen = start(&"klondike_1", app)
 	screen.open_pause()
 	var pause: PausePanel = app.top_modal() as PausePanel
-	for text: String in [Texts.RESUME, Texts.RESTART_DEAL, Texts.NEW_GAME, Texts.MAIN_MENU]:
+	for text: String in [Texts.RESUME, Texts.RESTART_DEAL, Texts.END_BUTTON, Texts.MAIN_MENU]:
 		assert_not_null(pause.button_named(text), text)
 	assert_not_null(pause.coffee_button)
 	assert_eq(pause.coffee_button.theme_type_variation, UiTheme.QUIET_BUTTON)
@@ -491,7 +504,7 @@ func test_the_no_moves_panel_offers_undo_restart_and_new_deal_and_shows_once() -
 		var panel: ModalPanel = app.top_modal() as ModalPanel
 		assert_not_null(panel, "the panel shows")
 		assert_true(panel.shows_text(Texts.NO_MORE_MOVES), "TriPeaks wording (RULES 7.5.3)")
-		for text: String in [Texts.UNDO, Texts.RESTART_DEAL, Texts.NEW_DEAL]:
+		for text: String in [Texts.UNDO, Texts.RESTART_DEAL, Texts.END_BUTTON]:
 			assert_not_null(panel.button_named(text), text)
 		panel.close()
 		assert_eq(app.modal_count(), 0, "closing returns to play")

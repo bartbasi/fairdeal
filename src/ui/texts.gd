@@ -16,7 +16,7 @@ const CHECK_YES: String = "Yes, you can still win from here."
 const CHECK_NO: String = "No, this position can't be won. Undo can take you back."
 const CHECK_UNSURE: String = "Not sure. We couldn't finish checking in time."
 const END_TITLE: String = "End this game?"
-const END_TEXT: String = "End this game? It will count as not won."
+const END_TEXT: String = "It will count as not won."
 const END_BUTTON: String = "End game"
 const KEEP_BUTTON: String = "Keep playing"
 const RESTART_TEXT: String = "Start this deal over? Hints you paid for stay paid."
@@ -30,21 +30,28 @@ const NOT_PLAYED: String = "Not played yet"
 const IN_PROGRESS: String = "In progress"
 const WON: String = "Won"
 const PLAYED: String = "Played"
-const FULL_HISTORY: String = "This game is too long to go on. Undo or Restart to keep playing."   # ARCH 4.2
+const FULL_HISTORY: String = "This game has reached its move limit. Use Undo or Restart deal to keep playing."   # RULES 8.1.5
 const DAMAGED: String = "This copy of Fair Deal Solitaire is damaged. Installing it again should fix it."
 
 # Ours.
 const PLAY: String = "Play"
+const SETTINGS: String = "Settings"
+const INFO: String = "Info"
+const ABOUT: String = "About"
+const STATISTICS: String = "Statistics"
 const BACK: String = "Back"
 const MENU: String = "Menu"
 const UNDO: String = "Undo"
 const FINISH: String = "Finish"
 const LOOKING: String = "Looking"
+const CHECKING: String = "Checking"   # RULES 21.3.1
 const PAUSED: String = "Paused"
 const RESUME: String = "Resume"
 const RESTART_DEAL: String = "Restart deal"
 const START_OVER: String = "Start over"
-const NEW_GAME: String = "New game"
+const GAME_ENDED: String = "Game ended"   # RULES 21.7.2
+const GAME_IN_PROGRESS: String = "Game in progress"   # RULES 21.2.2
+const SHOW_ME_HOW: String = "Show me how"
 const MAIN_MENU: String = "Main menu"
 const CONTINUE: String = "Continue"
 const DAILY_DEAL: String = "Daily Deal"
@@ -53,9 +60,21 @@ const CHOOSE_GAME: String = "Choose a game"
 const NEW_WINNABLE: String = "New winnable deal"
 const NEW_RANDOM: String = "New random deal"
 const NEXT_DEAL: String = "Next deal"
-const NEW_DEAL: String = "New deal"
 const YOU_WON: String = "You won"
 const NEW_BEST: String = "New best"
+
+# "Show me how" (RULES 17.4, ARCH 5.5). Cancel, Pause, Step and the move counter are ours.
+const SEARCHING: String = "Looking for a winning line"
+const CANT_BE_WON: String = "This deal can't be won. That's why our default deals are checked first."
+const NO_LINE_IN_TIME: String = "We couldn't find a winning line in time."
+const REPLAY_FAILED: String = "This replay could not be played in this copy of Fair Deal Solitaire. Installing the app again should fix it."
+const CANCEL: String = "Cancel"
+const PAUSE: String = "Pause"
+const STEP: String = "Step"
+
+# The deal number dialog (ARCH 3.5). The hint line is ARCH 3.5's; "Type a number" is RULES 21.2.4.
+const TYPE_NUMBER: String = "Type a number"
+const NUMBER_HINT: String = "Type a number from 1 to 999999."
 
 const GAMES: Array[StringName] = [&"klondike", &"spider", &"freecell", &"tripeaks"]
 
@@ -139,5 +158,17 @@ static func hint_label() -> String:
 	return "Hint %d" % Scoring.HINT_COST
 
 
-static func check_label() -> String:
-	return "Can I still win? %d" % Scoring.CHECK_COST
+## `stacked` breaks the label in two for a 160 lpx button: "Can I still" over "win? 20". On a wide
+## button it is one line.
+static func check_label(stacked: bool = false) -> String:
+	return ("Can I still\nwin? %d" if stacked else "Can I still win? %d") % Scoring.CHECK_COST
+
+
+## RULES 3.1.5, 21.3.2: "deal 4417", or "deal 4417 (Random)" for a deal not in the library.
+static func deal_text(deal: int, random: bool, capital: bool = false) -> String:
+	return "%s %d%s" % ["Deal" if capital else "deal", deal, " (Random)" if random else ""]
+
+
+## RULES 6.4.9: N is the limit that refused the move.
+static func over_limit(limit: int) -> String:
+	return "You can move up to %d card%s right now." % [limit, "" if limit == 1 else "s"]

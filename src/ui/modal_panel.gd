@@ -10,6 +10,8 @@ const SIDE_MARGIN: float = 48.0
 const GAP: int = 24
 
 var app: App = null
+## A panel with a text field sits in the upper half, clear of the phone's keyboard.
+var top_aligned: bool = false
 
 var _scrim: Panel = null
 var _center: CenterContainer = null
@@ -41,7 +43,7 @@ func apply_layout(window: Vector2, safe: Rect2) -> void:
 	position = Vector2.ZERO
 	size = window
 	_center.position = safe.position
-	_center.size = safe.size
+	_center.size = Vector2(safe.size.x, safe.size.y * 0.5) if top_aligned else safe.size
 	_panel.custom_minimum_size.x = minf(WIDTH_MAX, safe.size.x - 2.0 * SIDE_MARGIN)
 
 
