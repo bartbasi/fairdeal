@@ -18,6 +18,7 @@ Changes since hard stop A:
 - 2026-12-03: New section 21 holds the words on the menus, the play screen, Pause and the end screens, reviewed from the build. Wording changes, with no change to any rule of play: the Pause row that ends a game is "End game" (14.1.2 and 17.1 said "Give up"); the end confirm asks its question once (14.1.3); the no moves panels offer End game instead of New deal (7.5.3, 8.6.1); the FreeCell limit message says "1 card" when the limit is 1, and names the limit that refused the move (6.4.9). New rules: 8.1.5 (a full history) and 14.1.7 (the end screen after End game).
 - 2026-12-03, after the first QA round (docs/reviews/qa-2026-12-03.md): 10.4.2 now names the Spider exception that 10.3.7 item 3 always meant, so the two agree (QA L1); the build already follows it. 4.2.3 and 8.1.3 stand as written for the Draw 3 waste fan (QA M1). 18.2 gains a line on what to expect from the check and hints in Spider 4 suits. No rule of play changed.
 - 2026-12-03: Bart answered every question of 0.5 as recommended. They moved to 0.4 in the same order: 0.5.1 to 0.5.6 are now 0.4.2 to 0.4.7, and a citation of an old number means the new one. 20.3.4 now states the approved status and the blind check that gates release. New 0.4.8 and 21.8: About's offline text names all three buttons that open another app. 18.1's note to the ui-engineer, 20.1.2, 20.6.4 and 21.4.4 point to the new numbers. LATER.md is brought in line. No rule of play changed.
+- 2026-12-03, answering the architect's ARCH 16 Q18 to Q20: 18.1 now builds its list of modes with levels from the library, and leaves both level paragraphs out when no mode has levels (Q18). New 20.6.5: the deal number dialog shows no level (Q19). 20.10.3 and 20.10.5 now say the same thing: the level tool writes no levels for a mode under the floor, and a file holding levels that break the floor is damaged (Q20). 20.3.1 says a mode shows levels when its library holds them. 20.3.4 names the build the blind check is played on and says that taking a mode's levels away is a data change only. No rule of play changed.
 
 ### 0.1 Decisions the brief asked for
 
@@ -971,9 +972,16 @@ Winnable deals are the default. Before a winnable deal ships, our solver has pla
 
 Random deals are any shuffle at all. Some of them can't be won by anyone.
 
-In Klondike, FreeCell and Spider 2 suits, winnable deals have a level: Easier or Harder. Our solver tries a quick search first, and a bigger one only when the quick one fails. Easier means the quick search won the deal. Harder means it needed the bigger one. It compares deals of the same game and mode only. The solver sees every card, even the face-down ones, and you don't, so a deal can feel harder or easier than its level. Both can be won. Random deals have no level, and some of them are harder than any winnable deal.
+In {modes with levels}, winnable deals have a level: Easier or Harder. Our solver tries a quick search first, and a bigger one only when the quick one fails. Easier means the quick search won the deal. Harder means it needed the bigger one. A level compares deals of the same game and mode only. The solver sees every card, even the face-down ones, and you don't, so a deal can feel harder or easier than its level. Both can be won. Random deals have no level, and some of them are harder than any winnable deal.
 
-Spider 1 suit, Spider 4 suits and TriPeaks have no levels: there the quick search won almost every deal, or almost none, or is the only search. [Approved for these modes (0.4.4). If the blind check takes a mode's levels away (20.3.4), the ui-engineer changes this paragraph and the one above to name the modes as 20.3.2 then stands.]
+Deals in the other games and modes have no levels.
+
+[For the ui-engineer, not shown. The two paragraphs above follow the library, so taking a mode's levels away after the blind check (20.3.4) changes no words and no code:
+- {modes with levels} is built when Info opens, from the modes whose library has levels (20.3.1). Go through the games in the order of 1.10: Klondike, Spider, FreeCell, TriPeaks. When every mode of a game has levels, name the game alone: "Klondike", "FreeCell". Otherwise name each of its modes that has levels by its full name (1.10): "Klondike Draw 1", "Spider 2 suits".
+- Join the names as in plain English, with no comma before "and": one name alone; two as "A and B"; three or more as "A, B and C".
+- With today's data the paragraph starts "In Klondike, Spider 2 suits and FreeCell, winnable deals have a level".
+- "Deals in the other games and modes have no levels." shows only while at least one mode has no levels. With today's data that is always so.
+- When no mode has levels, both paragraphs are left out, with nothing in their place. Info then says nothing about levels, just as the game cards show no level row.]
 
 Restart takes you back to the start of the same deal. Undo is free and has no limit.
 
@@ -1192,7 +1200,7 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 ### 20.3 Which modes show levels
 
-**20.3.1** A mode shows levels when both its levels pass the floor (20.2.5). A mode that does not shows no levels: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the solver did not show.
+**20.3.1** A mode shows levels when its library holds levels. The level tool writes them only for a mode whose solver plan has more than one search (20.2.3) and whose two levels both pass the floor (20.2.5), and Bart can take a mode's levels away after the blind check (20.3.4). A mode without levels shows none: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the solver did not show.
 
 **20.3.2** The result, measured on all 5,000 deals of each mode and checked deal by deal on 2026-12-03:
 
@@ -1215,8 +1223,9 @@ Klondike needs its own number: a search step there is not a move, because the dr
 **20.3.4** Bart approved levels in these four modes on 2026-12-03 (0.4.4), and they are built now. One step stands between them and players, the blind check (0.4.6):
 - No build that shows a level is released until the check is done.
 - The DM has picked 16 library deals with our own seeded generator: 2 Easier and 2 Harder from each of Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. The DM holds the list and the key, mixes their order and does not say which is which.
-- The check runs once the next build is on Bart's phone. Bart sees no level while he plays these deals, so the check stays blind. He types each number, plays it (over a few days: Spider 2 suits deals are long), and notes whether he won and whether it felt easier, harder or about the same.
+- Bart plays the check on his phone, on a build made before any level shows on a screen (commit f247e7b), so the check stays blind. He types each number, plays it (over a few days: Spider 2 suits deals are long), and notes whether he won and whether it felt easier, harder or about the same.
 - Sixteen deals prove nothing by themselves. But a mode where the Harder deals did not feel harder loses its levels: it shows none, as in 20.3.1, and the table in 20.3.2 changes to say so. If that happens in every mode, version 1 has no levels at all.
+- Taking a mode's levels away is a data change only: the level tool rewrites that mode's levels as empty (ARCH 6.6). No code and no words change, because every screen, Info included (18.1), asks the library which modes have levels.
 - Why: in all four modes the split reflects the solver's plan, and nobody has yet checked that it matches how deals feel to a person (20.1.2).
 
 ### 20.4 How the player chooses
@@ -1263,6 +1272,8 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 **20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "FreeCell (Easier)", before it is played (0.4.5). A daily mode without levels shows its name alone.
 
+**20.6.5** The deal number dialog (ARCH 3.5) shows no level. Once a valid number is typed, it shows only the winnable or random line of 2.5. The level shows on the play screen as soon as the deal starts (20.6.1). Reason: the dialog answers one question, whether the number is winnable, and a player who wants a level picks it on the game card (20.4).
+
 ### 20.7 The daily deal
 
 **20.7.1** A daily deal's level is whatever that day's deal has (16.12). It is shown (20.6). It is never filtered: the level choice never changes which deal is the daily.
@@ -1289,11 +1300,11 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 **20.10.2** A saved level position past the end of its list is taken modulo the list's size, as positions are today. A saved position of a level list that no longer exists is ignored.
 
-**20.10.3** In a mode with levels, every library deal has exactly one level, and each level holds at least a tenth of the mode's deals (20.2.5). A library file that breaks this is damaged, and the game shows the damaged message (ARCH 6.4).
+**20.10.3** In a mode with levels, every library deal has exactly one level, and each level holds at least a tenth of the mode's deals (20.2.5). The level tool never writes levels that break this: for a mode that fails the floor, or has only one search, it writes no levels (an empty levels string, ARCH 6.6). So a library file that holds levels breaking this did not come from the tools. It is damaged, and the game shows the damaged message (ARCH 6.4).
 
 **20.10.4** A level can be checked again by solving its deal afresh with the generator's limits, which shows which search won. Recommended: the release check (verify.gd with `--resolve`) confirms the level of each deal it re-solves. In the modes whose first search is a beam, rerunning only that first search would check every deal's level (under an hour per Klondike mode); whether to do that is the DM's and Bart's call.
 
-**20.10.5** A test library is held to the same floor. A mode whose test library has a level under its floor shows no levels.
+**20.10.5** A test library is held to the same floor, in the same way as 20.10.3. When the level tool makes it, a mode whose computed levels would put a level under the floor gets no levels, so that mode shows none. A test library file that holds levels breaking the floor is damaged, like any other library file.
 
 ## 21. Words on the screens
 
