@@ -39,6 +39,7 @@ class ErrorCatcher extends Logger:
 
 
 var _catcher: ErrorCatcher = ErrorCatcher.new()
+var _opened: PackedStringArray = PackedStringArray()
 
 
 func _initialize() -> void:
@@ -115,12 +116,26 @@ func _test_method_names(script: GDScript) -> PackedStringArray:
 func _run_test(script: GDScript, method_name: String) -> PackedStringArray:
 	var test: BaseTest = script.new()
 	_catcher.take()
+	# No test may open a real address. A test that means to open one puts its own
+	# recorder in Links.opener in before_each().
+	_opened = PackedStringArray()
+	Links.opener = _refuse_open
 	test.before_each()
 	test.call(method_name)
 	test.after_each()
+	Links.opener = Callable()
 	var problems: PackedStringArray = test.failures.duplicate()
 	problems.append_array(_catcher.take())
+	for url: String in _opened:
+		problems.append("opened %s with no recorder set in Links.opener" % url)
 	return problems
+
+
+## Stands in for the phone while a test runs, so a stray Links.open() fails the test
+## and opens nothing. A method, not a lambda: a lambda left in a static var can crash
+## the engine on quit (docs/ARCHITECTURE.md section 11).
+func _refuse_open(url: String) -> void:
+	_opened.append(url)
 
 
 func _print_failure(path: String, method_name: String, problems: PackedStringArray) -> void:

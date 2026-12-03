@@ -16,6 +16,8 @@ const LARGE_PEEK: float = 66.0
 
 const EPS: float = 0.01
 
+static var _library: DealLibrary = null
+
 
 static func cover(mode: StringName, large: bool = false, left_handed: bool = false) -> TableLayout:
 	return TableLayout.build_sized(mode, COVER_VIEWPORT, COVER_SAFE, LARGE_STRIP if large else NORMAL_STRIP, LARGE_PEEK if large else NORMAL_PEEK, left_handed)
@@ -146,3 +148,10 @@ static func problems(layout: TableLayout, board: Board) -> PackedStringArray:
 			if found != expect:
 				out.append("hit on card %d of pile %d gave %s" % [index, pile, found])
 	return out
+
+
+## The real deal library, read once for the whole run (it takes a moment to load).
+static func library() -> DealLibrary:
+	if _library == null:
+		_library = DealLibrary.load_from()
+	return _library

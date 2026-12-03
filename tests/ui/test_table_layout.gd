@@ -214,6 +214,146 @@ func test_the_top_card_is_always_whole() -> void:
 		assert_true(ys[ys.size() - 1] + layout.card_size.y <= layout.columns.size.y + 0.001, "the whole top card is on the table")
 
 
+# The compact marks of ARCH 9.3 and 9.5 step 6 --------------------------------------------------
+
+
+## A Spider board with one column holding `cards` in C0, as the slice's Long columns view does.
+func _board_with_column(cards: PackedInt32Array) -> Board:
+	var board: Board = Board.new(&"spider_4")
+	board.set_pile(1, cards)
+	return board
+
+
+## The uids of the compact cards in C0 of a layout, in column order.
+func _compact_indexes(layout: TableLayout, board: Board, pile: int) -> Array[int]:
+	var placements: Dictionary = layout.placements(board)
+	var result: Array[int] = []
+	for k: int in board.size(pile):
+		var entry: Dictionary = placements[Card.uid(board.card(pile, k))]
+		if entry["compact"]:
+			result.append(k)
+	return result
+
+
+func test_every_placement_has_a_bool_compact_mark() -> void:
+	for mode: StringName in Modes.ALL:
+		var board: Board = Deal.layout(mode, 4417)
+		for layout: TableLayout in Helper.all_layouts(mode):
+			var placements: Dictionary = layout.placements(board)
+			for key: Variant in placements:
+				var entry: Dictionary = placements[key]
+				assert_true(entry.has("compact"), "%s: a compact key on every placement" % mode)
+				assert_eq(typeof(entry["compact"]), TYPE_BOOL, "%s: compact is a bool" % mode)
+
+
+func test_the_long_columns_design_column_at_large_marks_the_14_cards_below_full_index() -> void:
+	var layout: TableLayout = Helper.cover(&"spider_4", true)
+	var board: Board = _board_with_column(_column(5, 25))
+	var marked: Array[int] = _compact_indexes(layout, board, 1)
+	var expected: Array[int] = []
+	for k: int in range(5, 19):
+		expected.append(k)
+	assert_eq(marked, expected, "the 14 face up cards at 66 lpx, 5 face down and the top 11 face up cards are not compact")
+	var placements: Dictionary = layout.placements(board)
+	var top: Dictionary = placements[Card.uid(board.card(1, 29))]
+	assert_false(top["compact"], "the top card is never compact")
+
+
+func test_the_design_column_at_normal_marks_nothing() -> void:
+	var layout: TableLayout = Helper.cover(&"spider_4", false)
+	for up: int in [1, 2, 25, 35, 60, 99]:
+		var board: Board = _board_with_column(_column(5, up))
+		assert_eq(_compact_indexes(layout, board, 1).size(), 0, "Normal, %d face up: never compact, even when squeezed" % up)
+
+
+func test_a_column_that_fits_at_large_marks_nothing() -> void:
+	var layout: TableLayout = Helper.cover(&"spider_4", true)
+	for up: int in [1, 2, 10, 19]:
+		var board: Board = _board_with_column(_column(5, up))
+		assert_eq(_compact_indexes(layout, board, 1).size(), 0, "Large, %d face up fits at full index" % up)
+
+
+func test_edge_only_cards_are_compact_too() -> void:
+	# ARCH 9.3: compact means an offset below strip_height, TIGHT and the last step included.
+	var layout: TableLayout = Helper.cover(&"spider_4", true)
+	var board: Board = _board_with_column(_column(5, 36))
+	var marked: Array[int] = _compact_indexes(layout, board, 1)
+	var steps: PackedFloat32Array = _steps(layout.fan_offsets(board.cards(1), layout.columns.size.y))
+	assert_true(_count_of(steps, 24.0, 5) > 0, "this column reaches the edge only step")
+	for k: int in board.size(1):
+		var is_marked: bool = marked.has(k)
+		if k < 5 or k == board.size(1) - 1:
+			assert_false(is_marked, "face down cards and the top card are never compact: %d" % k)
+		else:
+			assert_true(is_marked, "every face up card above 110 lpx of offset is compact: %d" % k)
+	var spread: TableLayout = Helper.cover(&"spider_4", true)
+	var long_board: Board = _board_with_column(_column(4, 100))
+	var long_marked: Array[int] = _compact_indexes(spread, long_board, 1)
+	assert_eq(long_marked.size(), 99, "the last step's offsets are below 110, so all 99 below the top are compact")
+
+
+func test_compact_is_exactly_an_offset_below_strip_on_a_face_up_card() -> void:
+	for large: bool in [false, true]:
+		var layout: TableLayout = Helper.cover(&"spider_4", large)
+		for up: int in [3, 12, 19, 20, 25, 31, 32, 40, 80, 99]:
+			var cards: PackedInt32Array = _column(mini(5, 104 - up), up)
+			var board: Board = _board_with_column(cards)
+			var placements: Dictionary = layout.placements(board)
+			for k: int in cards.size():
+				var entry: Dictionary = placements[Card.uid(cards[k])]
+				var expect: bool = false
+				if large and k < cards.size() - 1 and Card.is_up(cards[k]):
+					var next: Dictionary = placements[Card.uid(cards[k + 1])]
+					var step: float = (next["rect"] as Rect2).position.y - (entry["rect"] as Rect2).position.y
+					expect = step < layout.strip - 0.001
+				assert_eq(entry["compact"], expect, "large %s, %d face up, card %d" % [large, up, k])
+
+
+func test_the_marks_change_no_offset() -> void:
+	# The compact rule must not move a card or change how many fit: same rects as fan_offsets.
+	for large: bool in [false, true]:
+		var layout: TableLayout = Helper.cover(&"spider_4", large)
+		var cards: PackedInt32Array = _column(5, 28)
+		var board: Board = _board_with_column(cards)
+		var ys: PackedFloat32Array = layout.fan_offsets(cards, layout.columns.size.y)
+		var placements: Dictionary = layout.placements(board)
+		for k: int in cards.size():
+			var rect: Rect2 = placements[Card.uid(cards[k])]["rect"]
+			assert_near(rect.position.y, layout.pile_rects[1].position.y + ys[k], 0.001)
+			assert_eq(rect, layout.card_rect(board, 1, k))
+
+
+func test_only_column_piles_have_compact_cards() -> void:
+	for mode: StringName in Modes.ALL:
+		for number: int in DEAL_NUMBERS:
+			var board: Board = Deal.layout(mode, number)
+			for layout: TableLayout in Helper.all_layouts(mode):
+				var placements: Dictionary = layout.placements(board)
+				for key: Variant in placements:
+					var entry: Dictionary = placements[key]
+					var pile: int = entry["pile"]
+					if board.kind(pile) != Board.Kind.COLUMN:
+						assert_false(entry["compact"], "%s: pile %d is not a column" % [mode, pile])
+					elif not Card.is_up(entry["card"]):
+						assert_false(entry["compact"], "%s: a face down card is never compact" % mode)
+					elif board.card(pile, board.size(pile) - 1) == entry["card"]:
+						assert_false(entry["compact"], "%s: the top card is never compact" % mode)
+
+
+func test_large_klondike_and_freecell_columns_mark_the_squeezed_cards() -> void:
+	# The rule is the same in every game: Klondike 6 down and 13 up fits at Large on the cover?
+	# 6 x 24 + 12 x 110 + 200 = 1,664, in 1,990 or so: it fits, so nothing is compact.
+	var layout: TableLayout = Helper.cover(&"klondike_1", true)
+	var board: Board = Board.new(&"klondike_1")
+	board.set_pile(6, _column(6, 13))
+	assert_eq(_compact_indexes(layout, board, 6).size(), 0, "a column that fits has no compact card")
+	board.set_pile(6, _column(6, 24))
+	var marked: Array[int] = _compact_indexes(layout, board, 6)
+	assert_true(marked.size() > 0, "a long Large column squeezes and marks")
+	for k: int in marked:
+		assert_true(k >= 6 and k < 29, "only face up cards that are not the top: %d" % k)
+
+
 func test_an_empty_and_a_one_card_column() -> void:
 	var layout: TableLayout = Helper.cover(&"spider_4")
 	assert_eq(layout.fan_offsets(PackedInt32Array(), 1000.0).size(), 0)

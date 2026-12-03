@@ -95,12 +95,46 @@ static func pile_total(mode_id: StringName) -> int:
 ## Offsets, from the top of the column, of every card of a column that has `available`
 ## lpx of height, by the compression rule of ARCH 9.5. The card height is card_size.y.
 func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Array:
-	var n: int = cards.size()
+	return _offsets_of(_fan_steps(cards, available), cards.size())
+
+
+## Which cards of a column are compact (ARCH 9.3, 9.5 step 6): face up, not the top card,
+## with an offset to the card above that ended below `strip`, while `peek` is below `strip`.
+## One byte per card, 1 for compact. Normal never has any, since its two heights are equal.
+func compact_marks(cards: PackedInt32Array, available: float) -> PackedByteArray:
+	return _marks_of(cards, _fan_steps(cards, available))
+
+
+## Offsets from the top of the column of its n cards, from the steps between them.
+func _offsets_of(steps: PackedFloat32Array, n: int) -> PackedFloat32Array:
 	var ys: PackedFloat32Array = PackedFloat32Array()
 	ys.resize(n)
-	if n == 0:
-		return ys
+	var y: float = 0.0
+	for i: int in n:
+		ys[i] = y
+		if i < steps.size():
+			y += steps[i]
+	return ys
+
+
+func _marks_of(cards: PackedInt32Array, steps: PackedFloat32Array) -> PackedByteArray:
+	var marks: PackedByteArray = PackedByteArray()
+	marks.resize(cards.size())
+	if peek >= strip:
+		return marks
+	for i: int in steps.size():
+		if Card.is_up(cards[i]) and steps[i] < strip:
+			marks[i] = 1
+	return marks
+
+
+## The offset from each card to the next one, by the order of ARCH 9.5 steps 1 to 5.
+## One entry less than there are cards.
+func _fan_steps(cards: PackedInt32Array, available: float) -> PackedFloat32Array:
+	var n: int = cards.size()
 	var steps: PackedFloat32Array = PackedFloat32Array()   # steps[i]: from card i to card i + 1
+	if n == 0:
+		return steps
 	steps.resize(n - 1)
 	var is_up: PackedByteArray = PackedByteArray()
 	is_up.resize(n - 1)
@@ -140,15 +174,11 @@ func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Arra
 		for i: int in n - 1:
 			if is_up[i] == 1:
 				steps[i] = each
-	var y: float = 0.0
-	for i: int in n:
-		ys[i] = y
-		if i < n - 1:
-			y += steps[i]
-	return ys
+	return steps
 
 
-## The shape TableView.show_cards() takes: card uid to {"card", "rect", "z", "pile"}.
+## The shape TableView.show_cards() takes: card uid to {"card", "rect", "z", "pile", "compact"}.
+## "compact" is true for the face up column cards that show the compact face (ARCH 9.5 step 6).
 func placements(board: Board) -> Dictionary:
 	var result: Dictionary = {}
 	for pile: int in board.pile_count():
@@ -157,25 +187,31 @@ func placements(board: Board) -> Dictionary:
 			continue
 		var base: Rect2 = pile_rects[pile]
 		var offsets: PackedFloat32Array = PackedFloat32Array()
+		var marks: PackedByteArray = PackedByteArray()
 		var shown_from: int = 0
 		var fans: bool = Modes.draw_count(mode) == 3
 		var kind: Board.Kind = board.kind(pile)
 		if kind == Board.Kind.COLUMN:
-			offsets = fan_offsets(board.cards(pile), _y1 - _col_top)
+			var column: PackedInt32Array = board.cards(pile)
+			var steps: PackedFloat32Array = _fan_steps(column, _y1 - _col_top)
+			offsets = _offsets_of(steps, n)
+			marks = _marks_of(column, steps)
 		elif kind == Board.Kind.WASTE and fans:
 			shown_from = maxi(0, n - WASTE_SHOWN)
 		for k: int in n:
 			var card: int = board.card(pile, k)
 			var rect: Rect2 = base
 			var z: int = k + 1
+			var compact: bool = false
 			if kind == Board.Kind.COLUMN:
 				rect.position.y += offsets[k]
+				compact = marks[k] == 1
 			elif kind == Board.Kind.WASTE and fans:
 				if k >= shown_from:
 					rect.position.x += _fan_dir * WASTE_FAN * pitch * float(k - shown_from)
 			elif kind == Board.Kind.SPOT:
 				z = _spot_row[pile]
-			result[Card.uid(card)] = {"card": card, "rect": rect, "z": z, "pile": pile}
+			result[Card.uid(card)] = {"card": card, "rect": rect, "z": z, "pile": pile, "compact": compact}
 	return result
 
 
