@@ -195,3 +195,23 @@ The first 100 proven deals of each mode in the long run are exactly the 100 deal
 ## 11. Q6: re-verifying the library
 
 Replaying every stored line through `Rules` from `Deal.layout()` to a win (tools/deals/verify.gd) is a complete proof that each deal is winnable, and it took about 0.1 to 1 second per mode for 100 deals. The re-solve of a sample (`--resolve`) shows the solver is still deterministic and finds the very same lines, which catches any drift in the solver or the rules. I recommend the replay of every line as the release check, with a re-solve sample of 20 per mode beside it.
+
+## 12. Full run, 2026-11-12 to 2026-11-13
+
+The long library run, as measured. It ran on this PC with 8 shards per mode, one mode at a time, while other work shared the machine. Wall times come from the run log (`%APPDATA%\Godot\app_userdata\Fair Deal Solitaire\deals_run\run.log`). The other numbers come from the merge reports.
+
+| Mode | Wall time | Candidates solved | Candidates used | Proven winnable |
+|---|---|---|---|---|
+| TriPeaks | 12 min 51 s | 6,000 | 5,538 | 5,000 (90.3%) |
+| Spider 1 suit | 26 min 8 s | 5,300 | 5,073 | 5,000 (98.6%) |
+| FreeCell | 41 min 42 s | 5,200 | 5,047 | 5,000 (99.1%) |
+| Spider 2 suits | 3 h 49 min | 6,600 | 5,887 | 5,003 (85.0%) |
+| Klondike Draw 3 | 4 h 17 min | 7,900 | 7,493 | 5,000 (66.7%) |
+| Klondike Draw 1 | 3 h 54 min | 6,800 | 6,180 | 5,000 (80.9%) |
+| Spider 4 suits | 10 h 38 min | 10,300 | 9,669 | 5,000 (51.7%) |
+| All seven | 24 h 0 min | 48,100 | 44,887 | |
+
+- **Candidates solved** is the run's `--until` (section 10). **Candidates used** is how far the merge walked, in candidate order, to reach 5,000 proven deals. The rest is the margin.
+- **Spider 2 suits** proved 5,003 deals. 3 were left out because their lines are over 2,000 moves (`DealLibrary.MAX_LINE_MOVES`), so it holds 5,000 like every other mode: 35,000 deals in all.
+- **Proven lost:** Klondike Draw 3 547 (7.3%), Draw 1 86 (1.4%), none elsewhere. Every other candidate that was not proven stopped at the node limit ("not sure").
+- **Against the estimate in section 5:** 44,887 candidates used against about 44,750 expected. The candidates used took 175 process hours against about 132, and the run took 24 hours of wall time against 16 to 17. Each process ran at about 40 to 60% of its section 3 speed (the merge reports' nodes per second), against 60 to 95% in phase 4, because other work shared the machine.

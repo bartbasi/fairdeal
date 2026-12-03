@@ -66,23 +66,38 @@ static func record_text(k: int, deal: int, result: SolveResult) -> String:
 
 ## Writes text to path by way of path.tmp, read back and compared, then renamed into
 ## place. JsonFile.write_atomic() writes inside user:// only, and the library lives in the
-## project, so the tools do their own. False on any failure.
+## project, so the tools do their own. On any failure, a failed rename included, it removes
+## the .tmp, prints the file and the reason, and returns false, so the tool can stop with a
+## nonzero exit code. A .tmp left in data/deals/ would ship (ARCH 6.5, security review N3).
 static func write_text(path: String, text: String) -> bool:
 	var absolute: String = ProjectSettings.globalize_path(path)
 	DirAccess.make_dir_recursive_absolute(absolute.get_base_dir())
 	var tmp: String = absolute + ".tmp"
 	var file: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
-		return false
+		return _write_failed(absolute, "the temporary file cannot be opened")
 	file.store_string(text)
 	file.flush()
 	file.close()
 	if FileAccess.get_file_as_string(tmp) != text:
-		DirAccess.remove_absolute(tmp)
-		return false
+		return _write_failed(absolute, "the temporary file did not read back the same")
 	if FileAccess.file_exists(absolute):
 		DirAccess.remove_absolute(absolute)
-	return DirAccess.rename_absolute(tmp, absolute) == OK
+	if DirAccess.rename_absolute(tmp, absolute) != OK:
+		return _write_failed(absolute, "the temporary file cannot be renamed into place")
+	return true
+
+
+## Removes absolute.tmp when it is there, prints why the write failed, and returns false.
+static func _write_failed(absolute: String, why: String) -> bool:
+	var tmp: String = absolute + ".tmp"
+	if FileAccess.file_exists(tmp):
+		DirAccess.remove_absolute(tmp)
+	if FileAccess.file_exists(tmp):
+		printerr("cannot write %s: %s, and %s cannot be removed. Delete it by hand." % [absolute, why, tmp])
+	else:
+		printerr("cannot write %s: %s" % [absolute, why])
+	return false
 
 
 ## Sorted ascending copy.

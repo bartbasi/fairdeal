@@ -86,6 +86,46 @@ func test_the_shipped_library_loads_with_no_problems() -> void:
 			assert_eq(daily, 0, "%s has no daily list" % mode)
 
 
+## data/deals/ holds the seven mode folders and nothing else, and each holds exactly its
+## deals.json and the lines chunks its deal count needs (ARCH 6.5, security review N3). The
+## export ships everything under data/, so a leftover .tmp, any other file or a subfolder
+## would ship. Godot makes no .uid or .import file for these .json files (checked with a
+## full import on 2026-11-17), so those are refused too. Hidden files count.
+func test_the_library_folder_holds_only_library_files() -> void:
+	var root: String = "res://data/deals"
+	var modes: PackedStringArray = PackedStringArray()
+	for mode: StringName in Modes.ALL:
+		modes.append(String(mode))
+	modes.sort()
+	assert_eq(_names(root, true), modes, "the folders in data/deals/")
+	assert_eq(_names(root, false), PackedStringArray(), "the files directly in data/deals/")
+	var library: DealLibrary = DealLibrary.load_from()
+	for mode: StringName in Modes.ALL:
+		var folder: String = root.path_join(String(mode))
+		var expected: PackedStringArray = PackedStringArray(["deals.json"])
+		var chunk: int = 0
+		while chunk * DealLibrary.CHUNK < library.size(mode):
+			expected.append("lines_%03d.json" % chunk)
+			chunk += 1
+		expected.sort()
+		assert_true(chunk > 0, "%s has a library" % mode)
+		assert_eq(_names(folder, false), expected, "the files in data/deals/%s/" % mode)
+		assert_eq(_names(folder, true), PackedStringArray(), "the folders in data/deals/%s/" % mode)
+
+
+## The sorted names in a folder, hidden ones included: its folders when folders is true,
+## else its files.
+func _names(path: String, folders: bool) -> PackedStringArray:
+	var dir: DirAccess = DirAccess.open(path)
+	if dir == null:
+		fail("cannot open " + path)
+		return PackedStringArray()
+	dir.include_hidden = true
+	var names: PackedStringArray = dir.get_directories() if folders else dir.get_files()
+	names.sort()
+	return names
+
+
 ## A fixed sample of 20 stored lines per mode plays from the deal to a win through Rules
 ## (tools/deals/verify.gd checks every line).
 func test_a_sample_of_shipped_lines_replays_to_a_win() -> void:

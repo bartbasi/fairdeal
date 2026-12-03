@@ -4,7 +4,8 @@ extends SceneTree
 ## Writes one mode's library from the generator's work files (ARCH 6.1, 6.2, 6.5). It
 ## walks the candidates in order and keeps the proven ones, up to the target. So the
 ## library is the same however many shards ran. It writes nothing unless every candidate
-## up to the target's last one is done, and prints a report of that stretch.
+## up to the target's last one is done and every record it uses passes check(), and
+## prints a report of that stretch. Exit code 0 when the library was written.
 ##
 ##   godot --headless --path . --script res://tools/deals/merge.gd -- --mode=spider_4 --shards=8 --target=5000
 ##
@@ -37,7 +38,13 @@ func _run() -> int:
 	var out: String = options.get("out", Common.DEALS_ROOT)
 	var records: Dictionary = {}
 	for s: int in shards:
-		records.merge(Common.read_records(Common.shard_path(work, mode, s, shards)))
+		var path: String = Common.shard_path(work, mode, s, shards)
+		var shard_records: Dictionary = Common.read_records(path)
+		for key: Variant in shard_records:
+			if not records.has(key):  # when two files hold a candidate, the first one counts
+				var record: Dictionary = shard_records[key]
+				record["file"] = ProjectSettings.globalize_path(path)
+				records[key] = record
 	var used: Array[Dictionary] = []
 	var deals: PackedInt32Array = PackedInt32Array()
 	var lines: PackedStringArray = PackedStringArray()
@@ -51,22 +58,61 @@ func _run() -> int:
 			return 1
 		var record: Dictionary = records[k]
 		used.append(record)
-		if record["outcome"] == "W":
-			var text: String = record["line"]
-			if text.length() > DealLibrary.MAX_LINE_MOVES * 3:
-				too_long += 1
-			else:
-				deals.append(record["deal"])
-				lines.append(text)
+		if keeps(record):
+			deals.append(record["deal"])
+			lines.append(record["line"])
+		elif record["outcome"] == "W":
+			too_long += 1
 		k += 1
+	var problem: String = check(mode, used)
+	if not problem.is_empty():
+		printerr("merge: %s: %s. Nothing was written." % [mode, problem])
+		return 1
 	var report: String = _report(mode, used, too_long)
 	if not _write_library(out, mode, deals, lines):
 		printerr("merge: could not write the library files")
 		return 1
 	print(report)
-	Common.write_text(work.path_join(String(mode)).path_join("report.txt"), report + "\n")
+	if not Common.write_text(work.path_join(String(mode)).path_join("report.txt"), report + "\n"):
+		printerr("merge: the library files are written, but the report is not")
+		return 1
 	print("merge: wrote %d deals of %s to %s" % [deals.size(), mode, ProjectSettings.globalize_path(out.path_join(String(mode)))])
 	return 0
+
+
+## True when the record goes into the library: a proven deal whose line is at most
+## DealLibrary.MAX_LINE_MOVES moves.
+static func keeps(record: Dictionary) -> bool:
+	return record["outcome"] == "W" and String(record["line"]).length() <= DealLibrary.MAX_LINE_MOVES * 3
+
+
+## The first problem with the records the merge uses, or "" when there is none (ARCH 6.5,
+## security review L6). used[k] is the record of candidate k, for k from 0 up. Every
+## record's deal must be a deal number, differ from every earlier record's, and equal
+## candidate k's deal (Limits.candidates()). The line of every record the library keeps
+## must play from the deal to a win through Rules (Solver.wins()). A problem names the work
+## file (the record's "file"), the candidate and the deal.
+static func check(mode: StringName, used: Array[Dictionary]) -> String:
+	if used.size() > Deal.MAX - Deal.MIN + 1:
+		return "%d records, more than there are deal numbers" % used.size()
+	var candidates: PackedInt32Array = Limits.candidates(mode, used.size())
+	var seen: Dictionary = {}
+	for k: int in used.size():
+		var record: Dictionary = used[k]
+		var deal: int = record["deal"]
+		var why: String = ""
+		if not Deal.is_number(deal):
+			why = "the deal is not a deal number"
+		elif seen.has(deal):
+			why = "the same deal as candidate %d" % seen[deal]
+		elif deal != candidates[k]:
+			why = "candidate %d is deal %d" % [k, candidates[k]]
+		elif keeps(record) and not Solver.wins(Deal.layout(mode, deal), Move.parse_line(record["line"])):
+			why = "its line does not play from the deal to a win"
+		if not why.is_empty():
+			return "%s, the record of candidate %d (deal %d): %s" % [record.get("file", ""), k, deal, why]
+		seen[deal] = k
+	return ""
 
 
 func _write_library(out: String, mode: StringName, deals: PackedInt32Array, lines: PackedStringArray) -> bool:
@@ -91,6 +137,9 @@ func _write_library(out: String, mode: StringName, deals: PackedInt32Array, line
 			var number: String = name.trim_prefix("lines_").trim_suffix(".json")
 			if number.is_valid_int() and int(number) >= chunk:
 				DirAccess.remove_absolute(absolute.path_join(name))
+				if FileAccess.file_exists(absolute.path_join(name)):
+					printerr("merge: cannot remove %s, a chunk left from a larger library" % absolute.path_join(name))
+					return false
 	return true
 
 
