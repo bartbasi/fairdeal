@@ -1233,10 +1233,10 @@ Why Normal is one line: side by side, the strip is only as tall as the rank, so 
 
 **The compact face: the suit stays readable on squeezed Large cards** (2026-11-17). On the slice, a Large card compressed to `peek_height` showed its rank only, since the Large suit sits under the rank, below the 66 lpx that show. In Spider 4 suits a heart and a diamond on such a card could then be told apart only as "red", and color is never the only signal (CLAUDE.md). The fix, with no change to any offset or to how many cards fit:
 
-- A face up card in a fanned column whose offset to the card above it is less than `strip_height`, while `peek_height` is less than `strip_height`, is **compact**. In practice that is Large only: a Large card at `peek_height` (66), or at `TIGHT` or less (9.5 steps 4 and 5). Normal is never compact, since its two heights are equal. The top card of a column is never compact. Only column piles (the `CardArt.Slot.COLUMN` mark) fan, so no other pile has compact cards.
+- A face up card in a fanned column whose offset to the next card (the one lying on it, toward the top card) is less than `strip_height`, while `peek_height` is less than `strip_height`, is **compact**. That offset is how much of the card shows. In practice that is Large only: a Large card at `peek_height` (66), or at `TIGHT` or less (9.5 steps 4 and 5). Normal is never compact, since its two heights are equal. The top card of a column is never compact. Only column piles (the `CardArt.Slot.COLUMN` mark) fan, so no other pile has compact cards.
 - A compact card is drawn with the **compact face**: the one line Normal index (rank and suit side by side, inside the top 60 lpx, the same index Normal draws at that card width), and below it the plain lower part that narrow Large cards already have (one suit mark upside down in the bottom right corner), never pips or a court portrait. At 66 lpx the whole one line index shows, with 6 lpx to spare.
 - So every face up card that shows its rank also shows its suit, in both sizes. The rank on a compact card is Normal's size (cap height 44 lpx, 2.3 mm on the cover, the size Bart approved), not Large's 54. On 100 lpx cards nothing larger fits on one line: a Large "10" (about 68 lpx) leaves 22 lpx for the suit, too narrow to read.
-- `TIGHT` (edge only) stays as it is: at 24 lpx no index shows, compact or not.
+- `TIGHT` (edge only) stays as it is: at 24 lpx no index shows, compact or not. Cards at `TIGHT`, and at the even offset of 9.5 step 5, are marked compact all the same, since one rule (an offset below `strip_height`) is simpler and shows the same thing. This is how `TableLayout` is built (step 4 round A), and it is the contract.
 - Who knows what: `TableLayout.placements()` marks each card (`"compact"`, ARCH 10.3), `TableView` picks the compact cell (ARCH 10.2), `CardAtlas` bakes a compact cell for each face at Large only (ARCH 10.2, 12.1), and `CardArt.draw_face()` and `index_layout()` draw and describe it (`compact`, ARCH 10.1).
 
 ### 9.4 Vertical fanning: the longest realistic column
@@ -1274,7 +1274,7 @@ So on the cover, Normal shows the design column with no compression at all, and 
 4. If still too tall, change them to `TIGHT` one at a time, again from the deepest.
 5. If still too tall, set every face up offset to the same value, (area height - 140 - D x `DOWN_MIN`) / (U - 1), so the column ends exactly at the bottom of the area.
 
-6. Mark each face up card whose offset to the card above it ended below `strip_height` as compact, when `peek_height` is less than `strip_height` (9.3). The top card is never compact.
+6. Mark each face up card whose offset to the next card (the one lying on it) ended below `strip_height` as compact, when `peek_height` is less than `strip_height` (9.3). That takes in the cards of steps 3, 4 and 5 alike: at `peek_height`, at `TIGHT` and at the even offset. The top card is never compact, and neither is a face down card. `TableLayout.placements()` carries the mark as `"compact"`, and `TableLayout.compact_marks()` gives it for one column (ARCH 10.3).
 
 So the top card is always whole, the cards nearest it keep the most index, and a column never runs off the screen. A group being dragged keeps the offsets it had, and so its compact marks.
 
@@ -1349,7 +1349,9 @@ static func strip_height(look: CardLook) -> float      # exactly 60.0 (Normal) o
 static func peek_height(look: CardLook) -> float       # exactly 60.0 (Normal) or 66.0 (Large); depends on look.size only
 static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook, compact: bool = false) -> void
                                                        # in look.style; compact true draws the compact face of ARCH 9.3
-                                                       # (the one line Normal index, no pips or portrait) whatever look.size is
+                                                       # (the one line Normal index, no pips or portrait) whatever look.size is.
+                                                       # Built in step 4 round A. On a face with no full art, compact or not,
+                                                       # draw_face() itself draws the corner suit mark, for every style
 static func draw_back(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void   # back_1: look.style's own back
 static func draw_slot(canvas: CanvasItem, rect: Rect2, slot: Slot, look: CardLook) -> void   # in look.style
 static func suit_color(suit: int, look: CardLook) -> Color   # the ink of a suit in look.style: red or black, or with
@@ -1373,14 +1375,56 @@ static func draw_table(canvas: CanvasItem, rect: Rect2, look: CardLook) -> void 
 class_name Palette extends RefCounted                  # src/theme/palette.gd: the color tokens of play, per style
 static func color(style: StringName, high_contrast: bool, token: StringName) -> Color   # the tokens are listed in docs/art/
 
-class_name UiTheme extends RefCounted                  # src/theme/ui_theme.gd
+class_name UiTheme extends RefCounted                  # src/theme/ui_theme.gd (built in step 4 round A; docs/art/UI.md)
 const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
+const MIN_TOUCH: float = 160.0                         # 48 dp on the Fold5 cover; equal to Layout.MIN_TOUCH (tests/theme/)
+const SIZE_BODY: int = 48                              # font sizes in lpx: body and fields
+const SIZE_CAPTION: int = 40
+const SIZE_BUTTON: int = 48                            # a button on paper
+const SIZE_PRIMARY: int = 58                           # the primary button
+const SIZE_HEADING: int = 56
+const SIZE_TITLE: int = 76
+const SIZE_HUD: int = 38                               # HUD text on the table
+const SIZE_HUD_BUTTON: int = 34                        # HUD button labels
+const WEIGHT_BODY: int = 500                           # Outfit weights; High contrast takes each one step bolder
+const WEIGHT_STRONG: int = 600                         # the HUD and the primary button
+const WEIGHT_BOLD: int = 650                           # titles and headings
+const WEIGHT_QUIET: int = 400                          # the quiet buttons
+# The 14 type variations, each a StringName naming a variation of the Godot type after the arrow:
+const HUD_BUTTON: StringName = &"HudButton"            # -> Button: Undo, Hint, Can I still win?, the menu, on the table
+const HUD_QUIET_BUTTON: StringName = &"HudQuietButton" # -> Button: Buy me a coffee in the play screen's spare room
+const HUD_LABEL: StringName = &"HudLabel"              # -> Label: deal number, score, runs, timer, on the table
+const HUD_MESSAGE: StringName = &"HudMessage"          # -> Label: a message line on the table, on its own dark backing
+const PRIMARY_BUTTON: StringName = &"PrimaryButton"    # -> Button: the one main action of a screen or dialog
+const QUIET_BUTTON: StringName = &"QuietButton"        # -> Button: Buy me a coffee on paper (front door, About, the Pause row)
+const CHOICE_BUTTON: StringName = &"ChoiceButton"      # -> Button with toggle_mode: one choice of a Settings row
+const CARD: StringName = &"Card"                       # -> PanelContainer: Continue, Daily Deal, a game, an About section
+const DIALOG: StringName = &"Dialog"                   # -> PanelContainer: Pause, a confirm, the deal number, the end screen
+const SCREEN: StringName = &"Screen"                   # -> Panel: the paper ground of a full screen
+const SCRIM: StringName = &"Scrim"                     # -> Panel: the dim layer behind a modal panel
+const TITLE: StringName = &"Title"                     # -> Label: a screen or dialog title
+const HEADING: StringName = &"Heading"                 # -> Label: a section heading
+const CAPTION: StringName = &"Caption"                 # -> Label: small secondary text on paper
+const VARIATIONS: Dictionary[StringName, StringName]   # every variation above to its base type
+const COLORS: Dictionary[StringName, Color]            # the UI's color tokens, High contrast off (listed in docs/art/UI.md)
+const COLORS_HIGH: Dictionary[StringName, Color]       # the same tokens, High contrast on
+static func color(high_contrast: bool, token: StringName) -> Color   # a token; an unknown one is a programming error
+                                                       # (push_error, then magenta)
 static func build(high_contrast: bool) -> Theme        # every screen's Theme, the HUD included: one shared look, Outfit throughout
-# One const StringName per Theme type variation the screens use (a HUD button, a quiet button, a panel, a dialog,
-# for example). The art-director names them in step 4 round A (ARCH 15) and lists them in docs/art/.
 ```
 
+`UiTheme` is separate from `Palette`: `Palette` colors play per style, `UiTheme` colors the shared UI, the same in every style. Its private helpers (`_font`, `_box` and so on) are not contract.
+
 **Type variations.** Screens set `theme_type_variation` only from `UiTheme`'s constants, never from a string of their own, and `build()` defines every one of them, with High contrast off and on (tests/theme/). Adding a variation is the art-director's change; renaming or removing one that src/ui/ uses goes through the DM.
+
+**Two grounds.** Screens, panels and dialogs are warm paper with dark ink, so their text never depends on the table. The HUD sits on the table: light text, and buttons with a dark translucent face, so it reads on every table of every style (the contrast checks below).
+
+**Rules for the screens** (the art-director's, from docs/art/UI.md):
+
+- **HUD buttons get their size from the play screen.** The theme pads `HUD_BUTTON` and `HUD_QUIET_BUTTON` so two lines of label ("Can I still win?", a stacked "Buy me / a coffee") fill exactly 160 lpx; a one line HUD button would be only about 117 lpx tall from the theme alone. So the play screen sizes each HUD button from its HUD rect, sets `custom_minimum_size` to at least 160 lpx (`MIN_TOUCH`) both ways, and turns `autowrap_mode` on. Buttons on paper are at least `MIN_TOUCH` tall from the theme alone, for one line.
+- **Settings rows use a ButtonGroup of ChoiceButtons, not OptionButton.** Each row is a set of `CHOICE_BUTTON` toggle buttons in one `ButtonGroup`; pressed means chosen. The theme does not style popups, so no screen uses `OptionButton`, `MenuButton` or a `PopupMenu`.
+- **The coffee button on the table is quiet by weight, size and having no face**, not by a muted color: its label is `hud_text`, the same light ink as the HUD, at weight 400 and the HUD button size, with no face or outline at rest. A muted color fails 4.5:1 on the lit Lamplight wood. On paper (`QUIET_BUTTON`) the label is muted ink, which passes there.
+- Messages on the table go in `HUD_MESSAGE`, never in a plain `HUD_LABEL`, so they read on any table. The theme is applied once to the App's root, and again on a High contrast change (ARCH 10.5).
 
 **Internal scripts.** src/theme/lamplight_art.gd, classic_art.gd, modern_art.gd (one per style), figure.gd (the court figure Lamplight and Classic table share), unlockables.gd (the four unlockable tables and backs) and shapes.gd (the suit marks, the pips, the face rule and drawing helpers) have no class name. They are internal to src/theme/ and tests/theme/, reached through the preload constants in `CardArt` and `TableArt`. No other area uses them, and their members can change without a contract change.
 
@@ -1389,7 +1433,7 @@ static func build(high_contrast: bool) -> Theme        # every screen's Theme, t
 - The ids are the ones in `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS` (ARCH 7.8), copied in `CardLook.STYLES`, `TABLES` and `BACKS`. An unknown id is a programming error: `push_error`, then draw the default (`lamplight`, `table_1`, `back_1`).
 - **Every id is drawn** (phase 5 round 3): the three styles, each with its own faces, court cards, back, table and slot marks, and the four unlockable tables and four backs, each one design in every style (RULES 15.3; only a back's corner rounding follows the style, to match the faces).
 - **Names** (`TableArt.NAMES`, the art-director's working names; Bart may change them): tables `table_2` Pine felt, `table_3` Harbor blue, `table_4` Plum velvet, `table_5` Charcoal; backs `back_2` Tartan, `back_3` Blue waves, `back_4` Golden leaves, `back_5` Night sky. No unlockable repeats a style's own table or back, so no unlock looks like a style's own.
-- **The face rule**, the same in every style (src/theme/shapes.gd). Below the index strip, a face shows its full art (pips, the Ace, a court portrait) only when the room left is at least 0.6 of the card's width tall (`FULL_ART`). That room starts 4 lpx below the strip (at 100 lpx wide) and ends 0.06 of the width above the card's foot. With less room, the face shows the index plus one suit mark upside down in the bottom right corner, as on the lower half of a traditional card. With Normal's 60 lpx strip every card from `MIN_WIDTH` up shows its full art. With Large's 110 lpx strip a card needs about 155 lpx of width for its full face, so on the Fold5 only Klondike on the inner screen shows full faces in Large. Large shows no pips and no court portraits on any card on the cover (Spider and TriPeaks 100, FreeCell 126, Klondike 143) or in Spider and TriPeaks on the inner screen (145); Klondike on the inner screen (211) shows full faces. In Large on narrow cards, the big index is the face. The compact face (ARCH 9.3, `draw_face()` with `compact` true) never shows full art, on any width, so a compact cell is about as cheap to bake as a Large one.
+- **The face rule**, the same in every style (src/theme/shapes.gd). Below the index strip, a face shows its full art (pips, the Ace, a court portrait) only when the room left is at least 0.6 of the card's width tall (`FULL_ART`). That room starts 4 lpx below the strip (at 100 lpx wide) and ends 0.06 of the width above the card's foot. With less room, the face shows the index plus one suit mark upside down in the bottom right corner, as on the lower half of a traditional card. With Normal's 60 lpx strip every card from `MIN_WIDTH` up shows its full art. With Large's 110 lpx strip a card needs about 155 lpx of width for its full face, so on the Fold5 only Klondike on the inner screen shows full faces in Large. Large shows no pips and no court portraits on any card on the cover (Spider and TriPeaks 100, FreeCell 126, Klondike 143) or in Spider and TriPeaks on the inner screen (145); Klondike on the inner screen (211) shows full faces. In Large on narrow cards, the big index is the face. The compact face (ARCH 9.3, `draw_face()` with `compact` true) never shows full art, on any width, so a compact cell is about as cheap to bake as a Large one. Built as written in step 4 round A: `draw_face()` draws the corner mark itself (through shapes.gd) on every face without full art, in every style, and tests/theme/test_compact_face.gd covers the compact face (its index equals Normal's at the same width and fits in 60 lpx, its rank is Normal's size, it never shows full art, it keeps the lower part of a narrow Large card, and faces with `compact` false are unchanged).
 - **Index weight.** The index is Outfit at the sizes of ARCH 9.3 in every style, at weight 600 in Lamplight and Classic table and 680 in Modern clean. The sizes, and so `strip_height()` and `peek_height()`, do not change with the style. The compact face's index is exactly the index the Normal face draws at the same card width, in the same style, so it fits in Normal's 60 lpx strip.
 - **Number cards in Modern clean** show one big suit mark instead of pips; the index gives the rank. Lamplight and Classic table use traditional pips.
 - **Units.** `CardArt` and `TableArt` draw in lpx: every rect they take is in lpx, and the index is sized in lpx so it fits `strip_height()` and `peek_height()` exactly. Render bakes at device pixels by calling them in lpx under a scaling transform (ARCH 10.2, 12.3). Below `MIN_WIDTH` the index shrinks with the card; from `MIN_WIDTH` up it keeps its size.
@@ -1402,7 +1446,7 @@ static func build(high_contrast: bool) -> Theme        # every screen's Theme, t
   - Why: on the cover, a shadow under each fanned card would fall on the strip of the card below it, the very place the index is read, and stacked piles (the stock, foundations, the runs area) would need their hidden cards' shadows hidden too. One shadow sprite per card doubles Spider's sprites to 208. That fits the GPU budget, but it buys a look, not readability, and the outline already carries the separation. So the simplest answer wins.
 - Suits read by shape alone in every style; `four_color` adds color (clubs green and diamonds blue, for example), never replaces shape (brief 3.5, RULES 19.7.1).
 - High contrast changes cards, table and UI text, in every style.
-- **Contrast checks** (RULES 15.3). The contrast script, tests/theme/contrast_check.gd, prints every check and exits 1 if any fails: `godot --headless --path . --script res://tests/theme/contrast_check.gd`. tests/theme/test_contrast.gd runs the same checks (tests/theme/contrast.gd) in the suite. It uses the WCAG 2 formula, reads every color from `Palette`, and checks a table at both its lightest and its darkest tone, as drawn. Today it makes 378 checks, each with High contrast off and on:
+- **Contrast checks** (RULES 15.3). The contrast script, tests/theme/contrast_check.gd, prints every check and exits 1 if any fails: `godot --headless --path . --script res://tests/theme/contrast_check.gd`. tests/theme/test_contrast.gd runs the same checks (tests/theme/contrast.gd) in the suite. It uses the WCAG 2 formula, reads every color from `Palette`, and checks a table at both its lightest and its darkest tone, as drawn. Translucent colors are blended over what lies under them. It makes 580 checks in all, High contrast off and on counted separately: 378 for play (189 with each setting) and 202 for the UI (101 with each setting). Every pair is checked with both settings:
   - each style's index inks on its face (red, black, four-color green clubs and blue diamonds) at 4.5:1;
   - each style's card edge on its own face (a face on a face) at 3:1;
   - on each style's own table: its face, its pile marks and its own back's rim, at 3:1;
@@ -1410,7 +1454,8 @@ static func build(high_contrast: bool) -> Theme        # every screen's Theme, t
   - a back on a back: every back's rim against its own field, at 3:1, for the three styles' own backs and the four unlocked backs;
   - a face lying on a back: every style's face on every back's field (the three own backs and the four unlocked ones) at 3:1;
   - each unlocked back's rim on every table it can appear on (RULES 19.4.4): every style's own table and every unlocked table, at 3:1.
-  - Not yet checked: the UI's text on a table (the HUD over the table art). It joins the script when `UiTheme` gets its colors, at 4.5:1 on every table at its lightest and darkest tone, with the shared UI theme's own text pairs.
+  - the UI on the table (step 4 round A), colors from `UiTheme.color()`: on all seven tables (each style's own and the four unlocked) at the lightest and the darkest tone, the HUD text, a HUD button's label at rest, pressed and disabled, a HUD message on its backing, and the quiet button pressed, at 4.5:1 (84 checks with each High contrast setting);
+  - the UI on paper: text and captions on paper and on a panel, every button state, the primary button, the chosen choice, the quiet button pressed and selected text at 4.5:1, and outlines, the focus ring and a chosen face at 3:1 (17 checks with each setting).
 
 ### 10.2 Render: src/render/, shaders/ (render-engineer)
 
@@ -1535,15 +1580,50 @@ static func percentile_99(values: PackedFloat32Array, count: int) -> float
 ### 10.3 UI and the App: src/ui/, scenes/ui/, src/app/ (ui-engineer)
 
 ```gdscript
-class_name App extends Control                         # src/app/app.gd, root of scenes/main.tscn
+class_name App extends Control                         # src/app/app.gd, root of scenes/main.tscn (step 4 round A: launch,
+                                                       # save on leave, back order; the screens come in round B)
 ## Creates DealLibrary, SaveStore, Settings, Progress, the saved Game and AudioService once and passes them down with setup().
 ## Routes between screens, saves on lifecycle notifications, handles the back button.
-func build() -> void                                   # the layers and the front door; _ready calls it, tests may call it first
-func apply_layout(window: Vector2, safe: Rect2) -> void   # every open screen and modal; called on every resize
-func apply_settings(settings: Settings) -> void        # the Settings screen calls it on every change: saves, then applies (ARCH 10.5)
-func leave_app() -> void                               # focus loss, app pause, close request: save the game, cancel any SolveTask
-func handle_back() -> StringName                       # &"modal", &"page", or &"quit" when nothing is left (the caller quits)
+signal leaving                                         # from leave_app(), before the game is saved: every screen that runs
+                                                       # work in the background cancels its SolveTask and stops its timer here
+signal settings_changed(old: Settings)                 # from apply_settings(), after the save and the new look, with the
+                                                       # settings from before the change: screens apply what changed
+const DAMAGED_TEXT: String = "This copy of Fair Deal Solitaire is damaged. Installing it again should fix it."
+const CLOCK_STREAM: int = 7                            # the stream of the clock draws (ARCH 3.4, 3.6)
+var library: DealLibrary                               # loaded by launch(), unless a test handed one in first
+var store: SaveStore
+var settings: Settings
+var progress: Progress
+var game: Game                                         # the game in progress, or null; the play screen sets it on a new game
+var audio: AudioService                                # null when make_audio is false
+var rng: Pcg32                                         # the clock generator (ARCH 3.6), made by launch() when null; screens draw
+                                                       # random deals from it: 1 + app.rng.below(999999)
+var damaged: bool                                      # the library has problems: nothing else started, nothing saved, ever
+var window_size: Vector2                               # the last apply_layout() window and safe area
+var safe_area: Rect2
+func build() -> void                                   # the two layers (pages, modals above them), then launch(); _ready
+                                                       # calls it, tests may call it first; a second call does nothing
+func launch() -> void                                  # step 1 below; build() calls it, never a screen
 func look() -> CardLook                                # the current look, a copy (ARCH 10.5)
+func has_game() -> bool                                # a game is saved and may be continued: the Continue card shows
+func apply_settings(new_settings: Settings) -> void    # the Settings screen calls it on every change (ARCH 10.5)
+func apply_layout(window: Vector2, safe: Rect2) -> void   # every open page and modal that has apply_layout(); on every resize
+func leave_app() -> void                               # focus loss, app pause, close request: emits leaving, then save_game()
+func save_game() -> void                               # writes game.json; nothing when damaged or with no game
+func push_page(page: Control) -> void                  # shows a page above the others; the page under it is hidden
+func push_modal(modal: Control) -> void                # shows a modal (a dialog, Pause, the end screen) above every page
+func pop_page() -> void                                # closes the top page and shows the one under it; never the first page
+func pop_modal() -> void                               # closes the top modal, if any
+func page_count() -> int
+func modal_count() -> int
+func overlay_open() -> bool                            # a modal is open: the coffee button on the play screen hides
+func handle_back() -> StringName                       # one back press, one step (step 7 below): &"modal", &"page" or &"quit"
+static func clock_rng() -> Pcg32                       # the generator of ARCH 3.6
+# For tests only. Set them before build(); game code never does.
+var library_root: String = "res://data/deals"          # where launch() loads the library from
+var save_dir: String = "user://"                       # where the SaveStore reads and writes
+                                                       # (rng above: a test may set a seeded Pcg32 before build())
+var make_audio: bool = true                            # false: no AudioService is made
 
 class_name TableLayout extends RefCounted              # src/ui/table_layout.gd: pure geometry for one mode and window, in lpx
 static func build(mode: StringName, viewport: Vector2, safe: Rect2, look: CardLook, left_handed: bool) -> TableLayout
@@ -1567,8 +1647,14 @@ var pile_rects: Array[Rect2]                           # each pile's resting rec
 var hud_rects: Array[Rect2]                            # the room the HUD may use; no pile rect or touch area enters it
 var spare: Rect2                                       # free room the coffee button may use; zero sized when less than
                                                        # 160 x 160 (Layout.MIN_TOUCH both ways)
-func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes, "pile" and "compact" included,
-                                                       # with the fanning and compact marks of ARCH 9.5
+func placements(board: Board) -> Dictionary            # the shape TableView.show_cards() takes: uid to {"card": int,
+                                                       # "rect": Rect2, "z": int, "pile": int, "compact": bool}, with the
+                                                       # fanning and compact marks of ARCH 9.5; "compact" is always there,
+                                                       # false on every card that is not in a column
+func compact_marks(cards: PackedInt32Array, available: float) -> PackedByteArray
+                                                       # ARCH 9.5 step 6 for one column of cards (bottom first) with
+                                                       # available lpx of height: one byte per card, 1 for compact; all 0
+                                                       # when peek is not below strip (Normal)
 func fan_offsets(cards: PackedInt32Array, available: float) -> PackedFloat32Array
                                                        # each card's offset from the top of its column, for a column with
                                                        # available lpx of height, by the order of ARCH 9.5
@@ -1596,6 +1682,17 @@ class_name Links extends RefCounted                    # src/ui/links.gd (ARCH 1
 
 `TableLayout` reads only `look.size` from the look, through the two heights, never the style, so the same layout serves all three styles (RULES 19.3.4). Its constants are its own tuning values, not contract; the ones that set the defaults below are named there.
 
+**How the screens use the App** (built in step 4 round A; round B's screens build on exactly this):
+
+- **Pages and modals.** A full screen is a page: `push_page()` shows it and hides the one under it, `pop_page()` closes it. Pause, a confirm, the deal number dialog and the end screen are modals, in a layer above every page: `push_modal()` and `pop_modal()`. A closed screen is freed by the App. `overlay_open()` is true while any modal is open; the play screen hides its coffee button then (CLAUDE.md, 2026-11-08).
+- **Layout.** A page or modal that has a method `apply_layout(window: Vector2, safe: Rect2)` gets it on every resize, and once when pushed if the App already knows the window. The App calls it by name, so a screen without it is simply skipped.
+- **Back.** A page that has a method `open_pause()` gets Pause on back when no modal is open: `handle_back()` calls it and returns `&"modal"`, and the page stays. Only the play screen has it. Otherwise `handle_back()` closes the top modal (`&"modal"`), else the top page when there is one under it (`&"page"`), else returns `&"quit"`. On `NOTIFICATION_WM_GO_BACK_REQUEST` the App calls it and quits on `&"quit"`.
+- **Leaving.** `leave_app()` emits `leaving` first, then saves the game. Every screen that starts a `SolveTask` or feeds `game.add_active_ms()` connects to `leaving` and cancels the task and stops the timer there (ARCH 5.2, 7.7), so the save holds the latest time.
+- **Settings.** The Settings screen changes a copy, `app.settings.copy()`, and passes it to `apply_settings()`, never the same object, so the `old` of `settings_changed` holds the values from before. `apply_settings()` saves settings.json, builds the new look, gives the AudioService the style, sound and ambient rows, and builds the theme again only when High contrast changed. Then it emits `settings_changed(old)`, and each open screen applies the rest of what changed (ARCH 10.5): the play screen calls `TableView.set_look(app.look())`, `set_reduced_motion()`, and builds a new `TableLayout` on a card size or left-handed change. When `damaged` is true it does nothing.
+- **The game.** `has_game()` says whether the Continue card shows. The play screen keeps `app.game` current (null after the game ends) and calls `app.save_game()` after every step (ARCH 7.1).
+- **Damaged.** When `damaged` is true the App shows `DAMAGED_TEXT` as its only page, and no save is read or written for the rest of the run, whatever a screen calls (ARCH 10.3.2).
+- **For tests only:** `library_root`, `save_dir`, `rng` and `make_audio`, set before `build()`. A test may also hand in a `library` it already loaded. Game code never sets them, and `rng` is read by screens only for random deals.
+
 #### 10.3.1 TableLayout's defaults (approved by Bart on the cover slice)
 
 These are what the code does today. Bart approved them on the cover slice on 2026-11-17, on both screens (ARCH 15.1, question 6); a change is the ui-engineer's, inside ARCH 9.
@@ -1611,14 +1708,14 @@ These are what the code does today. Bart approved them on the cover slice on 202
 
 App flow:
 
-1. **Launch.** `DealLibrary.load_from()`; if it has problems, show the damaged message (ARCH 6.4) and stop. `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. Fall back to `table_1` or `back_1` for a table or back that is not open (ARCH 7.5). `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService and give it the style. Build the `CardLook`. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
+1. **Launch** (`launch()`, built in step 4 round A; the front door comes in round B). `DealLibrary.load_from()`; if it has problems, set `damaged`, show the damaged message (`DAMAGED_TEXT`, ARCH 6.4) and stop. The message is in Outfit like every other text: the App applies `UiTheme.build(false)` first, since settings are not read when damaged. (As built in round A it shows in Godot's default font: round B fixes this.) `SaveStore.load_settings()`, `load_progress()`, then `progress.fill_positions()` with the clock generator (ARCH 3.6), saving progress if any position was picked. Fall back to `table_1` or `back_1` for a table or back that is not open (ARCH 7.5). `load_game()`; drop it (and delete game.json) when it is a daily whose mode is not in `Daily.MODES` or whose deal is not `DealLibrary.daily_deal()` of its date, or its serial is at or below `recorded` (ARCH 7.6, 7.7). Create the AudioService and give it the style. Build the `CardLook`. Apply `UiTheme.build()`. Show the front door. Set `get_tree().quit_on_go_back = false`.
 2. **Play** opens the game choice (CLAUDE.md, 2026-11-07): a Continue card on top when a game is saved; the Daily Deal card for the four games of `Daily.MODES`, with each game's state today (RULES 16.4.1: "Not played yet", "In progress" from a saved daily game, "Won" or "Played" from `DailyRecord.result()`); then Klondike, Spider, FreeCell and TriPeaks, each with its modes, New winnable deal, New random deal and Type a number. Random deals are labeled honestly (RULES 2.5).
 3. **A new game.** If a started game is in progress, confirm first (RULES 14.1.2, 14.1.3), then record it as not won. Then `Game.create(mode, deal, daily, progress.take_serial())`, save progress and the game, and open the play screen. A new winnable deal takes `library.deal_at(mode, progress.take_position(mode, library.size(mode)))`. A random deal takes the clock generator (ARCH 3.6). A daily takes `library.daily_deal(mode, today)` and passes today's key as `daily`.
 4. **Playing.** The play screen sends every action through `Game` (ARCH 4.2) and every resulting board to `TableView` through `TableLayout.placements()` and `TableLayout.slots()`, saves the game after every step (ARCH 7.1), feeds `game.add_active_ms()` while the play screen shows, the app is in front, Pause is closed, the game is started and not won (RULES 14.3.2; frame deltas capped at 250 ms), and runs hints and checks as in ARCH 5.3. A Restart plays `TableView.play_deal()`.
    **One call per player action, one step per event** (the rule `AudioService` relies on, ARCH 10.4). For each player action (a move with its auto-moves, a row deal, a Finish), the play screen first calls `TableView.flush()`, then for each event that `Game.play()` or `Game.finish()` returned, in order, calls `TableView.show_cards(layout.placements(event["board"]), true)`: one queued step per event. Then it makes exactly one `AudioService.play_events(events, step_ms)` call with all of that action's events, passing `TableView.STEP_MS`, or `TableView.FADE_MS` when reduced motion is on.
 5. **End.** On a win, or on Give up after its confirm (RULES 14.1): when the game was started, `progress.record_game(game, won)` and save progress; then `SaveStore.delete_game()`; then the end screen with any records and unlocks it returned (RULES 14.4.4, 15.4). A game that was never started ends uncounted (RULES 14.1.4). The end screen offers "Show me how" (RULES 17.1): `library.line(mode, deal)` when the deal is in the library, else a `SolveTask` with `Solver.SHOW_MS`, then a `Replay`.
-6. **Saving on leave.** `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_APPLICATION_FOCUS_OUT` and `NOTIFICATION_WM_CLOSE_REQUEST` call `leave_app()`. Settings save when they change.
-7. **Back button.** One press, one step: close the top modal, else go back one screen, else on the front door quit (everything is already saved). On the play screen with nothing open, back opens Pause.
+6. **Saving on leave.** `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_APPLICATION_FOCUS_OUT` and `NOTIFICATION_WM_CLOSE_REQUEST` call `leave_app()`, which emits `leaving` (screens cancel their `SolveTask` and stop the timer) and then saves the game. Settings and progress save when they change.
+7. **Back button.** One press, one step (`handle_back()`): close the top modal, else on a page with `open_pause()` (the play screen) open Pause, else go back one screen, else on the front door quit (everything is already saved).
 8. **Resize.** The App connects its viewport's `size_changed` and calls `apply_layout(window, Layout.safe_rect())` (ARCH 8.4).
 9. **Debug builds** (`OS.is_debug_build()`) add a `PerfProbe` (ARCH 12.4). Release builds do not.
 
@@ -1691,7 +1788,7 @@ Every setting is a field of `Settings` (ARCH 7.8), saved in settings.json, chang
 
 **How a style is chosen and handed down.** `Settings.style` is the one place the style lives. The App builds one `CardLook` from the settings and hands copies down: to `TableView.set_look()` (render), to `TableLayout.build()` (which reads only the size), and to anything in src/ui/ that draws cards, such as a preview on the Settings screen, which draws with `CardArt` directly. Audio gets the style id through `AudioService.set_style()`. src/theme/ holds no state apart from `CardArt`'s font cache (ARCH 10.1): every call takes the look or the style.
 
-**Applying a change** (`App.apply_settings()`): save settings.json, then build the new `CardLook`, then apply only what changed:
+**Applying a change** (`App.apply_settings()`): save settings.json, then build the new `CardLook`, then apply only what changed. The App itself does the AudioService and the theme; it then emits `settings_changed(old)`, and the screen that owns the `TableView` (the play screen) does the rest (ARCH 10.3, "How the screens use the App"):
 
 - `style`: `TableView.set_look()` (a new atlas, the style's own table when `table` is `table_1`, its own back when `back` is `back_1`, its own slot marks and win animation) and `AudioService.set_style()`. The HUD and screens do not change. No card moves (RULES 19.3.3, 19.3.4), so the play screen does not rebuild its `TableLayout`.
 - `table`, `back`, `four_color`: `TableView.set_look()`.
@@ -1726,14 +1823,17 @@ static func send_feedback() -> void                    # open(feedback_url(versi
 static func app_name() -> String                       # ProjectSettings application/config/name
 static func version() -> String                        # ProjectSettings application/config/version
 static func device_text() -> String                    # "%s, %s %s" % [OS.get_model_name(), OS.get_name(), OS.get_version_alias()]
-static func feedback_url(version: String, device: String) -> String
+static func feedback_url(version_text: String, device: String) -> String
 ```
 
+Built as written in step 4 round A, with tests/ui/test_links.gd.
+
 - Each address is a constant written once. Nothing is ever added to the coffee or source address. Only the subject and body of the feedback draft carry the version and device.
-- `feedback_url` returns `"mailto:%s?subject=%s&body=%s" % [FEEDBACK_EMAIL, subject.uri_encode(), body.uri_encode()]`, with subject `"%s feedback (version %s)" % [app_name(), version]` (CLAUDE.md, 2026-11-08) and body `"\n\n\nSent from %s %s on %s" % [app_name(), version, device]`, so the player writes above that line and can edit all of it. `uri_encode` escapes `&`, `?`, `#`, `=` and line breaks, so a strange model name cannot add a recipient or a header.
+- `feedback_url` returns `"mailto:%s?subject=%s&body=%s" % [FEEDBACK_EMAIL, subject.uri_encode(), body.uri_encode()]`, with subject `"%s feedback (version %s)" % [app_name(), version_text]` (CLAUDE.md, 2026-11-08) and body `"\n\n\nSent from %s %s on %s" % [app_name(), version_text, device]`, so the player writes above that line and can edit all of it. `uri_encode` escapes `&`, `?`, `#`, `=` and line breaks, so a strange model name cannot add a recipient or a header.
 - `open()` refuses every address for which `is_ours()` is false, so no other address can leave the app, whoever calls it.
 - The coffee tap rules (look, deadzone, one hand-off per tap, coming back) are the playbook's section 5, applied by the ui-engineer.
-- Tests set `Links.opener` to a recorder in `before_each()` and reset it to `Callable()` in `after_each()`. A lambda left in a static var crashed another Play, Inc. game's engine on quit.
+- Tests that mean to open set `Links.opener` to a recorder in `before_each()` and reset it to `Callable()` in `after_each()`. A lambda left in a static var crashed another Play, Inc. game's engine on quit.
+- The test runner (tests/run_tests.gd) sets `Links.opener` to its own refusing method around every test and resets it after. So a stray `Links.open()` in any test fails that test and opens nothing; a test's own recorder from `before_each()` takes its place for that test.
 - This is Forkline's design (its ARCH 8), with the app name read from the project instead of written in the subject.
 
 ## 12. Performance budget
@@ -1831,7 +1931,8 @@ General rules (CLAUDE.md "Writing tests" applies):
 - **Synchronous.** No waiting on frames, timers or signals. A `SolveTask` test calls `start()` then `finish()`, which joins the thread. Solver tests use node limits (`max_ms` 0), so results repeat on any machine; only the cancel test uses time.
 - **Our generator only.** Every random choice uses `Pcg32` with a fixed seed. Never the clock, never Godot's randomness (tests/ is scanned).
 - Save tests use a folder under `user://tests/<area>/`, removed in `after_each()`, never the real save files.
-- Nodes a test adds to the tree are freed in the same test. `Links.opener` is reset after each test.
+- Nodes a test adds to the tree are freed in the same test.
+- **No test opens anything.** The runner (tests/run_tests.gd) sets `Links.opener` to its own refusing method before each test and resets it to `Callable()` after, so a stray `Links.open()` fails the test ("opened ... with no recorder set") and opens nothing. A test that means to open sets its own recorder in `before_each()` and resets it in `after_each()` (ARCH 11).
 - Tests compare ids, never display text, except where RULES fixes the text.
 - Run one area with `godot --headless --path . --script res://tests/run_tests.gd -- --only=rules`.
 
@@ -1841,10 +1942,10 @@ General rules (CLAUDE.md "Writing tests" applies):
 | tests/rules/ | rules-engineer | Every vector of ARCH 3.7; deck order and copies; every layout of RULES 3.3 to 3.6 for the vector deals, TriPeaks rows 1 to 3 face down; a test for every rule and edge case in RULES 4 to 13 for all four games, as decided at hard stop A (TriPeaks wrap and one stock pass, the Spider row deal with fewer than 10 cards, no FreeCell card back down from a foundation, the strict Klondike safe rule and Draw 3 auto-move from columns only); `legal_moves` order; apply then revert restores `equals()` for every legal move in many positions; scoring with every value of ARCH 4.5: undo takes back earned points, never refunds a hint or a paid check, debt after a hint is paid from the next points earned, the score never goes below 0, in every game (brief section 11); the held card and the TriPeaks run through undo; auto-move and Finish; tap order, the hinted tap, drop and every refusal code of ARCH 4.1, `SAME_PILE` included; `Hints.fallback` order; `Game.to_data()` and `from_data()` round trip at every step of many games in every mode; hostile game saves (illegal moves, wrong types, past ceilings, a won board, a daily outside the date range) give null; the ceilings of ARCH 7.6: a history of exactly `MAX_HISTORY_MOVES` moves loads and one more is refused, a step of exactly `MAX_STEP_MOVES` moves loads and one more (or a step text over 6,000 characters) is refused, `play()` refuses at a full history and Undo and Restart still work, `can_finish()` and `finish()` agree when the line would not fit; the largest real steps stay under `MAX_STEP_MOVES` (a Klondike Draw 1 and Draw 3 Finish from many positions, and an auto-move cascade); a game with serial `MAX_SERIAL` is created, saved and loaded; `Move` text round trip. |
 | tests/save/ | rules-engineer | Atomic write; a failed rename keeps the newest save in `.tmp`; `.tmp` wins on load; the `.bak` fallback; a locked file is never overwritten; a newer format is left alone (game.json deleted); hostile files (empty, truncated, huge, NUL, high bytes, a backslash anywhere, `\u0000`, `é` and an escaped date key, wrong types, out of range, deep nesting, past ceilings); `to_text()` gives `""` for a string with a backslash, a quote or a control character, and `write_atomic()` then writes nothing; the text of every save file with every field set holds no backslash; a newer `format` in one file only (progress.json at 2 with settings.json at 1, and the other way round) locks only that file; game.json is replayed at most once a launch: a `.tmp` that parses but fails its replay deletes all three copies without replaying the file or `.bak`, while a cut-off `.tmp` that does not parse still falls through to the file; defaults per field, every settings key of ARCH 7.5 included (an unknown style, table or back id takes its default); counters saturate; serial and `recorded` count a game once (ARCH 7.7); at the serial ceiling: record a game with serial 10^12 - 1, save and load, take a serial (10^12), record that game (nothing changes), save and load, and `recorded` and `next_serial` come back as written every time; statistics rows of RULES 14.4.2 and win percent rounding; library positions (RULES 3.1.6); the day number vectors of ARCH 7.8; daily streak and results (RULES 16.4 to 16.7 and 16.11), the three worked examples of RULES 16.11.7, a cut at exactly 2 and 3 days ahead, a cut to 0 that clears `last_win`, `best_streak` never lowered, `shown_streak()` while `last_win` is after today, `key_of()` round trips over the whole range, including a played day that later becomes won and moves the streak, a second win of the same day that changes nothing, and a daily ending for a date other than the saved day, earlier or later, that clears the results and stores its own (RULES 16.11.2); unlock thresholds and ids (RULES 15), `table_1` and `back_1` always open. |
 | tests/solver/ | solver-engineer | WIN lines replay to a win through `Rules`; NO_WIN only on positions built to be lost, small enough to search fully; UNKNOWN at tiny node limits; the same board and limits give the same line; `SolveTask` start and finish, and cancel within its bound; `DealLibrary` loads every shipped file with no problems, and refuses hostile fixtures (a backslash included); data/deals/ holds exactly the expected files and nothing else (ARCH 6.5, N3); every deals.json has `daily_count` as frozen (after the first release, a pinned list of the first entries); a fixed sample of 20 stored lines per mode replays to a win (`tools/deals/` verifies all of them before a release); `Replay` steps and failure. |
-| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index and the 14 below them compact, and no column ever past the area; the compression order of ARCH 9.5; the compact marks of ARCH 9.5 step 6 (never at Normal, never on the top card, a face down card or a pile that is not a column); drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; `TableLayout.slots()` for a stock with cards, an empty Klondike stock with and without a waste to recycle, and an empty Spider and TriPeaks stock; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app saves and cancels a running task; back button order; the Continue card resumes the saved game; the launch checks of ARCH 10.3.2: a library with problems shows the damaged message and loads no save, a daily game with a wrong mode or deal and a game with a serial at or below `recorded` are deleted with no Continue card, a game with serial `Game.MAX_SERIAL` resumes; no `static var` in src/ui/ or src/app/ holds a `SolveTask`; a full history shows its message; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
+| tests/ui/ | ui-engineer | The `Layout.is_landscape` table (ARCH 8.2); the cover Spider numbers of ARCH 9 with `TableLayout` at 1080 x 2767 lpx and the cover's safe area: card 100 x 140, pitch 106, Normal 5 + 25 with no compression, Large 5 + 25 with the top 11 at full index and the 14 below them compact, and no column ever past the area; the compression order of ARCH 9.5; the compact marks of ARCH 9.5 step 6 (exactly the face up cards with an offset below the strip, edge only cards included; never at Normal, never on the top card, a face down card or a pile that is not a column; every placement has a bool `"compact"`); drop snapping, and a drop over the group's own pile gives that pile; the refusal code reactions of ARCH 4.1; touch targets of every control at least `MIN_TOUCH` in both layouts at the Fold5 sizes; a resize mid-game keeps `game.to_data()` identical and every card placed (ARCH 8.4); a switch to every style mid-game keeps `game.to_data()` identical and every card's rect unchanged (ARCH 10.5); `TableLayout` gives the same rects for all three styles; `TableLayout.slots()` for a stock with cards, an empty Klondike stock with and without a waste to recycle, and an empty Spider and TriPeaks stock; the hint and check flows pay exactly as ARCH 5.3 says, with stub results; leaving the app emits `leaving` before it saves, saves the latest time and cancels a running task, from each of the three notifications; `apply_settings()` saves, builds the look and emits `settings_changed` with the old settings; back button order, Pause from a page with `open_pause()`, and the go back notification; `apply_layout()` reaches every open page and modal, and a new one gets the known layout; the Continue card resumes the saved game; the launch checks of ARCH 10.3.2: a library with problems shows the damaged message and loads no save, a daily game with a wrong mode or deal and a game with a serial at or below `recorded` are deleted with no Continue card, a game with serial `Game.MAX_SERIAL` resumes; no `static var` in src/ui/ or src/app/ holds a `SolveTask`; a full history shows its message; each link button hands its constant to the opener once, and `open()` refuses any other address; feedback URL encoding. |
 | tests/render/ | render-engineer | `TableView` sets up headless; `show_cards()` makes one card node per uid, moves only cards that changed, and leaks nothing over many games; a face down card never shows a face region; the atlas holds every face, the back and every slot mark, for every style, and at Large every compact face too (ARCH 10.2); a compact card shows its compact cell at Large and its face cell at Normal, shows its full face cell during a step that uncovers or covers it, and ends in the cell `show_cards(..., false)` gives; a size switch puts every sprite in its new cell in one frame; the frame after a bake does not advance an animation; `set_look()` with a new style keeps the node count, every position, z order and atlas cell; `set_slots()` changes only the marks that changed; under reduced motion nothing slides and `play_win()` returns at once; the animated path ends where the instant path does, steps play one after another, and a running step allocates nothing per frame; every `settled` rule of ARCH 10.2; a sprite is exactly its rect; the table is drawn again only when it must; the deal flies from the stock; the hint never makes the view busy; `PerfProbe`'s percentile and summary. |
 | tests/audio/ | audio-engineer | Every sound of every style renders, is not silent and never clips; `set_style()` swaps the set and an unknown style keeps the current one; voice caps hold, and a new sound at a cap takes the oldest voice as ARCH 10.4 says; `play_events()` spaces sounds by `step_ms`, plays a flip half a step after its move, and drops the waiting sounds of the call before; disabled means silent; the ambient track is built only when first switched on, within its size; every event `kind` of ARCH 4.3 maps to a sound. |
-| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on, the card edges of ARCH 10.1 (Q12) included: tests/theme/test_contrast.gd runs the same 378 checks as the contrast script, tests/theme/contrast_check.gd; `CardLook.STYLES`, `TABLES` and `BACKS` equal `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS`, and every id has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; the compact face's index equals the Normal index at the same width and fits in 60 lpx, in both sizes, and the compact face never draws full art; every `UiTheme` type variation constant exists in `build()` with High contrast off and on; the UI's text on every table, once `UiTheme` has its colors (ARCH 10.1); suits differ by shape in one color; the launcher icons exist at their sizes. |
+| tests/theme/ | art-director | The contrast checks of ARCH 10.1 for every style, table and back, with high contrast off and on, the card edges of ARCH 10.1 (Q12) included: tests/theme/test_contrast.gd runs the same 580 checks as the contrast script, tests/theme/contrast_check.gd (378 for play, 202 for the UI on every table and on paper); `CardLook.STYLES`, `TABLES` and `BACKS` equal `Settings.STYLES`, `Unlocks.TABLES` and `Unlocks.BACKS`, and every id has art and a name; Outfit everywhere and the font files unmodified; `strip_height` and `peek_height` equal to ARCH 9.3, the same in every style; the index fits the card width at every rank in every style; the compact face's index equals the Normal index at the same width and fits in 60 lpx, in both sizes, and the compact face never draws full art; the compact face (tests/theme/test_compact_face.gd); `UiTheme` (tests/theme/test_ui_theme.gd): `MIN_TOUCH` equals `Layout.MIN_TOUCH`, `VARIATIONS` lists every type variation constant and `build()` defines each with High contrast off and on, buttons on paper and the field are at least `MIN_TOUCH` tall, HUD buttons hold two lines in `MIN_TOUCH`, Outfit is the only font and no image is used, color is never the only signal, hover looks like rest, and the HUD text is checked on every table; suits differ by shape in one color; the launcher icons exist at their sizes. |
 
 ## 14. Hard stop A answers (2026-11-12)
 
@@ -1896,28 +1997,29 @@ Answered by Bart on 2026-11-12 (CLAUDE.md, "Decisions from Bart"; RULES 0). Noth
 1. **Done (phase 4), rules-engineer:** `Modes`, `Card`, `Move`, `Pcg32`, `Deal`, `Board`, `Rules`, `Scoring`, `Fields`, `Game`, `Hints`, with tests/rules/, and the whole save area (src/save/, tests/save/). `Rules.event_kind()` followed in phase 5 round 1 (ARCH 4.1).
 2. **Done (phase 4), solver-engineer:** `Solver`, `SolveStop`, `SolveResult`, `SolveTask`, `Replay`, `DealLibrary`, the generator and verifier (the replay of every line, and a fresh solve of a sample; the release check is ARCH 6.5), a 100 deal library per mode, and the speed report for hard stop B (docs/reviews/solver-speed.md; PC numbers measured, phone numbers estimated). Left for the next round: `Replay` switches to `Rules.event_kind()`. The Fold5 numbers come in phase 5.
 3. **Done (phase 5): the cover Spider slice** (ARCH 15.1), proving ARCH 9 on the phone before the other screens (brief section 5). Bart approved it on the Fold5 on 2026-11-17, on both screens, as built (ARCH 9.3, CLAUDE.md). The first Fold5 numbers are in ARCH 12.1 and 12.2.
-4. **Phase 5, then.** Where each part stands (2026-11-17):
+4. **Phase 5, then.** Where each part stands (2026-12-02):
    - **Done, art-director:** the theme with all three styles (Lamplight, Classic table, Modern clean), each with its own faces, court cards, back, table and slot marks; the four unlockable tables and four backs, with their names; `Palette` for all of them; the contrast script (ARCH 10.1).
    - **Done, render-engineer:** `TableView`, `CardAtlas` and `PerfProbe` (ARCH 10.2, 12), with reduced motion, the deal, the hint, the shake and every timing of Q4. Still stubs: `play_win()` and `stop_win()`.
    - **Done, ui-engineer:** `Layout`, `TableLayout` for all seven modes in both layouts (ARCH 10.3.1), and the slice scene.
    - **Done, audio-engineer:** `AudioService` and the three styles' sound sets (ARCH 10.4), with tests/audio/. Q10 is still Bart's (ARCH 16).
    - **Done, rules-engineer:** the fixes from the first security review (docs/reviews/security-2026-11-12.md): M1, L1, L2, N5 and N6, with their tests (ARCH 13).
    - **Done: the full library run.** Approved at hard stop B, finished on 2026-11-13: 5,000 proven deals in each of the seven modes, at the limits in tools/deals/limits.gd, through the release check of ARCH 6.5, and committed. **Release-engineer:** the data/ check in scripts/check_apk.sh is done (ARCH 6.5, N3).
-   - **Running now, solver-engineer:** N3 and L6 in tools/deals/ and tests/solver/ (ARCH 6.5).
+   - **Done, solver-engineer:** N3 and L6 in tools/deals/ and tests/solver/ (ARCH 6.5), committed at 67793f2. The re-merge of all seven modes was byte for byte identical to the shipped library.
 
-   **What is left, in rounds.** The DM launches each round, integrates each delivery, and closes the round only with every test passing. At most three agents at once, at most two on Opus. The art-director and the solver-engineer are on Opus; the ui-engineer, render-engineer, audio-engineer and rules-engineer on Sonnet. The solver-engineer holds one Opus place until N3 and L6 land.
+   **What is left, in rounds.** The DM launches each round, integrates each delivery, and closes the round only with every test passing. At most three agents at once, at most two on Opus. The art-director and the solver-engineer are on Opus; the ui-engineer, render-engineer, audio-engineer and rules-engineer on Sonnet.
 
-   - **Round A** (now, beside the solver-engineer; two agents, so three in all, two on Opus):
-     - **art-director**, first a small delivery the DM integrates at once: the compact face, `CardArt.draw_face()` and `index_layout()` with `compact` (ARCH 9.3, 10.1), with its tests/theme/. Then `UiTheme`: its colors, sizes and boxes for every screen and the HUD, its type variation constants (ARCH 10.1), listed in docs/art/, and the UI's text on every table added to the contrast script and tests/theme/ at 4.5:1. Needs nothing new.
-     - **ui-engineer**: the `"compact"` mark in `TableLayout.placements()` (ARCH 9.5 step 6, 10.3), with its tests/ui/. Then the parts of the App that have no look, with plain controls: src/ui/links.gd (ARCH 11), the launch order and its checks (ARCH 10.3 step 1, 10.3.2), saving on leave, and the back button order, with their tests/ui/. Needs nothing new; it does not wait for `UiTheme`.
-   - **Round B** (after round A is integrated; needs `UiTheme` and the compact face):
+   - **Round A: done** (integrated and committed at 3936442; the full suite 792 tests, 0 failed):
+     - **art-director:** the compact face (`CardArt.draw_face()` and `index_layout()` with `compact`, ARCH 9.3, 10.1), `UiTheme` with its sizes, weights, colors and 14 type variations (ARCH 10.1, docs/art/UI.md), and the UI's contrast checks (580 in all).
+     - **ui-engineer:** the `"compact"` mark in `TableLayout.placements()` and `compact_marks()` (ARCH 9.5 step 6), `Links` (ARCH 11), and the App's launch with its checks, saving on leave and the back order (ARCH 10.3, 10.3.2).
+   - **Round B** (starts now, 2026-12-02; it needs `UiTheme` and the compact face, both in):
+     - **One note for round B:** the cover slice now shows dark labels on the table, because it uses plain Labels and the new theme gives a plain Label the dark ink of paper. The slice is deleted at the end of round B, so nobody fixes it.
      - **render-engineer**: the compact cells at Large in `CardAtlas` and the `"compact"` key in `show_cards()` (ARCH 10.2), the frame after a bake (ARCH 10.2, 12.2), `_enter_tree()` baking the table too (ARCH 10.2), and the win animation of each style (`play_win()`, `stop_win()`, within ARCH 12.1), with tests/render/. Needs the compact face from round A only.
-     - **ui-engineer**: the App and the screens a game needs, styled with `UiTheme`: the front door, the game choice with the Continue and Daily Deal cards, the play screen for all seven modes (the HUD, input, hints and checks of ARCH 5.3, sounds through `AudioService`), Pause, the confirm dialog and the end screen. The play screen calls `play_win()` as it is; the win animation lands under it with no change to the UI. Needs round A.
+     - **ui-engineer**: the App and the screens a game needs, styled with `UiTheme`: the front door, the game choice with the Continue and Daily Deal cards, the play screen for all seven modes (the HUD, input, hints and checks of ARCH 5.3, sounds through `AudioService`), Pause, the confirm dialog and the end screen. The screens use the App exactly as ARCH 10.3 "How the screens use the App" says, and the two rules of ARCH 10.1 for HUD buttons and Settings rows. The damaged message gets the theme (ARCH 10.3 step 1). The play screen calls `play_win()` as it is; the win animation lands under it with no change to the UI. Needs round A.
      - The two run in parallel: they share only `TableView`'s public API, which does not change in this round.
      - **At the end of round B**, once the play screen plays Spider: the ui-engineer deletes the slice (scenes/ui/cover_slice.tscn, src/ui/cover_slice.gd and their tests), and the DM points scenes/main.tscn at src/app/app.gd, deletes src/app/main.gd, and sets `application/run/main_scene` back to scenes/main.tscn (ARCH 15.1).
    - **Round C** (after round B):
      - **ui-engineer**: the rest of the screens: Settings (ARCH 10.5) with the card previews, Info, About with the source and feedback links, the deal number dialog, "Show me how" with `Replay` (ARCH 5.4, 5.5), and the coffee button on the play screen and in Pause (CLAUDE.md, 2026-11-08). Needs round B.
-     - **art-director** (Opus, once the solver-engineer is done): the launcher icon tool (tools/icon/, icons/) and its tests/theme/ check. Needs nothing from the other rounds, so the DM may move it into round B if an Opus place is free there.
+     - **art-director** (Opus): the launcher icon tool (tools/icon/, icons/) and its tests/theme/ check. Needs nothing from the other rounds. The solver-engineer is done, so an Opus place is free and the DM may move it into round B.
    - Then the DM builds the APK for Bart's phone, and phase 6 measures ARCH 12.4 in full, the inner screen with the taskbar kept shown included (ARCH 9.8).
 
 ### 15.1 The cover Spider slice
