@@ -60,7 +60,7 @@ func _brand_block() -> void:
 	var box: VBoxContainer = add_card()
 	wordmark = WordmarkView.create(WORDMARK_HEIGHT, true)
 	wordmark.set_high_contrast(app.settings.high_contrast)
-	wordmark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wordmark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(wordmark)
 	var space: Control = Control.new()
 	space.custom_minimum_size = Vector2(0.0, 16.0)

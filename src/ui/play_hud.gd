@@ -31,7 +31,7 @@ var coffee_button: CoffeeButton = null
 var info_label: Label = null
 var extra_label: Label = null
 var message_label: Label = null
-## The room left in the spare rect for the coffee button of round C, in the same coordinates.
+## The room left in the spare rect for the coffee button, in the same coordinates.
 var free_spare: Rect2 = Rect2()
 var info_rect: Rect2 = Rect2()
 

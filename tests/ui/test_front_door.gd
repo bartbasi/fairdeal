@@ -178,3 +178,34 @@ func test_the_gear_is_a_quiet_square_button_drawn_in_code() -> void:
 	assert_eq(points.size(), GearButton.TEETH * 4 + 1)
 	for point: Vector2 in points:
 		assert_true(point.distance_to(Vector2(80.0, 80.0)) <= 0.5 * 160.0, "inside the button")
+
+
+func test_in_two_columns_the_wordmark_and_fan_are_one_centered_group_below_the_gears_top() -> void:
+	for entry: Array in WINDOWS:
+		if entry[0] == "cover":
+			continue
+		clean()
+		var window: Vector2 = entry[1]
+		var safe: Rect2 = entry[2]
+		var door: FrontDoor = _door(window, safe)
+		var inner: Rect2 = safe.grow(-FrontDoor.MARGIN)
+		var coffee_top: float = door.coffee_button.position.y
+		var body: Rect2 = Rect2(inner.position, Vector2(inner.size.x, coffee_top - FrontDoor.GAP - inner.position.y))
+		var top: float = door.wordmark.position.y
+		var bottom: float = door.fan.position.y + door.fan.size.y
+		var gear_ink_top: float = door.settings_button.position.y + 0.5 * Layout.MIN_TOUCH - GearButton.OUTER * Layout.MIN_TOUCH
+		assert_true(top >= gear_ink_top - 0.01, "%s: the wordmark starts no higher than the gear's outline (%f, %f)" % [entry[0], top, gear_ink_top])
+		var above: float = top - body.position.y
+		var below: float = body.end.y - bottom
+		assert_true(absf(above - below) <= 2.0 or above <= (0.5 - GearButton.OUTER) * Layout.MIN_TOUCH + 2.0, "%s: balanced, %f above and %f below" % [entry[0], above, below])
+		assert_true(safe.encloses(Rect2(door.wordmark.position, door.wordmark.size)) and safe.encloses(Rect2(door.fan.position, door.fan.size)))
+		var middle: float = door.play_button.position.y + door.play_button.size.y
+		assert_true(door.play_button.position.x > door.fan.position.x + door.fan.size.x, "%s: the buttons stand right of the fan" % entry[0])
+		assert_true(middle > 0.0)
+
+
+func test_the_gear_has_an_accessible_name_and_a_touch_sized_box() -> void:
+	var door: FrontDoor = _door()
+	assert_eq(door.settings_button.accessibility_name, "Settings")
+	assert_eq(door.settings_button.tooltip_text, "Settings")
+	assert_true(door.settings_button.size.x >= Layout.MIN_TOUCH and door.settings_button.size.y >= Layout.MIN_TOUCH)

@@ -17,6 +17,9 @@ func _init() -> void:
 	theme_type_variation = UiTheme.QUIET_BUTTON
 	custom_minimum_size = Vector2(Layout.MIN_TOUCH, Layout.MIN_TOUCH)
 	focus_mode = Control.FOCUS_NONE
+	# It has no text, so it gets its name this way, for a screen reader and for the tooltip.
+	accessibility_name = Texts.SETTINGS
+	tooltip_text = Texts.SETTINGS
 
 
 ## The outline points of the gear around a center, for a short side `side`.

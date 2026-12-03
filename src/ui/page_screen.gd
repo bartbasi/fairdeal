@@ -45,6 +45,8 @@ func build_frame(title: String) -> void:
 	bar.add_child(title_label)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Scrolling works, but the bar is not drawn and takes no room, so the cards keep equal margins.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_frame.add_child(scroll)
 	content = VBoxContainer.new()

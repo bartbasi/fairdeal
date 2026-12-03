@@ -123,13 +123,18 @@ func _place_tall(body: Rect2, s: float) -> void:
 func _place_wide(body: Rect2, s: float) -> void:
 	var right_w: float = minf(BUTTON_WIDTH_MAX, body.size.x * 0.4)
 	var left_w: float = body.size.x - right_w - GAP * 2.0
-	var top: float = body.position.y
 	var mark_h: float = minf(WORDMARK_HEIGHT, maxf(0.0, body.size.y - FAN_MIN - GAP))
 	var fan_w: float = minf(left_w, FAN_WIDE_MAX)
 	var fan_left: float = body.position.x + (left_w - fan_w) / 2.0
+	# The wordmark and the fan stand as one group, centered in the height there is. The gear's
+	# outline starts this far below the top of its box: the group never starts above that.
+	var fan_h: float = minf(maxf(0.0, body.size.y - mark_h - GAP), fan_need(fan_w))
+	var group: float = mark_h + GAP + fan_h
+	var gear_top: float = s * (0.5 - GearButton.OUTER)
+	var top: float = body.position.y + maxf(gear_top, (body.size.y - group) / 2.0)
 	_place_mark(Rect2(body.position.x, top, left_w, mark_h))
 	fan.position = Vector2(fan_left, top + mark_h + GAP)
-	fan.size = Vector2(fan_w, maxf(0.0, body.size.y - mark_h - GAP))
+	fan.size = Vector2(fan_w, fan_h)
 	fan.place()
 	var left: float = body.end.x - right_w
 	var total: float = 4.0 * s + 3.0 * GAP
@@ -139,6 +144,14 @@ func _place_wide(body: Rect2, s: float) -> void:
 	_single(stats_button, y, left, right_w)
 	y += s + GAP
 	_row(y, left, right_w, [info_button, about_button])
+
+
+## The height the fanned column takes when its cards are as wide as the fan.
+static func fan_need(width: float) -> float:
+	var room: Rect2 = Rect2(0.0, 0.0, width, 100000.0)
+	var first: Rect2 = BrandArt.illustration_rect(room, 0, 1.0)
+	var last: Rect2 = BrandArt.illustration_rect(room, BrandArt.ILLUSTRATION.size() - 1, 1.0)
+	return last.end.y - first.position.y
 
 
 func _place_mark(room: Rect2) -> void:

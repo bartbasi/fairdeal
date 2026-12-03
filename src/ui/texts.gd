@@ -5,7 +5,7 @@ class_name Texts extends RefCounted
 ## is RULES.md's (the rule numbers are in the comments). A line written by the ui-engineer
 ## because RULES gives none is marked "ours".
 
-const TITLE: String = "Fair Deal Solitaire"   # the working name until the app has its wordmark
+const TITLE: String = "Fair Deal Solitaire"   # the name, confirmed at hard stop A
 const COFFEE: String = "Buy me a coffee"      # CLAUDE.md, 2026-11-08: one label, normal case
 
 # RULES 5.4.2, 6.4.9, 10.3.3, 10.3.5, 11.2, 14.1.3, 8.4.4, 8.6.1, 7.5.3, 2.5, 15.4, 16.4.1, 4.2

@@ -6,7 +6,7 @@ class_name PlayScreen extends Control
 ## never decides legality. It runs hints and checks on a SolveTask (ARCH 5.2, 5.3), plays the
 ## sounds, saves after every step, counts active time, and opens Pause, the no moves panel and
 ## the end screen. It rebuilds its layout on every size change and never reads the phone's
-## orientation. The coffee button of round C goes into PlayHud.free_spare.
+## orientation. The coffee button goes into PlayHud.free_spare.
 ##
 ## Tests drive it through the public methods: press, move, release, tap, play_move,
 ## request_undo, request_hint, request_check, request_finish, apply_solve_result, tick.
@@ -87,6 +87,7 @@ func begin() -> void:
 			app.audio.play(&"deal")
 		view.set_slots(layout.slots(game.board))
 		view.play_deal(layout.placements(game.board))
+		_perf_scene("deal", true)
 	_check_no_moves_when_settled()
 
 
@@ -159,6 +160,8 @@ func _on_settings_changed(old: Settings) -> void:
 	var now: Settings = app.settings
 	view.set_reduced_motion(now.reduce_motion)
 	view.set_look(app.look())
+	if old != null and old.style != now.style:
+		_perf_scene("style", true)
 	if old == null or old.card_size != now.card_size or old.left_handed != now.left_handed:
 		apply_layout(_window, _safe)
 	else:
@@ -325,6 +328,7 @@ func _begin_drag() -> void:
 	var last_rect: Rect2 = layout.card_rect(game.board, pile, game.board.size(pile) - 1)
 	_group_center = first_rect.merge(last_rect).get_center()
 	_dragging = true
+	app.set_perf_scene("drag")
 	view.lift(_group_uids(pile, index))
 
 
@@ -332,6 +336,7 @@ func _begin_drag() -> void:
 ## still lands) goes through TableLayout.drop_target(), then Rules.drop_move() (ARCH 9.6).
 func _drop(point: Vector2) -> void:
 	_dragging = false
+	app.set_perf_scene("idle")
 	var pile: int = _press_hit.x
 	var index: int = _press_hit.y
 	var center: Vector2 = _group_center + (point - _press_point)
@@ -356,6 +361,7 @@ func _drop(point: Vector2) -> void:
 func _cancel_drag() -> void:
 	if _dragging:
 		view.put_back()
+		app.set_perf_scene("idle")
 	_dragging = false
 	_pressed = false
 
@@ -656,6 +662,7 @@ func _on_won() -> void:
 		app.audio.play(&"win")
 	# ARCH 10.2: the cards gather in the columns' width and the whole window's height, so the win
 	# stays off the HUD's side column on the inner screen.
+	app.set_perf_scene("win")
 	view.play_win(win_area())
 	if view.is_busy():
 		view.settled.connect(open_end, CONNECT_ONE_SHOT)
@@ -684,6 +691,18 @@ func open_end() -> void:
 	EndPanel.open(app, self, true)
 
 
+## Starts a probe scene, and goes back to "idle" a moment later (when the view settles, or after a
+## second when it does not animate). Only the debug probe sees it.
+func _perf_scene(scene: String, then_idle: bool) -> void:
+	app.set_perf_scene(scene)
+	if not then_idle or app.perf == null:
+		return
+	if view.is_busy():
+		view.settled.connect(app.end_perf_scene.bind(scene), CONNECT_ONE_SHOT)
+	elif is_inside_tree():
+		get_tree().create_timer(1.0).timeout.connect(app.end_perf_scene.bind(scene))
+
+
 func _check_no_moves_when_settled() -> void:
 	if view.is_busy():
 		if not view.settled.is_connected(check_no_moves):
@@ -693,7 +712,7 @@ func _check_no_moves_when_settled() -> void:
 
 
 ## RULES 8.6: when the rules find no legal move at all, a quiet panel offers Undo, Restart and
-## New deal. It does not end the game. It shows once for each position.
+## Undo, Restart and End game. It does not end the game. It shows once for each position.
 func check_no_moves() -> void:
 	if game == null or game.is_won() or _ended or _no_moves_for == _changes or app.overlay_open():
 		return
@@ -790,7 +809,7 @@ func page_returned() -> void:
 		EndPanel.open(app, self, game.is_won())
 
 
-## The game choice, with the game still in progress (RULES 14.1.5).
+## The front door, with the game still in progress (RULES 14.1.5).
 func leave_to_menu() -> void:
 	app.save_game()
 	app.go_home()

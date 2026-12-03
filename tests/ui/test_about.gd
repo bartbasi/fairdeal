@@ -152,18 +152,37 @@ func test_the_parts_list_names_every_part_notice_names() -> void:
 		assert_true(parts.contains(name), "the About list names %s" % name)
 
 
-func test_reflow_keeps_paragraphs_and_removes_only_hard_breaks() -> void:
-	var text: String = "First line\r\nsecond line.\r\n\r\n   Indented\nnext   \n\n\nLast"
+func test_reflow_joins_wrapped_text_and_keeps_the_lines_of_short_blocks() -> void:
+	var long_a: String = "This line is long enough to be a line of running text, wrapped by hand"
+	var text: String = long_a + "\r\nsecond line.\r\n\r\n   Indented\nnext   \n\n\nLast"
 	var result: PackedStringArray = LicenseText.reflow(text)
-	assert_eq(result, PackedStringArray(["First line second line.", "Indented next", "Last"]))
+	assert_eq(result, PackedStringArray([long_a + " second line.", "Indented\nnext", "Last"]))
 	assert_eq(LicenseText.reflow(""), PackedStringArray())
 	assert_eq(LicenseText.reflow("\n\n"), PackedStringArray())
-	# Every word of the GPL survives, in order.
+	# Every word of the GPL survives, in order, and its running text is still joined.
 	var gpl: String = FileAccess.get_file_as_string("res://LICENSE")
-	var words: PackedStringArray = gpl.split(" ", false)
-	var flat: String = " ".join(LicenseText.reflow(gpl))
+	var flat: String = " ".join(LicenseText.reflow(gpl)).replace("\n", " ")
 	assert_eq(flat.split(" ", false).size(), gpl.replace("\n", " ").split(" ", false).size(), "no word lost or joined")
-	assert_true(words.size() > 5000)
+	assert_true(gpl.split(" ", false).size() > 5000)
+	var broken: int = 0
+	for paragraph: String in LicenseText.reflow(gpl):
+		if paragraph.contains("\n"):
+			broken += 1
+	assert_true(broken <= 3, "only a title block keeps its lines in the GPL, not %d paragraphs" % broken)
+
+
+func test_the_copyright_line_of_notice_shows_on_a_line_of_its_own() -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	for paragraph: String in LicenseText.paragraphs(LicenseText.APP):
+		lines.append_array(paragraph.split("\n"))
+	assert_true(lines.has("Copyright 2026 Play, Inc."), "exactly this line, alone")
+	assert_true(lines.has("Fair Deal Solitaire"), "the name above it")
+	assert_false("\n".join(LicenseText.paragraphs(LicenseText.APP)).contains("Fair Deal Solitaire Copyright"))
+	# The label of that paragraph shows both lines.
+	var app: App = make_app()
+	app.open_license(LicenseText.APP)
+	var page: LicenseScreen = app.top_page() as LicenseScreen
+	assert_eq(page.labels[0].text, "Fair Deal Solitaire\nCopyright 2026 Play, Inc.")
 
 
 func test_a_license_page_builds_in_pieces_and_never_all_at_once() -> void:

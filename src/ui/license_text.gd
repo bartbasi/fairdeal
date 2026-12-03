@@ -7,6 +7,9 @@ class_name LicenseText extends RefCounted
 ## are read from the engine. A file that cannot be read gives an empty list: the page then shows
 ## MISSING instead.
 
+## A line this long or longer is a line of running text, which reflow joins.
+const SHORT: int = 60
+
 ## A paragraph that is only this marks a line between the parts of one page.
 const SEPARATOR: String = "---"
 
@@ -57,21 +60,30 @@ static func paragraphs(which: StringName) -> PackedStringArray:
 
 
 ## Paragraphs are separated by a blank line. Inside one, the hard line breaks become single
-## spaces. Nothing else changes.
+## spaces, unless every line of the paragraph is short (under SHORT characters): that is a title,
+## a list or an address block, and it keeps its lines. Nothing else changes.
 static func reflow(text: String) -> PackedStringArray:
 	var result: PackedStringArray = PackedStringArray()
 	var current: PackedStringArray = PackedStringArray()
 	for raw: String in text.replace("\r", "").split("\n"):
 		var line: String = raw.strip_edges()
 		if line == "":
-			if not current.is_empty():
-				result.append(" ".join(current))
-				current = PackedStringArray()
+			_close(current, result)
+			current = PackedStringArray()
 		else:
 			current.append(line)
-	if not current.is_empty():
-		result.append(" ".join(current))
+	_close(current, result)
 	return result
+
+
+static func _close(lines: PackedStringArray, result: PackedStringArray) -> void:
+	if lines.is_empty():
+		return
+	for line: String in lines:
+		if line.length() >= SHORT:
+			result.append(" ".join(lines))
+			return
+	result.append("\n".join(lines))
 
 
 static func _read(path: String) -> String:

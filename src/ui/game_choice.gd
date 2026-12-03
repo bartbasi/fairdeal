@@ -4,7 +4,7 @@ class_name GameChoice extends Control
 ## The game choice screen (CLAUDE.md, 2026-11-07; ARCH 10.3 step 2): a Continue card on top when
 ## a game is in progress, the Daily Deal card with each daily game's state today (RULES 16.4.1),
 ## then Klondike, Spider, FreeCell and TriPeaks, each with its modes, a new winnable deal and a
-## new random deal, labeled honestly (RULES 2.5). Typing a deal number comes in round C.
+## new random deal, labeled honestly (RULES 2.5). Each game card also has a Type a number button (ARCH 3.5).
 ## The cards are built again whenever the screen shows, so they follow the game just played.
 
 const MARGIN: float = 40.0
@@ -60,6 +60,7 @@ func _build() -> void:
 	bar.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # no bar: equal margins
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_frame.add_child(_scroll)
 	_content = VBoxContainer.new()

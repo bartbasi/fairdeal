@@ -189,7 +189,7 @@ func test_build_twice_launches_once() -> void:
 	var store: SaveStore = app.store
 	app.build()
 	assert_eq(app.store, store)
-	assert_eq(app.get_child_count(), 2, "two layers")
+	assert_eq(app.get_child_count(), 3 if OS.is_debug_build() else 2, "two layers, and the probe in a debug build")
 
 
 # The damaged library ---------------------------------------------------------------------------

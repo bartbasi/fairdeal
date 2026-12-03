@@ -45,6 +45,9 @@ var settings: Settings = null
 var progress: Progress = null
 var game: Game = null          # the game in progress, or null; the play screen sets it on a new game
 var audio: AudioService = null
+## Frame times to the log, in debug builds only (ARCH 10.3 step 9, 12.4). null in a release build.
+var perf: PerfProbe = null
+var perf_scene: String = "idle"
 var damaged: bool = false      # the library has problems: nothing else started, nothing saved
 
 var window_size: Vector2 = Vector2.ZERO
@@ -80,6 +83,9 @@ func build() -> void:
 	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_modal_layer)
+	if OS.is_debug_build():
+		perf = PerfProbe.new()
+		add_child(perf)
 	launch()
 
 
@@ -109,6 +115,20 @@ func launch() -> void:
 	theme = UiTheme.build(settings.high_contrast)
 	if auto_front_door:
 		show_front_door()
+
+
+## The play screen names what is happening, for the probe's summary per scene (ARCH 12.4):
+## "deal", "drag", "win", "style" or "idle". Nothing happens in a release build.
+func set_perf_scene(scene: String) -> void:
+	perf_scene = scene
+	if perf != null:
+		perf.set_scene(scene)
+
+
+## Ends `scene` if it is still the one running: a late "settled" never cuts a newer scene short.
+func end_perf_scene(scene: String) -> void:
+	if perf_scene == scene:
+		set_perf_scene("idle")
 
 
 ## The current look, a copy (ARCH 10.5).

@@ -16,7 +16,9 @@ static func create(height: float, mark: bool) -> WordmarkView:
 	var view: WordmarkView = WordmarkView.new()
 	view.with_mark = mark
 	view.shape = BrandArt.wordmark_size(height, mark)
-	view.custom_minimum_size = view.shape
+	# Only the height is asked for. The width is whatever the card gives: the wordmark shrinks to
+	# it and never widens the page (BrandArt draws the largest that fits its rect).
+	view.custom_minimum_size = Vector2(0.0, height)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return view
 

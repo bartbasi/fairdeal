@@ -32,6 +32,9 @@ var _window: Vector2 = Vector2.ZERO
 var _safe: Rect2 = Rect2()
 var _task: SolveTask = null
 var _wait: float = 0.0
+## The app went to the background during a search: the task was finished, and the search starts
+## again when the app is back.
+var _interrupted: bool = false
 
 
 static func create(app_root: App, replay_mode: StringName, replay_deal: int) -> ReplayScreen:
@@ -56,7 +59,7 @@ func _build() -> void:
 	info_label = _label(UiTheme.HUD_LABEL)
 	message_label = _label(UiTheme.HUD_MESSAGE)
 	message_label.visible = false
-	app.leaving.connect(shutdown)
+	app.leaving.connect(_on_leaving)
 	app.settings_changed.connect(_on_settings_changed)
 	set_process(true)
 
@@ -85,9 +88,14 @@ func _label(variation: StringName) -> Label:
 func begin() -> void:
 	if layout == null:
 		apply_layout(DEFAULT_WINDOW, Rect2(Vector2.ZERO, DEFAULT_WINDOW))
-	var line: PackedInt32Array = app.library.line(mode, deal) if app.library.has(mode, deal) else PackedInt32Array()
-	if not line.is_empty():
-		_start_replay(line)
+	if app.library.has(mode, deal):
+		# A deal in the library has a stored line. If it cannot be read, the install is damaged:
+		# say so at once, never search (ARCH 5.5, 6.4).
+		var stored: PackedInt32Array = app.library.line(mode, deal)
+		if stored.is_empty():
+			_fail(Texts.REPLAY_FAILED)
+		else:
+			_start_replay(stored)
 		return
 	var board: Board = Deal.layout(mode, deal)
 	if board == null:
@@ -332,6 +340,21 @@ func go_back() -> void:
 	app.pop_page()
 
 
+## The app is leaving: the search is finished (ARCH 5.2) and, if one was running, it starts again
+## when the app is back, so the screen never waits for a task that no longer exists.
+func _on_leaving() -> void:
+	if _task != null:
+		_interrupted = true
+	shutdown()
+
+
+## Back from the background: a search that was interrupted starts again.
+func resume() -> void:
+	if _interrupted and state == &"search":
+		_interrupted = false
+		begin()
+
+
 ## Cancels and finishes the search (ARCH 5.2: a task is finished before it is dropped).
 func shutdown() -> void:
 	if _task != null:
@@ -342,6 +365,8 @@ func shutdown() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		resume()
 	if what == NOTIFICATION_PREDELETE and _task != null:
 		_task.cancel()
 		_task.finish()
