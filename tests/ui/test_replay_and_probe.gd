@@ -123,6 +123,21 @@ func test_the_debug_probe_is_added_only_in_debug_builds_and_follows_the_play_scr
 	assert_true(win_app.perf_scene == "win" or win_app.perf._scene == "idle")
 
 
+func test_probe_scenes_started_while_the_view_is_busy_share_one_settled_connection() -> void:
+	if not OS.is_debug_build():
+		return
+	var app: App = make_app()
+	var screen: PlayScreen = start(&"klondike_1", app)
+	if not screen.view.is_busy():
+		return
+	var before: int = screen.view.settled.get_connections().size()
+	screen._perf_scene("style", true)
+	screen._perf_scene("style", true)
+	screen._perf_scene("deal", true)
+	assert_eq(screen.view.settled.get_connections().size(), before, "the deal already connected it, and no scene adds another")
+	assert_eq(screen._probe_scene, "deal", "and it ends the latest scene")
+
+
 func test_a_release_build_has_no_probe_and_nothing_breaks() -> void:
 	var app: App = make_app()
 	var saved: PerfProbe = app.perf

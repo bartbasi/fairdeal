@@ -46,6 +46,8 @@ func _build() -> void:
 	for row: Array in AboutText.ROWS:
 		var id: StringName = row[0]
 		var button: TapButton = add_button(licenses, "%s\n%s" % [row[1], row[2]], &"", app.open_license.bind(id))
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # the longest row is wider than the cover column unless it wraps
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		license_buttons[id] = button
 	var feedback: VBoxContainer = add_card()
 	add_label(feedback, AboutText.FEEDBACK_TITLE, UiTheme.HEADING)

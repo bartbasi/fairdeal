@@ -13,7 +13,7 @@ const WHAT_TITLE: String = "What it is"
 const WHAT: String = "Fair Deal Solitaire is a collection of four solitaire games: Klondike, Spider, FreeCell and TriPeaks. Every default deal is checked first, so it can be won."
 
 const OFFLINE_TITLE: String = "Offline, no data"
-const OFFLINE: String = "Fair Deal Solitaire works fully offline. It collects no data, has no ads or accounts and asks for no permissions. The Buy me a coffee button only opens a web page in your phone's browser, and the app itself sends nothing."
+const OFFLINE: String = "Fair Deal Solitaire works fully offline. It collects no data, has no ads or accounts and asks for no permissions. Only three buttons open another app on your phone: Buy me a coffee and the source code link open your browser, and Send feedback opens your email app with a draft you can edit. The app itself sends nothing."
 
 const SUPPORT_TITLE: String = "Supporting Fair Deal Solitaire"
 const SUPPORT: String = "Fair Deal Solitaire is free, with no ads and no tracking, and it always will be. If you'd like to support more games like it, you can buy me a coffee. Never expected, always appreciated."

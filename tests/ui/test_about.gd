@@ -36,6 +36,12 @@ func test_the_brand_block_is_exactly_the_playbooks() -> void:
 	assert_eq(about.made_by_label.theme_type_variation, about.copyright_label.theme_type_variation, "the same weight")
 
 
+func test_the_page_fits_the_cover_width_and_no_card_is_pushed_wider_than_its_column() -> void:
+	var about: AboutScreen = _about()
+	var column: float = minf(PageScreen.WIDTH_MAX, Helper.COVER_SAFE.size.x - 2.0 * PageScreen.MARGIN)
+	assert_true(about.content.get_combined_minimum_size().x <= column, "the longest license row wraps instead of widening every card")
+
+
 func test_the_whole_brand_block_is_in_the_first_screenful_at_the_cover_and_inner_sizes() -> void:
 	var theme: Theme = UiTheme.build(false)
 	var font: Font = theme.get_font(&"font", &"Label")
@@ -68,7 +74,7 @@ func test_the_sections_come_in_order_and_say_what_the_playbook_says() -> void:
 		var index: int = at.call(title)
 		assert_true(index > last, "%s comes after the one before" % title)
 		last = index
-	assert_true(all.has("Fair Deal Solitaire works fully offline. It collects no data, has no ads or accounts and asks for no permissions. The Buy me a coffee button only opens a web page in your phone's browser, and the app itself sends nothing."))
+	assert_true(all.has("Fair Deal Solitaire works fully offline. It collects no data, has no ads or accounts and asks for no permissions. Only three buttons open another app on your phone: Buy me a coffee and the source code link open your browser, and Send feedback opens your email app with a draft you can edit. The app itself sends nothing."))
 	assert_true(all.has("Fair Deal Solitaire is free, with no ads and no tracking, and it always will be. If you'd like to support more games like it, you can buy me a coffee. Never expected, always appreciated."))
 	assert_true(all.has("Fair Deal Solitaire is free software: you can share and change it under the GNU General Public License, version 3, with additional terms. Any copy keeps the attribution above, and changed versions are marked as changed. Fair Deal Solitaire comes with no warranty."))
 	assert_true(all.has("I'd love to hear what you think: what you enjoyed, where you got stuck, and what you'd like to see next."))

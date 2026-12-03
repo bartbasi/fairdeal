@@ -57,6 +57,10 @@ func _run() -> void:
 	_sub.add_child(_app)
 	await _frames(5)
 	_layout(COVER_VIEWPORT, COVER_SAFE)
+	if _set == "about":
+		await _about_shots()
+		quit(0)
+		return
 	if _set == "qa":
 		await _qa_shots()
 		quit(0)
@@ -107,6 +111,38 @@ func _run() -> void:
 		_app.end_game(false)
 		_app.pop_page()
 	quit(0)
+
+
+## `-- --set=about`: About at the top and scrolled so the "Offline, no data" card is in view, on
+## the cover and the inner window. Prints the card's rect and the page's scroll range.
+func _about_shots() -> void:
+	for inner: bool in [false, true]:
+		var tag: String = "inner" if inner else "cover"
+		if inner:
+			_sub.size = INNER_PX
+			_sub.size_2d_override = Vector2i(INNER_VIEWPORT)
+			_layout(INNER_VIEWPORT, INNER_SAFE)
+		await _frames(10)
+		_app.open_about()
+		await _frames(10)
+		_shot("about_top_%s.png" % tag)
+		var about: AboutScreen = _app.top_page() as AboutScreen
+		var card: Control = about.coffee_button.get_parent().get_parent() as Control
+		var offline: Control = null
+		var cards: Node = card.get_parent()
+		for i: int in cards.get_child_count():
+			if cards.get_child(i) == card:
+				offline = cards.get_child(i - 1) as Control
+		about.scroll.scroll_vertical = int(offline.global_position.y - about.scroll.global_position.y) + about.scroll.scroll_vertical
+		await _frames(5)
+		print("frame %s, content min %s" % [about.content.get_parent().get_parent().get_global_rect(), about.content.get_combined_minimum_size()])
+		for i: int in cards.get_child_count():
+			print("  card %d min %s" % [i, (cards.get_child(i) as Control).get_combined_minimum_size()])
+		for id: StringName in about.license_buttons:
+			print("  license %s min %s" % [id, about.license_buttons[id].get_combined_minimum_size()])
+		print("offline card %s, scroll max %d" % [offline.get_global_rect(), int(about.scroll.get_v_scroll_bar().max_value)])
+		_shot("about_offline_%s.png" % tag)
+		_app.pop_page()
 
 
 # QA round 1 -------------------------------------------------------------------------------------------

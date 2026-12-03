@@ -40,6 +40,7 @@ var _changes: int = 0                 ## counts every change of the board
 var _no_moves_for: int = -1          ## the position (by _changes) the no moves panel was shown for
 var _checked_for: int = -1           ## the position whose no moves check has run
 var _check_for: int = -1             ## the position a waiting no moves check was asked for
+var _probe_scene: String = ""        ## the probe scene the one pending settled connection ends
 var _end_opened: bool = false
 var _ended: bool = false             ## End game was chosen: the game is over and counted
 var _pause_page_open: bool = false   ## Pause opened Info or Settings: Pause comes back when it closes
@@ -715,9 +716,18 @@ func _perf_scene(scene: String, then_idle: bool) -> void:
 	if not then_idle or app.perf == null:
 		return
 	if view.is_busy():
-		view.settled.connect(app.end_perf_scene.bind(scene), CONNECT_ONE_SHOT)
+		# One shot, connected once. Godot treats the same method with different bound values as the
+		# same connection, so a second scene started while the view is busy only updates the name
+		# that the one connection ends.
+		_probe_scene = scene
+		if not view.settled.is_connected(_on_probe_settled):
+			view.settled.connect(_on_probe_settled, CONNECT_ONE_SHOT)
 	elif is_inside_tree():
 		get_tree().create_timer(1.0).timeout.connect(app.end_perf_scene.bind(scene))
+
+
+func _on_probe_settled() -> void:
+	app.end_perf_scene(_probe_scene)
 
 
 ## Asks for the no moves check on the position that is current now. It runs when the view has
