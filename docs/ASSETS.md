@@ -37,7 +37,7 @@ The art director, render engineer and audio engineer add a row for each asset th
 | docs/art/screens/render_cover_normal.png, render_cover_large.png, render_cover_drag_hint.png, render_cover_cue.png | tests/render/render_shots.gd | Review screenshots of TableView at the Fold5 cover's real size. Not shipped. |
 
 | docs/art/screens/render_cover_large_compact.png, render_win_lamplight_mid.png, render_win_lamplight_end.png, render_win_classic_mid.png, render_win_classic_end.png, render_win_modern_mid.png, render_win_modern_end.png | tests/render/render_shots.gd | Review screenshots of the compact face on a squeezed Large column and of each style's win animation. The tool's other shots (deal frames, style switches) are left out of git. Not shipped. |
-| icons/icon_192.png, icon_foreground_432.png, icon_background_432.png, icon_monochrome_432.png, icon_store_512.png | tools/icon/make_icons.gd | The launcher icon (legacy, and the three adaptive layers) and the 512 px store icon, drawn in code in Lamplight's colors. A test checks that the committed files equal what the tool draws. Option A, Build, until Bart picks. |
+| icons/icon_192.png, icon_foreground_432.png, icon_background_432.png, icon_monochrome_432.png, icon_store_512.png | tools/icon/make_icons.gd | The launcher icon (legacy, and the three adaptive layers) and the 512 px store icon, drawn in code in Lamplight's colors. A test checks that the committed files equal what the tool draws. Option A, Build, picked by Bart on 2026-12-02. |
 | docs/art/screens/icon_options.png | tools/icon/make_icons.gd | Review sheet of the three launcher icon options. Not shipped. |
 
 The store graphics go here once their tool script exists.

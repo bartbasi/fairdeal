@@ -73,6 +73,10 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-11-12 (hard stop A): Points and hints as in docs/design/RULES.md: point values in 9.3 to 9.6, hint cost 20 points in every game, "Can I still win?" costs the same as a hint only when it answers yes or no ("not sure" is free), a hint taken with too few points shows 0 and the rest is paid from the next points earned, and hints use the solver, which sees face-down cards, but only ever show a move (0.1.3, 0.1.4, 0.1.5, 0.2.2, 0.2.3).
 - 2026-11-17: Bart tried the cover Spider slice on the Fold5, on both screens, and approved it as built with no changes asked ("love it"). So the Normal index stays on one line (the stacked fallback is not used), the narrow columns with forgiving drops stand, and the two bars stand. The real screens may now be built. The DM's own findings from that session go to the next round: at Large, squeezed cards show the rank only, so the suit is hidden; and the Normal card set takes 0.2 to 0.35 s to draw on a fold or a switch, against a 0.15 s target.
 - 2026-11-17: The long library run finished on 2026-11-13. All seven modes hold 5,000 proven deals and passed the release check.
+- 2026-12-02: Launcher icon: option A, Build (a red Queen laid on a black King), from docs/art/screens/icon_options.png.
+- 2026-12-02: The win animations of the three styles are approved as shown in docs/art/screens/render_win_*.png.
+- 2026-12-02: Difficulty labels on the proven deals are approved for version 1, although they are not in the brief. They are worked out from what the solver recorded in the long run, with no new library run. The game-designer writes the rules first (docs/design/RULES.md), then the contract, then the build. The run's work files in `%APPDATA%\Godotpp_userdata\Fair Deal Solitaire\deals_work\` are kept until this is done.
+- 2026-12-02: One shared ambient track for all three styles (ARCH Q10). Each style keeps its own five sounds.
 
 ## Rules for every session and agent
 
