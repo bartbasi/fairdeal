@@ -13,9 +13,16 @@ extends SceneTree
 ## Round B adds: render_cover_large_compact.png (a squeezed Large column with compact cards),
 ## render_win_<style>_mid.png and _end.png (a frame of each style's win animation), and printed
 ## bake numbers for the cover's Spider card and the largest card, at Normal and Large.
+##
+## Round C adds: render_win_landscape_<style>.png, the finished win of each style on the inner screen
+## (1998 x 2400 lpx, 1812 x 2176 px) with the area of ARCH 10.2: the columns' width and the whole
+## height. A translucent red band marks the HUD's side column, where no card may land.
 
 const VIEWPORT: Vector2 = Vector2(1080.0, 2767.0)
 const SAFE: Rect2 = Rect2(0.0, 102.0, 1080.0, 2601.0)
+const INNER: Vector2 = Vector2(1998.0, 2400.0)
+const INNER_PX: Vector2i = Vector2i(1812, 2176)
+const INNER_SIDE: float = 420.0  ## the HUD's side column (ARCH 10.3.1)
 
 var _out: String = ""
 var _view: TableView = null
@@ -25,6 +32,8 @@ var _game: Game = null
 var _mode: StringName = &"spider_4"
 var _settled_at: int = -1
 var _look: CardLook = CardLook.new()
+var _viewport: Vector2 = VIEWPORT
+var _safe: Rect2 = SAFE
 
 
 func _initialize() -> void:
@@ -138,14 +147,15 @@ func _run() -> void:
 
 	await _compact_shot()
 	await _win_shots(probe)
+	await _landscape_win_shots()
 	await _bake_numbers()
 	probe.set_scene("end")
 	quit(0)
 
 
 func _build_layout() -> void:
-	_layout = TableLayout.build(_mode, VIEWPORT, SAFE, _look, false)
-	_view.set_layout_rects(Rect2(Vector2.ZERO, VIEWPORT), _layout.pile_rects, _layout.card_size)
+	_layout = TableLayout.build(_mode, _viewport, _safe, _look, false)
+	_view.set_layout_rects(Rect2(Vector2.ZERO, _viewport), _layout.pile_rects, _layout.card_size)
 	_view.set_slots(_layout.slots(_game.board))
 	_view.show_cards(_layout.placements(_game.board), false)
 
@@ -222,6 +232,49 @@ func _win_shots(probe: PerfProbe) -> void:
 		await create_timer(2.0).timeout
 		_view.stop_win()
 		await _frames(2)
+	_game = Game.create(&"spider_4", 4417)
+	_mode = &"spider_4"
+	_look = CardLook.new()
+	_view.set_look(_look)
+	_build_layout()
+	await _frames(2)
+
+
+## The finished win of each style on the inner screen's landscape size, with the area the play
+## screen passes (the columns' width, the whole height). The HUD's side column is marked in red.
+func _landscape_win_shots() -> void:
+	_viewport = INNER
+	_safe = Rect2(0.0, 0.0, INNER.x, INNER.y - 64.0)
+	_sub.size = INNER_PX
+	_sub.size_2d_override = Vector2i(INNER)
+	_game = Game.create(&"klondike_1", 1)
+	_mode = &"klondike_1"
+	var band: ColorRect = ColorRect.new()
+	band.color = Color(1.0, 0.0, 0.0, 0.3)
+	band.z_index = 4000
+	_sub.add_child(band)
+	for style: StringName in CardLook.STYLES:
+		var look: CardLook = CardLook.new()
+		look.style = style
+		_look = look
+		_view.set_look(look)
+		_build_layout()
+		await _frames(4)
+		var area: Rect2 = Rect2(_layout.columns.position.x, 0.0, _layout.columns.size.x, INNER.y)
+		var side_x: float = 0.0 if _layout.columns.position.x > INNER_SIDE * 0.5 else area.end.x
+		band.position = Vector2(side_x, 0.0)
+		band.size = Vector2(INNER.x - area.size.x, INNER.y)
+		print("landscape win %s: area %s" % [style, area])
+		_view.play_win(area)
+		await create_timer(3.2).timeout
+		_shot("render_win_landscape_%s.png" % style)
+		_view.stop_win()
+		await _frames(2)
+	band.queue_free()
+	_viewport = VIEWPORT
+	_safe = SAFE
+	_sub.size = Vector2i(904, 2316)
+	_sub.size_2d_override = Vector2i(VIEWPORT)
 	_game = Game.create(&"spider_4", 4417)
 	_mode = &"spider_4"
 	_look = CardLook.new()

@@ -432,6 +432,115 @@ func test_a_layout_change_ends_the_win() -> void:
 		assert_eq(view.card_rect(uid), entry["rect"])
 
 
+# play_win(area) (ARCH 10.2, round C) ---------------------------------------------------------------
+
+
+const LAND_TABLE: Rect2 = Rect2(0.0, 0.0, 1998.0, 2400.0)  ## the inner screen
+const LAND_AREA: Rect2 = Rect2(420.0, 0.0, 1578.0, 2400.0)  ## the columns' width, the whole height
+const LAND_CARD: Vector2 = Vector2(145.0, 203.0)
+
+
+## The box a card of this size covers after the plan's rotation and scale, around its center.
+func _box(pos: Vector2, rot: float, scale: float, card: Vector2) -> Rect2:
+	var half: Vector2 = Vector2(
+		absf(cos(rot)) * card.x + absf(sin(rot)) * card.y,
+		absf(sin(rot)) * card.x + absf(cos(rot)) * card.y) * scale * 0.5
+	return Rect2(pos - half, half * 2.0)
+
+
+func _landscape_view(style: StringName) -> TableView:
+	var view: TableView = Helper.make_view(0.907)
+	var look: CardLook = CardLook.new()
+	look.style = style
+	view.set_look(look)
+	view.set_layout_rects(LAND_TABLE, Helper.spider_piles(), LAND_CARD)
+	view.set_slots(Helper.spider_slots())
+	view._process(0.0)
+	_views.append(view)
+	return view
+
+
+func test_an_empty_area_gives_the_targets_of_the_table_rect() -> void:
+	for style: StringName in CardLook.STYLES:
+		var view: TableView = _view(style)
+		var placements: Dictionary = _spider_placements()
+		view.show_cards(placements, false)
+		view.play_win(Rect2())
+		assert_eq(view._win_fx.focus, WinPlan.focus(WinPlan.area(Helper.TABLE)), "%s: the effect centers on the table's area" % style)
+		assert_true(Helper.drain(view, 5.0))
+		var uids: Array[int] = _sorted(placements)
+		var at: Rect2 = WinPlan.area(Helper.TABLE)
+		for i: int in uids.size():
+			assert_eq(view.card_sprite(uids[i]).position, WinPlan.target(style, i, uids.size(), at, Helper.CARD)["pos"])
+		view.stop_win()
+
+
+func test_with_an_area_every_card_and_the_effect_land_inside_it() -> void:
+	var cases: Array = [
+		[Helper.TABLE, Rect2(0.0, 0.0, 700.0, 2767.0), Helper.CARD],  # a portrait table, a narrower area
+		[LAND_TABLE, LAND_AREA, LAND_CARD],
+		[LAND_TABLE, Rect2(16.0, 0.0, 1560.0, 2400.0), LAND_CARD],  # the side column on the right
+	]
+	for style: StringName in CardLook.STYLES:
+		for entry: Array in cases:
+			var table: Rect2 = entry[0]
+			var area: Rect2 = entry[1]
+			var card: Vector2 = entry[2]
+			for deal: StringName in [&"klondike_1", &"spider_4"]:
+				var view: TableView = Helper.make_view(0.907)
+				var look: CardLook = CardLook.new()
+				look.style = style
+				view.set_look(look)
+				var piles: Array[Rect2] = Helper.spider_piles()
+				view.set_layout_rects(table, piles, card)
+				view.set_slots(Helper.spider_slots())
+				view._process(0.0)
+				_views.append(view)
+				var placements: Dictionary = _suit_piles() if deal == &"klondike_1" else _spider_placements()
+				view.show_cards(placements, false)
+				view.play_win(area)
+				var label: String = "%s %s table %s area %s" % [style, deal, table.size, area]
+				assert_true(area.has_point(view._win_fx.focus), "%s: the effect's center is inside the area" % label)
+				assert_eq(view._win_fx.area, table, "%s: the effect still fills the table rect" % label)
+				assert_true(Helper.drain(view, 5.0), "%s: the cards land" % label)
+				var uids: Array[int] = _sorted(placements)
+				var at: Rect2 = WinPlan.area(area)
+				for i: int in uids.size():
+					var goal: Dictionary = WinPlan.target(style, i, uids.size(), at, card)
+					var sprite: Sprite2D = view.card_sprite(uids[i])
+					assert_eq(sprite.position, goal["pos"], "%s: card %d lands on the area's plan" % [label, i])
+					var box: Rect2 = _box(sprite.position, sprite.rotation, float(goal["scale"]), card)
+					assert_true(area.encloses(box), "%s: card %d lands inside the area: %s" % [label, i, box])
+				view.stop_win()
+
+
+func test_the_inner_screen_win_keeps_clear_of_the_side_column() -> void:
+	for style: StringName in CardLook.STYLES:
+		var view: TableView = _landscape_view(style)
+		var placements: Dictionary = _suit_piles()
+		view.show_cards(placements, false)
+		view.play_win(LAND_AREA)
+		assert_true(Helper.drain(view, 5.0))
+		for uid: int in placements:
+			assert_true(view.card_rect(uid).position.x + view.sprite_offset().x >= LAND_AREA.position.x, "%s: a card center is right of the side column" % style)
+		view.stop_win()
+
+
+func test_an_area_win_still_returns_at_once_under_reduced_motion() -> void:
+	var view: TableView = _landscape_view(&"modern")
+	var placements: Dictionary = _suit_piles()
+	view.show_cards(placements, false)
+	view.set_reduced_motion(true)
+	var counter: Helper.Counter = _counting(view)
+	var before: Dictionary = Helper.snapshot(view, placements.keys())
+	view.play_win(LAND_AREA)
+	assert_false(view.is_busy())
+	assert_eq(counter.count, 1)
+	assert_false(view._win_fx.visible)
+	assert_eq(Helper.snapshot(view, placements.keys()), before, "nothing moved")
+	view.stop_win()
+
+
 # The frame after a bake ------------------------------------------------------------------------
 
 

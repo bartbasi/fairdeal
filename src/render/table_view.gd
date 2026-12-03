@@ -424,7 +424,10 @@ func play_deal(placements: Dictionary) -> void:
 ## arrangement and the style's effect plays behind them. The view is busy until the last
 ## card lands, then `settled` is emitted; the effect runs on until it ends by itself (12 s)
 ## or stop_win(). Under reduced motion nothing moves: it returns at once and settled is emitted.
-func play_win() -> void:
+## `area` is where the cards gather (ARCH 10.2, round C): the play screen passes the part of the
+## table that has no side column. An empty area means the whole table rect. Either way the
+## gathering place is that rect inset as WinPlan.area() says, and the effect radiates from its middle.
+func play_win(area: Rect2 = Rect2()) -> void:
 	flush()
 	_release_lifted()
 	_end_win()
@@ -433,7 +436,7 @@ func play_win() -> void:
 		_check_settled()
 		return
 	var style: StringName = _look.style
-	var at: Rect2 = WinPlan.area(_table_rect)
+	var at: Rect2 = WinPlan.area(_table_rect if area.size == Vector2.ZERO else area)
 	var order: Array[CardNode] = []
 	for node: CardNode in _nodes.values():
 		order.append(node)
