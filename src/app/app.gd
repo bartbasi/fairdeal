@@ -15,7 +15,7 @@ signal leaving
 ## Emitted by apply_settings() with the settings from before the change.
 signal settings_changed(old: Settings)
 
-const DAMAGED_TEXT: String = "This copy of Fair Deal Solitaire is damaged. Installing it again should fix it."
+const DAMAGED_TEXT: String = Texts.DAMAGED
 const CLOCK_STREAM: int = 7   # the generator stream of the clock draws (ARCH 3.4)
 
 ## Where the files are. Tests point these at their own folders, and may hand in a library
@@ -26,6 +26,16 @@ var save_dir: String = "user://"
 var rng: Pcg32 = null
 ## Tests that do not need sound may switch the service off.
 var make_audio: bool = true
+## Tests that push their own screens switch the front door off.
+var auto_front_door: bool = true
+## Tests: the date key ("2026-11-20") to use for today, instead of the phone's calendar.
+var today_override: String = ""
+## Tests: a pixel scale for the table view that does not depend on the screen.
+var pixel_scale_override: float = 0.0
+## Screenshots and tests: a safe area to use instead of Layout.safe_rect() when it has size.
+var safe_override: Rect2 = Rect2()
+## The mode last picked on each game card of the game choice, by game id. Kept while the app runs.
+var chosen_modes: Dictionary = {}
 
 var library: DealLibrary = null   # loaded by launch() unless a test set it first
 var store: SaveStore = null
@@ -42,6 +52,7 @@ var _built: bool = false
 var _look: CardLook = CardLook.new()
 var _page_layer: Control = null
 var _modal_layer: Control = null
+var _trash: Array[Control] = []
 var _pages: Array[Control] = []
 var _modals: Array[Control] = []
 
@@ -77,6 +88,7 @@ func launch() -> void:
 		library = DealLibrary.load_from(library_root)
 	if not library.problems.is_empty():
 		damaged = true
+		theme = UiTheme.build(false)   # settings are not read: the message still shows in Outfit
 		_show_damaged()
 		return
 	store = SaveStore.new(save_dir)
@@ -93,6 +105,8 @@ func launch() -> void:
 		audio.set_ambient(settings.ambient)
 	_look = _make_look(settings, progress.total_wins())
 	theme = UiTheme.build(settings.high_contrast)
+	if auto_front_door:
+		show_front_door()
 
 
 ## The current look, a copy (ARCH 10.5).
@@ -177,6 +191,16 @@ func modal_count() -> int:
 	return _modals.size()
 
 
+## The page on top, or null.
+func top_page() -> Control:
+	return null if _pages.is_empty() else _pages[_pages.size() - 1]
+
+
+## The modal on top, or null.
+func top_modal() -> Control:
+	return null if _modals.is_empty() else _modals[_modals.size() - 1]
+
+
 ## True while anything lies over the page: a dialog, Pause or an end screen. The coffee button
 ## on the play screen is hidden then (CLAUDE.md, 2026-11-08).
 func overlay_open() -> bool:
@@ -204,7 +228,11 @@ func pop_page() -> void:
 ## nothing is left, so the caller quits (everything is already saved).
 func handle_back() -> StringName:
 	if not _modals.is_empty():
-		pop_modal()
+		var modal: Control = _modals[_modals.size() - 1]
+		if modal.has_method(&"on_back"):
+			modal.call(&"on_back")
+		else:
+			pop_modal()
 		return &"modal"
 	if not _pages.is_empty():
 		var top: Control = _pages[_pages.size() - 1]
@@ -217,17 +245,157 @@ func handle_back() -> StringName:
 	return &"quit"
 
 
+## Closes one particular modal, wherever it is in the stack. Does nothing if it is not open.
+func close_modal(modal: Control) -> void:
+	var at: int = _modals.find(modal)
+	if at < 0:
+		return
+	_modals.remove_at(at)
+	_discard(modal)
+
+
+## Closes every modal.
+func close_all_modals() -> void:
+	while not _modals.is_empty():
+		pop_modal()
+
+
+## Back to the front door: every page above the first closes. The game is not ended (RULES 14.1.5).
+func go_home() -> void:
+	close_all_modals()
+	while _pages.size() > 1:
+		pop_page()
+
+
+# Screens of the game flow ----------------------------------------------------------------------
+
+
+## Today's date key, from the phone's calendar (RULES 16.3) or the test's override.
+func today() -> String:
+	if today_override != "":
+		return today_override
+	return Daily.today_key(Time.get_date_dict_from_system())
+
+
+func show_front_door() -> void:
+	push_page(FrontDoor.create(self))
+
+
+## "Play" on the front door (CLAUDE.md, 2026-11-07).
+func open_game_choice() -> void:
+	push_page(GameChoice.create(self))
+
+
+## The Continue card: the saved game on its play screen.
+func continue_game() -> void:
+	if game == null:
+		return
+	_open_play()
+
+
+## The three ways to start a deal. A started game in progress asks first (RULES 14.1.2, 14.1.3).
+func request_winnable(mode: StringName) -> void:
+	_request(mode, &"winnable", 0)
+
+
+func request_random(mode: StringName) -> void:
+	_request(mode, &"random", 0)
+
+
+func request_daily(mode: StringName) -> void:
+	_request(mode, &"daily", 0)
+
+
+## A typed deal number (round C's dialog calls this).
+func request_number(mode: StringName, number: int) -> void:
+	_request(mode, &"number", number)
+
+
+func _request(mode: StringName, kind: StringName, number: int) -> void:
+	if damaged or not Modes.is_mode(mode):
+		return
+	if game != null and game.started:
+		var dialog: ConfirmDialog = ConfirmDialog.create(self, Texts.END_TITLE, Texts.END_TEXT, Texts.END_BUTTON, Texts.KEEP_BUTTON,
+				func() -> void:
+					end_game(false)
+					_begin(mode, kind, number))
+		push_modal(dialog)
+		return
+	_begin(mode, kind, number)
+
+
+## Ends the game in progress. A started game is counted, won or not (RULES 14.1, 14.4); one
+## that was never started is not counted at all (14.1.4). Then game.json is deleted. Returns
+## what Progress.record_game() returns, with "best" and "unlocked" empty when nothing counted.
+func end_game(won: bool) -> Dictionary:
+	var result: Dictionary = {"best": [], "unlocked": []}
+	if damaged or game == null:
+		return result
+	if game.started or won:
+		result = progress.record_game(game, won)
+		store.save_progress(progress)
+	store.delete_game()
+	game = null
+	return result
+
+
+## Deals the new game and opens its play screen.
+func _begin(mode: StringName, kind: StringName, number: int) -> void:
+	var deal: int = 0
+	var key: String = ""
+	match kind:
+		&"winnable":
+			deal = library.deal_at(mode, progress.take_position(mode, library.size(mode)))
+		&"random":
+			if rng == null:
+				rng = clock_rng()
+			deal = Deal.MIN + rng.below(Deal.MAX - Deal.MIN + 1)
+		&"daily":
+			key = today()
+			deal = library.daily_deal(mode, key)
+		_:
+			deal = number
+	var fresh: Game = Game.create(mode, deal, key, progress.take_serial())
+	if fresh == null:
+		push_error("App: no game for %s deal %d" % [mode, deal])
+		return
+	store.save_progress(progress)
+	game = fresh
+	store.save_game(game)
+	_open_play()
+
+
+func _open_play() -> void:
+	close_all_modals()
+	var top: Control = _pages[_pages.size() - 1] if not _pages.is_empty() else null
+	if top is PlayScreen:   # the finished or abandoned game's screen is replaced, not stacked
+		_discard(_pages.pop_back())
+	var screen: PlayScreen = PlayScreen.create(self)
+	push_page(screen)
+	screen.begin()
+
+
+## A closed screen may still be running one of its own methods (a button of a dialog closes
+## the dialog), so it is never freed on the spot: queue_free() in the tree, else it waits in
+## _trash until the App goes.
 func _discard(screen: Control) -> void:
+	if screen.has_method(&"shutdown"):   # a screen with work running stops it first (ARCH 5.2)
+		screen.call(&"shutdown")
 	if screen.get_parent() != null:
 		screen.get_parent().remove_child(screen)
 	if is_inside_tree():
 		screen.queue_free()
 	else:
-		screen.free()
+		_trash.append(screen)
 
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_PREDELETE:
+			for screen: Control in _trash:
+				if is_instance_valid(screen):
+					screen.free()
+			_trash.clear()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST:
 			leave_app()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -237,7 +405,8 @@ func _notification(what: int) -> void:
 
 func _on_size_changed() -> void:
 	var viewport: Viewport = get_viewport()
-	apply_layout(viewport.get_visible_rect().size, Layout.safe_rect(viewport))
+	var safe: Rect2 = safe_override if safe_override.size != Vector2.ZERO else Layout.safe_rect(viewport)
+	apply_layout(viewport.get_visible_rect().size, safe)
 
 
 # Launch checks -----------------------------------------------------------------------------
@@ -249,8 +418,8 @@ func _show_damaged() -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.theme_type_variation = UiTheme.HEADING
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 64)
-	label.add_theme_font_size_override("font_size", 56)
 	_page_layer.add_child(label)
 	_pages.append(label)
 

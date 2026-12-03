@@ -5,7 +5,7 @@ extends "res://tests/base_test.gd"
 ## app is left, and the back button order. Saves go to a folder under user://tests/ui/.
 
 const Helper: GDScript = preload("res://tests/ui/helper.gd")
-const DIR: String = "user://tests/ui/app"
+var DIR: String = "user://tests/ui/app_%d" % OS.get_process_id()   # one folder for each run of the suite
 const BAD_LIBRARY: String = "res://tests/ui/no_such_library"
 const SEED: int = 5
 
@@ -63,6 +63,7 @@ func _fresh(real_library: bool = true) -> App:
 	var app: App = App.new()
 	app.save_dir = DIR
 	app.make_audio = false
+	app.auto_front_door = false
 	app.rng = Pcg32.new(SEED, 7)
 	if real_library:
 		app.library = Helper.library()
