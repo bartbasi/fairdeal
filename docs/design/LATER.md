@@ -25,7 +25,7 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 
 ## Difficulty levels
 
-Version 1 has two levels, Easier and Harder, by whether the solver's quick first search won the deal, in Klondike Draw 1 and Draw 3, FreeCell and Spider 2 suits (RULES 20). Ideas kept out of version 1:
+Version 1 has two levels, Easier and Harder, by whether the solver's quick first search won the deal, in Klondike Draw 1 and Draw 3, FreeCell and Spider 2 suits (RULES 20, approved by Bart on 2026-12-03). A mode keeps its levels only if Bart's blind check bears them out (RULES 20.3.4). Ideas kept out of version 1:
 
 - **Statistics per level**, for players who want to see how they do on Harder deals alone. Version 1 keeps one set per mode (RULES 20.8.2).
 - **A measure closer to a person.** A later library run with a second solver that cannot see face-down cards, or that plays a fixed simple strategy, counting how often it wins each deal. That would rate a deal by what a player can see, not by what our full solver needed. It needs its own long run.
@@ -43,7 +43,7 @@ Version 1 has two levels, Easier and Harder, by whether the solver's quick first
 - FreeCell with fewer free cells, as a harder mode.
 - TriPeaks with all cards face up.
 - TriPeaks with a redeal. Version 1 plays the stock once (RULES 7.4.3, decided at hard stop A on 2026-11-12). This was RULES 7.6 before that, written out so it is ready if it is ever wanted:
-  - Two forms: one redeal per game, or no limit. With no limit a game can never run out of moves, so it ends only by a win or Give up.
+  - Two forms: one redeal per game, or no limit. With no limit a game can never run out of moves, so it ends only by a win or End game.
   - When the stock is empty, the waste holds 2 or more cards, and a redeal is still allowed, tapping the stock redeals. Every waste card except the top card is turned over, as one pile, to become the new stock. The waste's top card stays face up as the waste's top card, so play continues from it.
   - Turning the pile over puts the waste's bottom card on top of the new stock, so it is the first card drawn, the same as the Klondike recycle (RULES 4.2.4). The new stock holds every card that went to the waste, including cards played from the tableau.
   - A redeal is one move. It earns 0 points and ends the current run, like a draw (RULES 9.6.5). Undo takes it back, including the count of redeals used.

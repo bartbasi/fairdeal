@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: game rules
 
-Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03, and section 20 was rewritten twice the same day on the measured data. Bart approved difficulty levels for version 1 on 2026-12-02; the details in section 20 are the game designer's proposal, and the points in 0.5 wait for him.
+Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03, and section 20 was rewritten twice the same day on the measured data. Bart approved difficulty levels for version 1 on 2026-12-02, and section 20 as written on 2026-12-03 (0.4.2 to 0.4.7). No build that shows a level is released until his blind check is done (20.3.4).
 
 This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section. The number of a removed rule is never used again: 7.6 (a TriPeaks redeal) was removed at hard stop A and is now an idea in LATER.md.
 
@@ -17,6 +17,7 @@ Changes since hard stop A:
 - 2026-12-03: Bart approved difficulty levels on winnable deals for version 1 on 2026-12-02 (0.4.1). New section 20, rewritten twice the same day on the measured numbers of all 35,000 library deals and the solver-engineer's deal by deal check: two levels, Easier and Harder, by whether the solver's quick first search won the deal, in four modes. 3.1.5, 3.1.6, 14.4.1, 18.1 and 19.1 now point to it, and 16.12 is new.
 - 2026-12-03: New section 21 holds the words on the menus, the play screen, Pause and the end screens, reviewed from the build. Wording changes, with no change to any rule of play: the Pause row that ends a game is "End game" (14.1.2 and 17.1 said "Give up"); the end confirm asks its question once (14.1.3); the no moves panels offer End game instead of New deal (7.5.3, 8.6.1); the FreeCell limit message says "1 card" when the limit is 1, and names the limit that refused the move (6.4.9). New rules: 8.1.5 (a full history) and 14.1.7 (the end screen after End game).
 - 2026-12-03, after the first QA round (docs/reviews/qa-2026-12-03.md): 10.4.2 now names the Spider exception that 10.3.7 item 3 always meant, so the two agree (QA L1); the build already follows it. 4.2.3 and 8.1.3 stand as written for the Draw 3 waste fan (QA M1). 18.2 gains a line on what to expect from the check and hints in Spider 4 suits. No rule of play changed.
+- 2026-12-03: Bart answered every question of 0.5 as recommended. They moved to 0.4 in the same order: 0.5.1 to 0.5.6 are now 0.4.2 to 0.4.7, and a citation of an old number means the new one. 20.3.4 now states the approved status and the blind check that gates release. New 0.4.8 and 21.8: About's offline text names all three buttons that open another app. 18.1's note to the ui-engineer, 20.1.2, 20.6.4 and 21.4.4 point to the new numbers. LATER.md is brought in line. No rule of play changed.
 
 ### 0.1 Decisions the brief asked for
 
@@ -63,19 +64,17 @@ Changes since hard stop A:
 | # | Decision | Rule |
 |---|---|---|
 | 0.4.1 | Bart, 2026-12-02: winnable deals get difficulty levels in version 1, although they are not in the brief. They are worked out from what the solver recorded in the long library run, with no new run. | 20 |
+| 0.4.2 | Bart, 2026-12-03 (was 0.5.1): two levels, Easier and Harder, with the line of 20.1.6 under them. The solver gives two kinds of deal, won by its quick first search or not. "Easier" and "Harder" compare, and promise nothing the solver cannot know. | 20.1 |
+| 0.4.3 | Bart, 2026-12-03 (was 0.5.2): a deal's level is set by which search won it. Easier when the quick first search of the mode's solver plan won it, Harder when a bigger search was needed. Checked deal by deal; each mode's cut on the recorded numbers is exact and sits in an empty gap. | 20.2 |
+| 0.4.4 | Bart, 2026-12-03 (was 0.5.3): four modes show levels: Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. Spider 1 suit and Spider 4 suits fail the floor, and TriPeaks has only one search, so they show none. | 20.3 |
+| 0.4.5 | Bart, 2026-12-03 (was 0.5.4): the Daily Deal card shows the level of the Klondike Draw 1 and FreeCell dailies before play. | 20.6.4 |
+| 0.4.6 | Bart, 2026-12-03 (was 0.5.5): he plays a blind check of 16 deals before any level label ships. Levels are built now, but no build that shows a level is released until the check is done. A mode where the Harder deals did not feel harder loses its levels. The check is a pending step, written out in 20.3.4. | 20.3.4 |
+| 0.4.7 | Bart, 2026-12-03 (was 0.5.6): the Pause row that ends a game says "End game", as built. It leads to the end screen, which offers "Show me how" and "Next deal". It replaces the playbook's default "New game" row. | 21.4 |
+| 0.4.8 | Bart, 2026-12-03: About's offline text names all three buttons that open another app: Buy me a coffee, the source code link and Send feedback. | 21.8 |
 
-### 0.5 Open for Bart (difficulty levels and Pause)
+### 0.5 Open for Bart
 
-Each point is written into the rules as recommended. Bart confirms or changes it.
-
-| # | Question | Recommendation | Rule |
-|---|---|---|---|
-| 0.5.1 | How many levels, and what are they called? | Two, Easier and Harder, with the line of 20.1.6 under them. The solver gives two kinds of deal, won by its quick first search or not; a third level would be cut from inside one kind at a line we chose. "Easier" and "Harder" compare, and promise nothing the solver cannot know. "Easy" and "Hard" would claim more. | 20.1 |
-| 0.5.2 | How is a deal's level set? | By which search won it: Easier when the quick first search of the mode's solver plan won it, Harder when a bigger search was needed. Checked deal by deal; each mode's cut on the recorded numbers is exact and sits in an empty gap. It replaces the one number for every mode (4 positions per move), which put 9 long Klondike deals won by a later search into Easier and was a line we chose in Spider and TriPeaks. | 20.2 |
-| 0.5.3 | Which modes show levels? | Four: Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. Spider 1 suit (17 Harder deals) and Spider 4 suits (20 Easier deals) fail the floor, and TriPeaks has only one search. The alternative is a chosen line of searching per move in Spider 1 suit and TriPeaks; I recommend against it, because the same word would then mean a fact in four modes and our choice in two. | 20.3 |
-| 0.5.4 | Does the Daily Deal card show each daily's level before play? | Yes, for the Klondike Draw 1 and FreeCell dailies, the two daily modes with levels. It is honest, and harmless: a win in any of the four keeps the streak. | 20.6.4 |
-| 0.5.5 | A blind check by a person before levels ship? | Yes, in every mode that would show levels, because in all four the split reflects the solver's plan and nobody has checked that it matches how deals feel. In today's build, which has no labels, the DM picks 16 deals with our own seeded generator: 2 Easier and 2 Harder from each of Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. The DM mixes their order and does not say which is which. Bart types each number, plays it (over a few days: Spider 2 suits deals are long), and notes whether he won and whether it felt easier, harder or about the same. Sixteen deals prove nothing by themselves. But if in a mode the Harder deals did not feel harder, I recommend no levels in that mode, and if that happens in every mode, no levels at all. | 20.3 |
-| 0.5.6 | The Pause row that ends a game: "End game", or the playbook's default "New game"? | "End game". It leads to the end screen, which offers "Show me how" and "Next deal". "New game" would skip "Show me how", and the confirm already says "End game". | 21.4 |
+Nothing is open. The questions that stood here as 0.5.1 to 0.5.6 were answered on 2026-12-03 and are now 0.4.2 to 0.4.7. One step is still pending, not a question: Bart's blind check of the difficulty levels, which gates the release of any build that shows a level (0.4.6, 20.3.4).
 
 ## 1. Terms
 
@@ -974,7 +973,7 @@ Random deals are any shuffle at all. Some of them can't be won by anyone.
 
 In Klondike, FreeCell and Spider 2 suits, winnable deals have a level: Easier or Harder. Our solver tries a quick search first, and a bigger one only when the quick one fails. Easier means the quick search won the deal. Harder means it needed the bigger one. It compares deals of the same game and mode only. The solver sees every card, even the face-down ones, and you don't, so a deal can feel harder or easier than its level. Both can be won. Random deals have no level, and some of them are harder than any winnable deal.
 
-Spider 1 suit, Spider 4 suits and TriPeaks have no levels: there the quick search won almost every deal, or almost none, or is the only search. [The ui-engineer names the modes as 20.3.2 finally stands.]
+Spider 1 suit, Spider 4 suits and TriPeaks have no levels: there the quick search won almost every deal, or almost none, or is the only search. [Approved for these modes (0.4.4). If the blind check takes a mode's levels away (20.3.4), the ui-engineer changes this paragraph and the one above to name the modes as 20.3.2 then stands.]
 
 Restart takes you back to the start of the same deal. Undo is free and has no limit.
 
@@ -1137,13 +1136,13 @@ Full rules:
 
 ## 20. Difficulty levels
 
-Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). Rewritten twice the same day: first on the measured numbers of all 35,000 library deals, then on the solver-engineer's deal by deal check of which search won each deal (20.3). Nothing was built on the earlier drafts, and their rule numbers were not kept. The points in 0.5 wait for Bart.
+Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). Rewritten twice the same day: first on the measured numbers of all 35,000 library deals, then on the solver-engineer's deal by deal check of which search won each deal (20.3). Nothing was built on the earlier drafts, and their rule numbers were not kept. Bart approved this section as written on 2026-12-03 (0.4.2 to 0.4.7). Levels are built now. No build that shows a level is released until Bart's blind check is done (20.3.4).
 
 ### 20.1 What a level is
 
 **20.1.1** In a mode with levels (20.3), every winnable deal has one of two levels: Easier or Harder. Random deals have no level.
 
-**20.1.2** Our solver tries a quick search first, and a bigger search only when the quick one fails (solver-speed.md section 9). A level says which one won the deal: Easier means the quick first search won it, and Harder means it needed a bigger one (20.2). That is a fact about our solver, checked for every deal. It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and a person does not. So a Harder deal can feel easy, and an Easier deal can still be lost. How well the level matches how a deal feels is what the blind check asks (0.5.5).
+**20.1.2** Our solver tries a quick search first, and a bigger search only when the quick one fails (solver-speed.md section 9). A level says which one won the deal: Easier means the quick first search won it, and Harder means it needed a bigger one (20.2). That is a fact about our solver, checked for every deal. It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and a person does not. So a Harder deal can feel easy, and an Easier deal can still be lost. How well the level matches how a deal feels is what the blind check asks (20.3.4).
 
 **20.1.3** A level compares a deal only with the other winnable deals of the same mode. An Easier Spider 2 suits deal is not easier than a Harder Klondike Draw 1 deal.
 
@@ -1213,7 +1212,12 @@ Klondike needs its own number: a search step there is not a move, because the dr
 - TriPeaks: one search, so nothing to compare.
 - Of the daily modes (16.2), Klondike Draw 1 and FreeCell show a level; Spider 1 suit and TriPeaks do not.
 
-**20.3.4** The result above is proposed. Bart confirms it, after the blind check if he takes it (0.5.3, 0.5.5).
+**20.3.4** Bart approved levels in these four modes on 2026-12-03 (0.4.4), and they are built now. One step stands between them and players, the blind check (0.4.6):
+- No build that shows a level is released until the check is done.
+- The DM has picked 16 library deals with our own seeded generator: 2 Easier and 2 Harder from each of Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. The DM holds the list and the key, mixes their order and does not say which is which.
+- The check runs once the next build is on Bart's phone. Bart sees no level while he plays these deals, so the check stays blind. He types each number, plays it (over a few days: Spider 2 suits deals are long), and notes whether he won and whether it felt easier, harder or about the same.
+- Sixteen deals prove nothing by themselves. But a mode where the Harder deals did not feel harder loses its levels: it shows none, as in 20.3.1, and the table in 20.3.2 changes to say so. If that happens in every mode, version 1 has no levels at all.
+- Why: in all four modes the split reflects the solver's plan, and nobody has yet checked that it matches how deals feel to a person (20.1.2).
 
 ### 20.4 How the player chooses
 
@@ -1257,7 +1261,7 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 **20.6.3** The level is looked up in the library each time a game opens or loads, never read from a save, like the winnable or random label (ARCH 3.5). So a typed deal number that is in the library shows its level, and a game saved before levels existed shows its level when it loads.
 
-**20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "FreeCell (Easier)", before it is played (0.5.4). A daily mode without levels shows its name alone.
+**20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "FreeCell (Easier)", before it is played (0.4.5). A daily mode without levels shows its name alone.
 
 ### 20.7 The daily deal
 
@@ -1340,7 +1344,7 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 
 **21.4.3** Main menu saves the game and goes to the front door. The game stays in progress (14.1.5), and the Continue card on the game choice brings it back. It needs no confirm, because nothing ends.
 
-**21.4.4** End game ends the game as in 14.1.2, after the confirm of 14.1.3 when the game was started, then shows the end screen (14.1.7, 21.7). It replaces the playbook's default "New game" row (0.5.6): the end screen's Next deal is the new game, and it also offers "Show me how".
+**21.4.4** End game ends the game as in 14.1.2, after the confirm of 14.1.3 when the game was started, then shows the end screen (14.1.7, 21.7). It replaces the playbook's default "New game" row (0.4.7): the end screen's Next deal is the new game, and it also offers "Show me how".
 
 ### 21.5 Confirms
 
@@ -1363,3 +1367,13 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 **21.7.4** Next deal starts a new deal of the same mode and the same kind as the one just played: a new winnable deal, at the mode's level choice (20.4.4), after any winnable deal, including a daily deal and a typed number in the library; a new random deal after a random deal. It ends nothing, since the game has already ended.
 
 **21.7.5** Play again deals the same deal again as a new game (14.2.2). Choose a game opens the game choice.
+
+### 21.8 About
+
+**21.8.1** Only the "Offline, no data" paragraph is set here (0.4.8). The rest of About keeps the playbook's wording as built (src/ui/about_text.gd), with the fixed lines of CLAUDE.md: the copyright line, "Made by Bart Basi" and the source code address.
+
+**21.8.2** Under the heading "Offline, no data", exactly:
+
+"Fair Deal Solitaire works fully offline. It collects no data, has no ads or accounts and asks for no permissions. Only three buttons open another app on your phone: Buy me a coffee and the source code link open your browser, and Send feedback opens your email app with a draft you can edit. The app itself sends nothing."
+
+**21.8.3** Why each part is true: the game has no network code and asks for no Android permissions; each of the three buttons hands a fixed address to another app and nothing else does (CLAUDE.md); and Send feedback only opens a draft, which the player may change, send or throw away.

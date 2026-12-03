@@ -77,6 +77,11 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-12-02: The win animations of the three styles are approved as shown in docs/art/screens/render_win_*.png.
 - 2026-12-02: Difficulty labels on the proven deals are approved for version 1, although they are not in the brief. They are worked out from what the solver recorded in the long run, with no new library run. The game-designer writes the rules first (docs/design/RULES.md), then the contract, then the build. The run's work files in `%APPDATA%\Godot\app_userdata\Fair Deal Solitaire\deals_work\` are kept until this is done.
 - 2026-12-02: One shared ambient track for all three styles (ARCH Q10). Each style keeps its own five sounds.
+- 2026-12-03: Difficulty levels as in docs/design/RULES.md section 20: two levels, Easier and Harder, set by which solver search won the deal, in four modes only (Klondike Draw 1, Klondike Draw 3, FreeCell, Spider 2 suits). Spider 1 suit, Spider 4 suits and TriPeaks show no levels. Before any label ships, Bart plays the blind check of 16 unlabeled deals on his phone (RULES 20.3.4). A mode where the Harder deals do not feel harder gets no levels.
+- 2026-12-03: The Daily Deal card shows the level of the Klondike Draw 1 and FreeCell dailies before play.
+- 2026-12-03: The Pause row that ends a game says "End game", as built. It replaces the playbook's default "New game" row.
+- 2026-12-03: About's "Offline, no data" text names all three outbound buttons: Buy me a coffee, the source code link and Send feedback.
+- 2026-12-03: The privacy policy keeps its sentence about moving to a new phone.
 
 ## Rules for every session and agent
 
