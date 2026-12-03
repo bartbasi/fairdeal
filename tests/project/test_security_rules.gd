@@ -27,6 +27,8 @@ const FORBIDDEN: PackedStringArray = [
 const GAME_FORBIDDEN: PackedStringArray = [
 	"ResourceLoader", "OS\\.execute", "OS\\.execute_with_pipe", "OS\\.create_process",
 	"OS\\.create_instance", "Engine\\.get_singleton", "ClassDB\\.instantiate",
+	"OS\\.kill", "OS\\.set_restart_on_exit", "clipboard_get", "clipboard_get_primary",
+	"set_script",
 ]
 ## Folders the export leaves out (export_presets.cfg). Everything else ships.
 const NOT_SHIPPED: PackedStringArray = [
@@ -50,6 +52,10 @@ const RANDOM_ALLOWED: PackedStringArray = [
 const SCANNED: PackedStringArray = ["gd", "gdshader", "tscn", "tres"]
 ## Binary scenes and resources cannot be scanned, so the project has none.
 const BINARY: PackedStringArray = ["scn", "res"]
+## Compiled code and packed files cannot be scanned either, and the game needs none.
+const COMPILED: PackedStringArray = [
+	"gdextension", "gdc", "pck", "zip", "so", "dll", "jar", "aar",
+]
 ## The only file allowed to call OS.shell_open (docs/ARCHITECTURE.md section 11).
 const LINKS_FILES: PackedStringArray = ["res://src/ui/links.gd"]
 ## The rules engine and the solver run on a worker thread (docs/ARCHITECTURE.md
@@ -59,6 +65,12 @@ const THREAD_UNSAFE: String = "(\\bextends\\s+(?:Node\\w*|Control|CanvasItem)\\b
 ## Skipped only at the top of the project. A folder with one of these names deeper
 ## down would ship, so it is scanned.
 const SKIPPED_DIRS: PackedStringArray = [".godot", ".git", ".claude", "android", "build", "docs"]
+## Text files checked for a path into a user folder, docs included.
+const USER_PATH_SCANNED: PackedStringArray = [
+	"gd", "gdshader", "tscn", "tres", "md", "sh", "ps1", "cfg", "godot", "txt", "json",
+	"tsv", "import", "uid", "gitignore", "gitattributes",
+]
+const USER_PATH_SKIPPED: PackedStringArray = [".godot", ".git", "android", "build", "data"]
 ## This folder names the forbidden words on purpose.
 const OWN_DIR: String = "res://tests/project"
 
@@ -121,6 +133,35 @@ func test_the_project_has_no_binary_scenes_or_resources() -> void:
 	_collect("res://", found, BINARY)
 	for path: String in found:
 		fail("%s is a binary scene or resource, which the checks cannot read" % path)
+
+
+func test_the_project_has_no_compiled_code_or_packed_files() -> void:
+	var found: PackedStringArray = PackedStringArray()
+	_collect("res://", found, COMPILED)
+	for path: String in found:
+		fail("%s is compiled code or a packed file, which the checks cannot read" % path)
+
+
+func test_no_file_names_a_user_folder() -> void:
+	# A path into a user folder gives away the account name (CLAUDE.md). Docs are
+	# checked too. Write %TEMP%, %APPDATA% or %USERPROFILE% instead.
+	var regex: RegEx = RegEx.create_from_string(
+		"([Cc]:[\\\\/]+Users[\\\\/]+\\w|/c/Users/\\w|/home/\\w)")
+	var files: PackedStringArray = PackedStringArray()
+	_collect_text("res://", files)
+	assert_true(files.size() > 0, "text files were scanned")
+	for path: String in files:
+		_fail_on_match(path, regex)
+
+
+func _collect_text(dir_path: String, out: PackedStringArray) -> void:
+	for sub_dir: String in DirAccess.get_directories_at(dir_path):
+		if dir_path == "res://" and USER_PATH_SKIPPED.has(sub_dir):
+			continue
+		_collect_text(dir_path.path_join(sub_dir), out)
+	for file_name: String in DirAccess.get_files_at(dir_path):
+		if USER_PATH_SCANNED.has(file_name.get_extension()) or file_name == "NOTICE":
+			out.append(dir_path.path_join(file_name))
 
 
 func test_only_the_links_file_opens_addresses() -> void:
