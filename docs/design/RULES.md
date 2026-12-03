@@ -16,6 +16,7 @@ Changes since hard stop A:
 - 2026-11-12: 10.3.4 now says why two moves never tie on all four keys. The rule itself is unchanged.
 - 2026-12-03: Bart approved difficulty levels on winnable deals for version 1 on 2026-12-02 (0.4.1). New section 20, rewritten twice the same day on the measured numbers of all 35,000 library deals and the solver-engineer's deal by deal check: two levels, Easier and Harder, by whether the solver's quick first search won the deal, in four modes. 3.1.5, 3.1.6, 14.4.1, 18.1 and 19.1 now point to it, and 16.12 is new.
 - 2026-12-03: New section 21 holds the words on the menus, the play screen, Pause and the end screens, reviewed from the build. Wording changes, with no change to any rule of play: the Pause row that ends a game is "End game" (14.1.2 and 17.1 said "Give up"); the end confirm asks its question once (14.1.3); the no moves panels offer End game instead of New deal (7.5.3, 8.6.1); the FreeCell limit message says "1 card" when the limit is 1, and names the limit that refused the move (6.4.9). New rules: 8.1.5 (a full history) and 14.1.7 (the end screen after End game).
+- 2026-12-03, after the first QA round (docs/reviews/qa-2026-12-03.md): 10.4.2 now names the Spider exception that 10.3.7 item 3 always meant, so the two agree (QA L1); the build already follows it. 4.2.3 and 8.1.3 stand as written for the Draw 3 waste fan (QA M1). 18.2 gains a line on what to expect from the check and hints in Spider 4 suits. No rule of play changed.
 
 ### 0.1 Decisions the brief asked for
 
@@ -666,7 +667,7 @@ Why the limit is enough. Draw 3: at most ceil(T / 3) draws finish the current pa
 
 **10.4.1** Moving a group whose bottom card is its column's bottom card into an empty column. The board looks the same afterwards.
 
-**10.4.2** Moving a card or group from a card it could legally sit on to another such card, when that move turns up nothing and empties nothing. Tap may do this (13.1.3) and so may a drag, but the fallback hint never does.
+**10.4.2** Moving a card or group from a card it could legally sit on to another such card, when that move turns up nothing and empties nothing. Tap may do this (13.1.3) and so may a drag, but the fallback hint never does. Exception, Spider only: a move onto a same-suit card one rank higher, when the group now sits on a card of another suit, is not pointless. It joins the group to a same-suit sequence that can later move as one, so the fallback suggests it (10.3.7 item 3). Example: a 7 of hearts from an 8 of spades onto an 8 of hearts.
 
 **10.4.3** In Klondike, taking a card down from a foundation. The solver may suggest it in step 1, since then it is part of a winning line. Tap and drag may do it (13.1.8).
 
@@ -984,6 +985,8 @@ You earn points for real progress, like a card reaching a foundation. Undo takes
 A hint shows one good move and costs 20 points. If you have fewer points than that, your score shows 0 and the rest comes out of the next points you earn. You can always take a hint.
 
 "Can I still win?" checks your game for a few seconds and answers yes, no, or not sure. A yes or no costs 20 points, like a hint. Not sure is free.
+
+Spider 4 suits is the hardest game to check. There the check often runs out of time and says not sure, and a hint is more often a sensible move than one we checked still leads to a win.
 
 ### 18.3 Klondike
 
