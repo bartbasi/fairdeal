@@ -483,6 +483,10 @@ func test_no_save_text_holds_a_backslash() -> void:
 		game.add_active_ms(900)
 		progress.record_game(game, serial % 2 == 0)
 	progress.take_position(Modes.FREECELL, 40)
+	for mode: StringName in Modes.ALL:  # the level keys of round D, for every mode
+		progress.set_level_choice(mode, &"harder")
+		progress.take_level_position(mode, &"easier", 1500)
+		progress.take_level_position(mode, &"harder", 3500)
 	var saved: Game = _game(12)
 	for data: Dictionary in [settings.to_data(), progress.to_data(), saved.to_data()]:
 		var text: String = JsonFile.to_text(data)

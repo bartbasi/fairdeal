@@ -126,8 +126,8 @@ func _probe_locked(file_name: String) -> bool:
 	return false
 
 
-## Whether a parsed file is usable: OK, BAD, or NEWER when it names a format this build does
-## not know.
+## Whether a parsed settings or progress file is usable: OK, BAD, or NEWER when it names a
+## format this build does not know.
 func _state(file_name: String, data: Variant) -> int:
 	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has("format"):
 		return BAD
@@ -136,7 +136,7 @@ func _state(file_name: String, data: Variant) -> int:
 	if Fields.whole(format, 1, known):
 		return OK
 	if Fields.whole(format, known + 1, 1000000000):
-		return BAD if file_name == GAME else NEWER  # an old build deletes a newer game save
+		return NEWER
 	return BAD
 
 
@@ -150,8 +150,8 @@ func _format_of(file_name: String) -> int:
 	return Game.FORMAT
 
 
-## The data of the newest valid copy, or null. Sets the locked flag. When no copy of game.json
-## is valid, all three are deleted.
+## The data of the newest valid copy, or null. Sets the locked flag. Serves settings.json and
+## progress.json only: game.json is read by load_game(), with one replay per launch (ARCH 7.4).
 func _load(file_name: String) -> Variant:
 	if not _usable:
 		return null
@@ -185,9 +185,6 @@ func _load(file_name: String) -> Variant:
 		if state == NEWER:
 			_locked[file_name] = true
 			return null
-	if file_name == GAME:
-		for suffix: String in [".tmp", ".bak", ""]:
-			JsonFile.remove(path + suffix)
 	_last.erase(file_name)
 	return null
 

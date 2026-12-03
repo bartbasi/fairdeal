@@ -266,7 +266,7 @@ func test_progress_shape() -> void:
 	var row: Dictionary = (d["modes"] as Dictionary)["klondike_1"]
 	var keys: Array = row.keys()
 	keys.sort()
-	assert_eq(keys, ["best_score", "best_streak", "best_time_ms", "fewest_moves", "hints", "played", "position", "streak", "undos", "won"])
+	assert_eq(keys, ["best_score", "best_streak", "best_time_ms", "fewest_moves", "hints", "level", "played", "position", "position_easier", "position_harder", "streak", "undos", "won"])
 	assert_ne(JsonFile.to_text(d), "")
 
 

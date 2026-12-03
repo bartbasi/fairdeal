@@ -1,13 +1,18 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 class_name Progress extends RefCounted
-## Statistics per mode, the library positions, the daily record and the game serials
+## Statistics per mode, the library positions, the level choices and positions, the daily record and the game serials
 ## (ARCH 7.5, 7.7). Counters saturate at their ceilings, so the game never writes a value
 ## its own loader refuses.
 
 const FORMAT: int = 1
 const MAX_SERIAL: int = 1000000000000
-const MAX_POSITION: int = 1000000
+const MAX_POSITION: int = 1000000  ## the ceiling of position and of each level position
+
+# Levels (round D, RULES 20.4, 20.5, ARCH 7.5)
+const ANY: StringName = &"any"
+const LEVELS: Array[StringName] = [&"easier", &"harder"]  ## equal to DealLibrary.LEVELS (tests/ui/ checks it)
+const CHOICES: Array[StringName] = [&"any", &"easier", &"harder"]  ## RULES 20.4.1, the row's order
 
 var daily: DailyRecord = DailyRecord.new()
 
@@ -16,12 +21,19 @@ var recorded: int = -1  ## the serial of the last game counted, -1 before the fi
 
 var _stats: Dictionary = {}  ## mode (StringName) to ModeStats
 var _positions: Dictionary = {}  ## mode (StringName) to the library position, -1 not yet picked
+var _choices: Dictionary = {}  ## mode (StringName) to the level choice (StringName in CHOICES)
+var _level_positions: Dictionary = {}  ## mode (StringName) to {level (StringName): position, -1 not yet picked}
 
 
 func _init() -> void:
 	for mode: StringName in Modes.ALL:
 		_stats[mode] = ModeStats.new()
 		_positions[mode] = -1
+		_choices[mode] = ANY
+		var by_level: Dictionary = {}
+		for level: StringName in LEVELS:
+			by_level[level] = -1
+		_level_positions[mode] = by_level
 
 
 ## One mode's row. Read only: change it only through record_game().
@@ -117,11 +129,76 @@ func take_position(mode: StringName, size: int) -> int:
 	return current
 
 
+## The saved level choice of the mode (RULES 20.4.3). ANY by default and for an unknown mode. A
+## mode without levels keeps what was written, and the App counts it as Any.
+func level_choice(mode: StringName) -> StringName:
+	return _choices.get(mode, ANY)
+
+
+## Stores the choice. Nothing for an unknown mode or a choice not in CHOICES. The caller saves.
+func set_level_choice(mode: StringName, choice: StringName) -> void:
+	if _choices.has(mode) and CHOICES.has(choice):
+		_choices[mode] = choice
+
+
+## The level's position in the mode, -1 when not yet picked, or for an unknown mode or level.
+func level_position(mode: StringName, level: StringName) -> int:
+	if not _level_positions.has(mode):
+		return -1
+	return (_level_positions[mode] as Dictionary).get(level, -1)
+
+
+## sizes maps a mode to a Dictionary of level id to that level's size. For every mode in
+## Modes.ALL order, then every level in LEVELS order, whose position is -1 and whose size is above
+## 0, picks rng.below(mini(size, MAX_POSITION)). A mode or level missing from sizes draws nothing.
+func fill_level_positions(sizes: Dictionary, rng: Pcg32) -> void:
+	for mode: StringName in Modes.ALL:
+		var mode_sizes: Variant = sizes.get(mode, null)
+		if typeof(mode_sizes) != TYPE_DICTIONARY:
+			continue
+		var by_level: Dictionary = _level_positions[mode]
+		for level: StringName in LEVELS:
+			if by_level[level] != -1:
+				continue
+			var size: int = int((mode_sizes as Dictionary).get(level, 0))
+			if size > 0:
+				by_level[level] = rng.below(mini(size, MAX_POSITION))
+
+
+## RULES 20.5.2, 20.10.2: as take_position(), for one level's list. Returns max(0, position) mod
+## size, then moves the position on by one, back to 0 after the last. The caller saves. 0 and no
+## change when size is 0 or less, or for an unknown mode or level.
+func take_level_position(mode: StringName, level: StringName, size: int) -> int:
+	if size <= 0 or not _level_positions.has(mode):
+		return 0
+	var by_level: Dictionary = _level_positions[mode]
+	if not by_level.has(level):
+		return 0
+	var current: int = maxi(0, by_level[level]) % size
+	by_level[level] = (current + 1) % size
+	return current
+
+
+## RULES 20.5.3. &"easier" or &"harder" is returned as it is and draws nothing. Any other choice
+## (Any) draws exactly once: r = rng.below(easier_size + harder_size), &"easier" when r is below
+## easier_size, else &"harder". Both sizes must be above 0, else &"" and no draw.
+static func pick_level(choice: StringName, easier_size: int, harder_size: int, rng: Pcg32) -> StringName:
+	if choice == &"easier" or choice == &"harder":
+		return choice
+	if easier_size <= 0 or harder_size <= 0:
+		return &""
+	var r: int = rng.below(easier_size + harder_size)
+	return &"easier" if r < easier_size else &"harder"
+
+
 func to_data() -> Dictionary:
 	var modes: Dictionary = {}
 	for mode: StringName in Modes.ALL:
 		var row: Dictionary = (_stats[mode] as ModeStats).to_data()
 		row["position"] = _positions[mode]
+		row["level"] = String(_choices[mode])
+		for level: StringName in LEVELS:
+			row["position_" + String(level)] = (_level_positions[mode] as Dictionary)[level]
 		modes[String(mode)] = row
 	return {
 		"format": FORMAT, "next_serial": next_serial, "recorded": recorded, "modes": modes,
@@ -130,7 +207,8 @@ func to_data() -> Dictionary:
 
 
 ## Any bad field falls back to its default. A mode entry with any bad field is reset to
-## empty, except its position, which is kept when it alone is valid.
+## empty, except its position, its level choice and its level positions, each kept when it alone
+## is valid.
 static func from_data(data: Variant) -> Progress:
 	var progress: Progress = Progress.new()
 	if typeof(data) != TYPE_DICTIONARY:
@@ -152,6 +230,12 @@ static func from_data(data: Variant) -> Progress:
 				progress._stats[mode] = row
 			if entry.has("position") and Fields.whole(entry["position"], -1, MAX_POSITION):
 				progress._positions[mode] = Fields.to_int(entry["position"])
+			if entry.has("level") and typeof(entry["level"]) == TYPE_STRING and CHOICES.has(StringName(entry["level"])):
+				progress._choices[mode] = StringName(entry["level"])
+			for level: StringName in LEVELS:
+				var key_name: String = "position_" + String(level)
+				if entry.has(key_name) and Fields.whole(entry[key_name], -1, MAX_POSITION):
+					(progress._level_positions[mode] as Dictionary)[level] = Fields.to_int(entry[key_name])
 	if d.has("daily"):
 		progress.daily = DailyRecord.from_data(d["daily"])
 	return progress
