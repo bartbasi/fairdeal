@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: game rules
 
-Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03. Bart approved difficulty levels for version 1 that day; the details in section 20 are the game designer's proposal, and the points in 0.5 wait for him.
+Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03, and section 20 was rewritten the same day on the measured data. Bart approved difficulty levels for version 1 on 2026-12-02; the details in section 20 are the game designer's proposal, and the points in 0.5 wait for him.
 
 This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section. The number of a removed rule is never used again: 7.6 (a TriPeaks redeal) was removed at hard stop A and is now an idea in LATER.md.
 
@@ -14,7 +14,7 @@ Changes since hard stop A:
 - 2026-11-12: Bart decided the game makes no call into Android to read the phone's own settings. The phone's reduced motion and contrast settings are no longer used. 0.3.3, 19.6.1 and 19.7.2 changed.
 - 2026-11-12: After the first security review (finding N6), a saved daily date after today no longer blocks the daily record. New 16.11. 16.5 and 16.7 changed to point to it. Before, today's result was not stored and the streak could not grow until the future date came. No approved decision changed.
 - 2026-11-12: 10.3.4 now says why two moves never tie on all four keys. The rule itself is unchanged.
-- 2026-12-03: Bart approved difficulty levels on winnable deals for version 1 on 2026-12-02 (0.4.1). New section 20. 3.1.5, 3.1.6, 14.4.1, 18.1 and 19.1 now point to it, and 16.12 is new.
+- 2026-12-03: Bart approved difficulty levels on winnable deals for version 1 on 2026-12-02 (0.4.1). New section 20, rewritten the same day on the measured numbers of all 35,000 library deals: two levels, Easier and Harder, by how much the solver searched per move. 3.1.5, 3.1.6, 14.4.1, 18.1 and 19.1 now point to it, and 16.12 is new.
 - 2026-12-03: New section 21 holds the words on the menus, the play screen, Pause and the end screens, reviewed from the build. Wording changes, with no change to any rule of play: the Pause row that ends a game is "End game" (14.1.2 and 17.1 said "Give up"); the end confirm asks its question once (14.1.3); the no moves panels offer End game instead of New deal (7.5.3, 8.6.1); the FreeCell limit message says "1 card" when the limit is 1, and names the limit that refused the move (6.4.9). New rules: 8.1.5 (a full history) and 14.1.7 (the end screen after End game).
 
 ### 0.1 Decisions the brief asked for
@@ -69,11 +69,11 @@ Each point is written into the rules as recommended. Bart confirms or changes it
 
 | # | Question | Recommendation | Rule |
 |---|---|---|---|
-| 0.5.1 | What are the levels called? | Easy, Medium and Hard, with the honest line of 20.1.6 under them. They are the words players know. The alternative, "Easier, Middle, Harder", hedges more but reads oddly as a choice. | 20.1 |
-| 0.5.2 | How is a deal's level set? | By the solver's node count to prove it, ranked within its mode, a third of the deals at each level. Line length only breaks ties. | 20.2 |
-| 0.5.3 | Which modes show levels? | Only a mode where the median node count of Hard deals is at least 3 times that of Easy deals. Any other mode shows no levels rather than an invented difference. Bart sees the measured numbers for every mode (20.3.1) before levels ship. | 20.3 |
+| 0.5.1 | How many levels, and what are they called? | Two, Easier and Harder, with the line of 20.1.6 under them. The measured numbers show two kinds of deal, not three: a third level would cut one kind in two. "Easier" and "Harder" compare, and promise nothing the solver cannot know. "Easy" and "Hard" would claim more. | 20.1 |
+| 0.5.2 | How is a deal's level set? | Easier when the solver looked at no more than 4 positions for each move of its winning line (nodes at most 4 x moves), else Harder. One whole number rule for every mode, from the long run's records alone. In Klondike and FreeCell it falls in a real gap in the data. In Spider 1 suit, Spider 2 suits and TriPeaks there is no gap, and 4 is a line we chose: 20.3.2 shows how the split would move at 3, 5 or 8. | 20.2 |
+| 0.5.3 | Which modes show levels? | Every mode where each level holds at least a tenth of its deals: Klondike Draw 1 and Draw 3, Spider 1 suit, Spider 2 suits, FreeCell and TriPeaks. Spider 4 suits shows none: only 20 of its deals were Easier, and nearly all took the same searching. | 20.3 |
 | 0.5.4 | Does the Daily Deal card show each daily's level before play? | Yes. It is honest, and harmless: a win in any of the four keeps the streak. | 20.6.4 |
-| 0.5.5 | A blind check by a person before levels ship? | Yes, and cheap. In today's build, which has no labels, the DM gives Bart about 12 deal numbers from two modes, Easy and Hard mixed, without saying which is which. Bart types them, plays, and says which felt harder. If he cannot tell them apart, that is worth knowing before the labels claim anything. | 20.3.3 |
+| 0.5.5 | A blind check by a person before levels ship? | Yes, and cheap, and more useful now that the data show levels are about the solver's searching. In today's build, which has no labels, the DM picks 12 deals with our own seeded generator: 2 Easier and 2 Harder from each of Klondike Draw 1 (a split at a real gap), Spider 1 suit and TriPeaks (splits drawn by choice). The DM mixes their order and does not say which is which. Bart types each number, plays it, and notes whether he won and whether it felt easier, harder or about the same. Twelve deals prove nothing by themselves, but if the Harder deals of a mode did not feel harder, we talk before that mode shows levels. | 20.3 |
 | 0.5.6 | The Pause row that ends a game: "End game", or the playbook's default "New game"? | "End game". It leads to the end screen, which offers "Show me how" and "Next deal". "New game" would skip "Show me how", and the confirm already says "End game". | 21.4 |
 
 ## 1. Terms
@@ -971,9 +971,9 @@ Winnable deals are the default. Before a winnable deal ships, our solver has pla
 
 Random deals are any shuffle at all. Some of them can't be won by anyone.
 
-Winnable deals have a level: Easy, Medium or Hard. The level is our best guess at how hard a deal is. It comes from how much searching our solver needed to find a win, compared with the other winnable deals of the same game and mode. The solver sees every card and you don't, so a deal can feel harder or easier than its level. Every level can be won. Random deals have no level, and some of them are harder than any level.
+Winnable deals have a level: Easier or Harder. Easier means our solver found the win with little searching: it looked at no more than 4 positions for each move of the win. Harder means it needed much more. It compares deals of the same game and mode only. The solver sees every card, even the face-down ones, and you don't, so a deal can feel harder or easier than its level. Both can be won. Random deals have no level, and some of them are harder than any winnable deal.
 
-[Only if a mode shows no levels (20.3.4):] Some modes have no levels, because to our solver their deals all looked about the same.
+Spider 4 suits has no levels: our solver needed about the same searching for nearly all its deals. [The ui-engineer shows this paragraph only while 20.3.4 leaves a mode without levels.]
 
 Restart takes you back to the start of the same deal. Undo is free and has no limit.
 
@@ -1134,81 +1134,82 @@ Full rules:
 
 ## 20. Difficulty levels
 
-Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). The points in 0.5 wait for Bart, and the cut points are final only after the measurements in 20.3.
+Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). Rewritten the same day on the measured numbers of all 35,000 library deals (20.3), before anyone built on the first draft. The first draft's three levels by thirds are gone, and its rule numbers were not kept. The points in 0.5 wait for Bart.
 
 ### 20.1 What a level is
 
-**20.1.1** In a mode with levels (20.3), every winnable deal has one of three levels: Easy, Medium or Hard. Random deals have no level.
+**20.1.1** In a mode with levels (20.3), every winnable deal has one of two levels: Easier or Harder. Random deals have no level.
 
-**20.1.2** A level is a guess. It is worked out from how much searching our solver needed to prove the deal winnable (20.2). It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and its search has habits of its own. So a Hard deal can feel easy, and an Easy deal can still be lost.
+**20.1.2** A level says one plain fact about our solver: Easier means it found the deal's win with little searching, and Harder means it needed much more (20.2). It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and a person does not. So a Harder deal can feel easy, and an Easier deal can still be lost. Nobody has measured how well the level matches how a deal feels (0.5.5).
 
-**20.1.3** A level compares a deal only with the other winnable deals of the same mode. An Easy Spider 4 suits deal is not easier than a Hard Spider 1 suit deal.
+**20.1.3** A level compares a deal only with the other winnable deals of the same mode. An Easier Spider 2 suits deal is not easier than a Harder Spider 1 suit deal.
 
-**20.1.4** Every level is winnable (2). The library holds only deals our solver could prove within its search limit, so Hard means the hardest third of those, not the hardest deals there are. Random deals can be harder than any level.
+**20.1.4** Both levels are winnable (2). The library holds only deals our solver could prove within its search limit, so Harder is not the hardest kind of deal there is. Random deals can be harder than any winnable deal.
 
-**20.1.5** Why three levels: it is the choice players already know, the measure is too rough for finer steps, and each level holds a third of the library (about 1,667 deals), so a player who keeps to one level plays more than 1,600 deals before one comes back.
+**20.1.5** Why two levels and these names:
+- The numbers show two kinds of deal, not three (20.3). A middle level would cut one kind in two and claim a difference that is not there.
+- "Easier" and "Harder" compare. They do not promise that a deal is easy or hard, which the solver cannot know. "Easy" and "Hard" would claim more.
 
-**20.1.6** The line under the level choice on the game card: "The level is a guess, from how much searching our solver needed." Info says more (18.1). No screen calls a level a measurement, a rating or a promise.
+**20.1.6** The line under the level choice on the game card: "Easier means our solver, which sees every card, found the win with little searching." Info says more (18.1). No screen calls a level a rating, a measurement of the player's experience, or a promise.
 
 ### 20.2 How a deal gets its level
 
-**20.2.1** The measure is the number of solver nodes the long library run needed to prove the deal winnable. A node is one position the solver looked at (docs/reviews/solver-speed.md section 2). More nodes means more trial and error before a win was found.
+**20.2.1** Two numbers, both recorded for every library deal by the long library run:
+- nodes: how many positions the solver looked at to prove the deal winnable, over every search it ran (docs/reviews/solver-speed.md section 2);
+- moves: the length of the deal's stored winning line, in moves.
 
-**20.2.2** Why nodes, and nothing else as the main measure:
-- Deals that the solver's quick first searches win are deals where its plain, greedy choices worked. Deals that needed a long search did not give up their win that easily. Of the numbers the run recorded, this is the closest to what a person feels, though nobody has measured how close.
-- Line length says more about how long a game is than how hard. In Klondike it counts every draw and recycle. In TriPeaks it is 28 plus the draws, nearly the same for every deal. The stored line is not the shortest line either, so its length carries the search's habits too. It is used only to break ties.
-- Solve time depends on the machine and on what else was running, and the long run shared the PC with other work. Node counts are the same on every run, because the generator uses node limits only (ARCH 6.5).
+**20.2.2** The rule. A deal is Easier when nodes is at most 4 x moves. Otherwise it is Harder. In words: the solver looked at no more than 4 positions for each move of the win.
 
-**20.2.3** The order. Within each mode, sort the library's deals by these keys, in this order:
-1. Nodes to prove, fewest first.
-2. The stored line's length in moves, shortest first.
-3. Library entry index (the play order in deals.json), lowest first.
+**20.2.3** It uses whole numbers only, needs nothing but the work files' node count and the stored line (whose length is its characters divided by 3, ARCH 6.2), and gives the same answer on every run. There is no ranking, no tie and no share to keep.
 
-Key 3 differs for every deal, so the order is complete and the same on every run. A deal's rank r is its place in this order, counting from 0.
+**20.2.4** Why searching per move, and why 4:
+- The node count alone mostly says which search of the solver's plan found the win (solver-speed.md section 9), but it also grows with the length of the line, so long Easier deals and short Harder deals overlap. Dividing by the line's length removes that. The two levels then have nearly the same median line length in every mode (20.3.2), so a level says how much searching a win took, not how long the game is.
+- The plans of Klondike, FreeCell and Spider 4 suits start with a narrow search that keeps 4 positions at each step. A win by that search costs at most about 4 positions per move (the solver-engineer confirms the exact bound, 20.3.3). In Klondike Draw 1 and Draw 3 and in FreeCell the deals fall into two clumps with an empty gap between them, and 4 per move lies in that gap: Easier there is, near enough, "the quick narrow search won it".
+- In Spider 1 suit, Spider 2 suits and TriPeaks the first search is a different kind, and searching per move spreads smoothly with no gap. There, 4 is a line drawn by choice, not found in the data, and moving it changes the split (20.3.2). It is kept at 4 so the rule and its words are the same in every mode.
+- Solve time is not used. It depends on the machine and on what else was running, and the long run shared the PC with other work.
 
-**20.2.4** The level. With N deals in the mode, the level is floor(3 x r / N): 0 is Easy, 1 is Medium, 2 is Hard. With N = 5,000: Easy has 1,667 deals (ranks 0 to 1,666), Medium 1,667 (ranks 1,667 to 3,333) and Hard 1,666 (ranks 3,334 to 4,999).
+**20.2.5** A floor. Each level of a mode must hold at least a tenth of the mode's library (500 deals at 5,000). Otherwise the mode shows no levels. Reason: a level so small is not a kind of deal the player can choose with any meaning, and a player who kept to it would see its deals come back soon.
 
-**20.2.5** Why a third each: it is the simplest share that claims nothing about how hard a level is in itself. Every level lasts equally long before a deal comes back (20.5).
+**20.2.6** The merge tool writes each deal's level into the library from the work files, with no new solve. If any library deal of a mode has no recorded node count, the tool stops for that mode and writes nothing.
 
-**20.2.6** The merge tool works the levels out from the node counts recorded in the run's work files and the stored lines, with no new solve. If any library deal of a mode has no recorded node count, the tool stops for that mode and writes nothing. The same work files always give the same levels.
-
-**20.2.7** Levels are frozen with the library. They are worked out for the library as it ships in the first public release. A deal taken out of the library before that release (ARCH 6.5) is left out of the order, and the levels are worked out again. After that release, a deal's level never changes, like the daily list (16.3). A deal added in a later version gets the level of the last frozen deal that sorts before it under 20.2.3, with its entry index above every frozen deal's, or Easy if no frozen deal sorts before it. The shares may then drift a little from thirds. That is fine.
+**20.2.7** Levels are frozen with the library. After the first public release, a deal's level never changes, like the daily list (16.3). A deal added in a later version gets its level by 20.2.2 from its own recorded run, made with the same solver plan. If the plan has changed by then, node counts no longer compare, and how to rate new deals is a question for Bart at that time. A deal taken out of the library before the first release (ARCH 6.5) changes no other deal's level, since there is no ranking; only the floor (20.2.5) is checked again.
 
 ### 20.3 Which modes show levels
 
-**20.3.1** Before the levels ship, the solver-engineer reports for each mode, from the work files:
-1. Nodes to prove: lowest, 10th, 25th, 33rd, 50th, 67th, 75th and 90th percentiles, highest.
-2. A count of deals per doubling of nodes (1 to 1, 2 to 3, 4 to 7, 8 to 15, and so on), so clumps show.
-3. Line length in moves: the same percentiles. For Klondike, also line length without stock moves (draws and recycles).
-4. For each level under 20.2.4: the lowest, median and highest node count, and the median line length.
-5. The ratio of Hard's median node count to Easy's.
-6. The rank correlation (Spearman) between nodes and line length across the mode. Near 1 would mean the levels mostly sort deals by how long they are.
-7. At each of the two cuts: how many deals share the node count of the deals on either side of it, and how many deals fall on one side or the other only because of key 2 or key 3.
-8. If the work files record which search of the solver's plan found the win (solver-speed.md section 9), or it follows exactly from the node count: the share of each level won by the quick first searches and by the complete search.
+**20.3.1** A mode shows levels when both its levels pass the floor (20.2.5). A mode that does not shows no levels: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the numbers do not show.
 
-**20.3.2** The rule. A mode shows levels only when the median node count of its Hard deals is at least 3 times the median node count of its Easy deals. Otherwise its deals looked too much alike to the solver for a level to mean anything, and the mode shows no levels: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the numbers do not show.
+**20.3.2** Measured on 2026-12-03 from the long run's work files, all 5,000 deals of each mode (nodes per move is nodes divided by moves; medians):
 
-**20.3.3** Bart sees the report of 20.3.1 and the result of 20.3.2 for every mode before levels ship. He may confirm the result, or decide a mode himself. A blind play check (0.5.5) is recommended at the same time.
+| Mode | Easier deals | Harder deals | Median nodes, Easier / Harder | Nodes per move, Easier / Harder | Line length, Easier / Harder | Easier if the line were drawn at 3 / 5 / 8 per move | Levels |
+|---|---|---|---|---|---|---|---|
+| Klondike Draw 1 | 2,747 | 2,253 | 246 / 3,434 | 1.3 / 17.2 | 187 / 199 | 2,741 / 2,752 / 2,842 | yes |
+| Klondike Draw 3 | 1,487 | 3,513 | 288 / 4,398 | 1.9 / 29.4 | 152 / 151 | 1,484 / 1,489 / 1,502 | yes |
+| Spider 1 suit | 3,635 | 1,365 | 135 / 1,319 | 1.1 / 10.6 | 122 / 125 | 3,395 / 3,788 / 4,151 | yes |
+| Spider 2 suits | 1,847 | 3,153 | 249 / 17,606 | 1.4 / 97.6 | 172 / 172 | 1,650 / 1,984 / 2,288 | yes |
+| Spider 4 suits | 20 | 4,980 | 820 / 13,968 | 4.0 / 64.2 | 207 / 217 | 0 / 20 / 20 | no: 20 is under the floor |
+| FreeCell | 1,615 | 3,385 | 339 / 2,733 | 3.8 / 31.6 | 90 / 90 | 0 / 1,616 / 1,635 | yes |
+| TriPeaks | 3,303 | 1,697 | 61 / 1,705 | 1.3 / 36.0 | 47 / 49 | 3,144 / 3,406 / 3,574 | yes |
 
-**20.3.4** The result, per mode. Filled in once Bart has decided.
+What the table shows:
+- In Klondike and FreeCell the split barely moves between 3 and 8 per move: it sits in a real gap.
+- In Spider 1 suit, Spider 2 suits and TriPeaks it moves by hundreds of deals: there the line at 4 is a choice (20.2.4).
+- In every mode with levels, Harder deals took 8 to 70 times more searching per move than Easier ones, at about the same line length.
+- Spider 4 suits: nearly every deal took the same searching, about 64 positions per move. Only 20 deals were won by the quick narrow search. Its deals look alike to our solver, so it shows no levels.
 
-| Mode | Hard median / Easy median | Levels |
-|---|---|---|
-| Klondike Draw 1 | to measure | pending |
-| Klondike Draw 3 | to measure | pending |
-| Spider 1 suit | to measure | pending |
-| Spider 2 suits | to measure | pending |
-| Spider 4 suits | to measure | pending |
-| FreeCell | to measure | pending |
-| TriPeaks | to measure | pending |
+**20.3.3** What the solver-engineer confirms before the levels ship. None of it can change a level; it decides whether the explanation in 20.2.4 is exactly right.
+1. For every library deal, the work files' node count is the total of every search in that deal's proving solve, and the stored line in data/deals/ is the very line the work files hold (the count of moves must match).
+2. The exact most nodes a win by a beam of width 4 can cost, against the length of its line. Then whether any deal marked Easier in Klondike, FreeCell or Spider 4 suits needed a later search, or any deal marked Harder there was won by the first, if that can be told without a new solve.
+3. For Spider 1 and 2 suits, whether a first search (depth first) that fails always spends its whole budget, so every deal under that budget was won by it. This explains Spider 2 suits' clump of about 1,600 deals at 16,000 to 21,000 nodes. It does not change the rule.
+
+**20.3.4** The result, per mode, once Bart has confirmed it (0.5.3). Proposed: Klondike Draw 1, Klondike Draw 3, Spider 1 suit, Spider 2 suits, FreeCell and TriPeaks show levels; Spider 4 suits does not.
 
 ### 20.4 How the player chooses
 
-**20.4.1** Each game card on the game choice screen has a level row under its mode row: Any, Easy, Medium, Hard. It shows only while the mode chosen on that card has levels. The line of 20.1.6 sits under it.
+**20.4.1** Each game card on the game choice screen has a level row under its mode row: Any, Easier, Harder. It shows only while the mode chosen on that card has levels. The line of 20.1.6 sits under it.
 
 **20.4.2** Any is the default. It plays the library's own mix of levels (20.5.3), as a new winnable deal did before levels existed.
 
-**20.4.3** The choice is kept for each mode and saved on the phone. Switching a card's mode shows that mode's own choice. A saved choice that is not one of the four, or that belongs to a mode without levels, counts as Any.
+**20.4.3** The choice is kept for each mode and saved on the phone. Switching a card's mode shows that mode's own choice. A saved choice that is not one of the three, or that belongs to a mode without levels, counts as Any.
 
 **20.4.4** The choice applies only to New winnable deal on the game card, and to Next deal on the end screen after a winnable deal (21.7). It never applies to a random deal, a typed deal number, the daily deal, Play again or Restart deal.
 
@@ -1222,9 +1223,9 @@ Key 3 differs for every deal, so the order is complete and the same on every run
 
 **20.5.2** A new winnable deal at a level plays the entry at that level's position, then moves the position on by one, back to the first entry after the last.
 
-**20.5.3** A new winnable deal with Any first picks a level with the clock generator, each level with a chance in proportion to how many deals it holds (a third each at 5,000), then plays the next deal of that level as in 20.5.2.
+**20.5.3** A new winnable deal with Any first picks a level with the clock generator, each level with a chance in proportion to how many deals it holds, then plays the next deal of that level as in 20.5.2. The levels are not the same size (20.3.2), so Any keeps the library's own mix: in Klondike Draw 3, for example, about 3 deals in 10 are Easier. Any never evens the levels out, because that would make Any a different mix from the library.
 
-**20.5.4** Why one position per level, shared by Any: every deal played moves its own level's position, whichever choice played it. So whatever mix of Any and levels a player uses, no deal comes back until every deal of its level has been played. A player who keeps to Any sees the library's own mix and no repeat for about the whole library, as before.
+**20.5.4** Why one position per level, shared by Any: every deal played moves its own level's position, whichever choice played it. So whatever mix of Any and levels a player uses, no deal comes back until every deal of its level has been played. A player who keeps to Any sees about the whole library before a repeat, as before. A player who keeps to one level sees every deal of that level first: at least 500 deals, because of the floor (20.2.5), and 1,365 or more in every mode measured.
 
 **20.5.5** Typing a number, playing the daily deal, Play again and Restart deal move no position.
 
@@ -1234,16 +1235,17 @@ Key 3 differs for every deal, so the order is complete and the same on every run
 - A level's walk only ever gives deals of that level.
 - After a deal is given by a walk, it is given again only after every other deal of its level has been given since.
 - The same saved positions and the same level choice give the same deal. With Any, the one clock draw also decides it.
+- Over many Any draws, each level comes up in proportion to its size.
 
 ### 20.6 What shows the level
 
-**20.6.1** The play screen shows the level in brackets after the deal number, for example "Klondike Draw 1, deal 4417 (Hard)" in portrait and "Deal 4417 (Hard)" in landscape. A random deal shows "(Random)" in the same place, so 3.1.5 is met on the play screen. A winnable deal in a mode without levels shows nothing there.
+**20.6.1** The play screen shows the level in brackets after the deal number, for example "Klondike Draw 1, deal 4417 (Harder)" in portrait and "Deal 4417 (Harder)" in landscape. A random deal shows "(Random)" in the same place, so 3.1.5 is met on the play screen. A winnable deal in a mode without levels shows nothing there.
 
 **20.6.2** Every other screen that names a deal names it the same way: the Continue card and both end screens (21.2, 21.7).
 
 **20.6.3** The level is looked up in the library each time a game opens or loads, never read from a save, like the winnable or random label (ARCH 3.5). So a typed deal number that is in the library shows its level, and a game saved before levels existed shows its level when it loads.
 
-**20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "Spider 1 suit (Easy)", before it is played (0.5.4).
+**20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "Spider 1 suit (Easier)", before it is played (0.5.4).
 
 ### 20.7 The daily deal
 
@@ -1253,17 +1255,17 @@ Key 3 differs for every deal, so the order is complete and the same on every run
 
 **20.8.1** The level changes nothing in scoring: the same points (9), the same hint and check cost (10.2, 11.3), no bonus.
 
-**20.8.2** Statistics stay per mode, with no split by level (14.4.1). Every row counts all levels together. The level is not stored with a game's result.
+**20.8.2** Statistics stay per mode, with no split by level (14.4.1). Every row counts both levels together. The level is not stored with a game's result.
 
 **20.8.3** Unlocks count every win alike (15.1). No unlock waits on a level.
 
-**20.8.4** The win streak of a mode and the daily streak count wins at every level alike.
+**20.8.4** The win streak of a mode and the daily streak count wins at both levels alike.
 
-**20.8.5** Why: it is the simplest fair rule. A player who keeps to Easy may get a higher win rate. That is their own record on their own phone. There are no leaderboards and nothing compares players.
+**20.8.5** Why: it is the simplest fair rule. A player who keeps to Easier may get a higher win rate. That is their own record on their own phone. There are no leaderboards and nothing compares players.
 
 ### 20.9 Hints, "Can I still win?" and "Show me how"
 
-**20.9.1** All three work the same at every level and on deals with no level. A hint costs the same at every level.
+**20.9.1** All three work the same at both levels and on deals with no level. A hint costs the same at both levels.
 
 ### 20.10 Edge cases
 
@@ -1271,13 +1273,13 @@ Key 3 differs for every deal, so the order is complete and the same on every run
 
 **20.10.2** A saved level position past the end of its list is taken modulo the list's size, as positions are today. A saved position of a level list that no longer exists is ignored.
 
-**20.10.3** In a mode with levels, every library deal has exactly one level and every level holds at least one deal. A library file that breaks this is damaged, and the game shows the damaged message (ARCH 6.4). The release check also confirms the counts of 20.2.4.
+**20.10.3** In a mode with levels, every library deal has exactly one level, and each level holds at least a tenth of the mode's deals (20.2.5). A library file that breaks this is damaged, and the game shows the damaged message (ARCH 6.4). The merge tool checks 20.2.2 for every deal when it writes the levels; the work files are not shipped, so nothing later can check it again.
 
-**20.10.4** A mode with fewer than 3 deals (only possible in a test library) shows no levels.
+**20.10.4** A test library is held to the same floor. A mode whose test library has a level under its floor shows no levels.
 
 ## 21. Words on the screens
 
-Added 2026-12-03. The words on the menus, the play screen, Pause and the end screens, reviewed from the build (src/ui/texts.gd). This section is their source. Messages already given elsewhere in this file keep their rule; they are listed here only by number. N stands for a number, {Mode} for a mode's full name (1.10), and {deal} for the deal as named in 20.6.1: "deal 4417", followed by " (Hard)", " (Random)" or nothing.
+Added 2026-12-03. The words on the menus, the play screen, Pause and the end screens, reviewed from the build (src/ui/texts.gd). This section is their source. Messages already given elsewhere in this file keep their rule; they are listed here only by number. N stands for a number, {Mode} for a mode's full name (1.10), and {deal} for the deal as named in 20.6.1: "deal 4417", followed by " (Easier)", " (Harder)", " (Random)" or nothing.
 
 ### 21.1 Front door
 
@@ -1298,13 +1300,13 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 | "Won, score N" | "Play again" |
 | "Played" | "Play again" |
 
-**21.2.4** Each game's card: the game's name as heading; for Klondike and Spider a mode row, "Draw 1" "Draw 3" or "1 suit" "2 suits" "4 suits"; the level row "Any" "Easy" "Medium" "Hard" with its line (20.4.1, 20.1.6); "New winnable deal" with the winnable line of 2.5 under it; "New random deal" with the random line of 2.5 under it; and "Type a number" (ARCH 3.5, whose dialog says "Type a number from 1 to 999999." when the field is empty or 0).
+**21.2.4** Each game's card: the game's name as heading; for Klondike and Spider a mode row, "Draw 1" "Draw 3" or "1 suit" "2 suits" "4 suits"; the level row "Any" "Easier" "Harder" with its line (20.4.1, 20.1.6); "New winnable deal" with the winnable line of 2.5 under it; "New random deal" with the random line of 2.5 under it; and "Type a number" (ARCH 3.5, whose dialog says "Type a number from 1 to 999999." when the field is empty or 0).
 
 ### 21.3 Play screen
 
 **21.3.1** Buttons: "Menu" (opens Pause), "Undo", "Hint 20" (10.1.4), "Can I still win? 20" (11.3), and "Finish" while auto-complete is offered (12.2.1). While a hint is being worked out its button reads "Looking". While a check runs its button reads "Checking". (The build uses "Looking" for both. "Checking" matches the check's own answers, 11.2.)
 
-**21.3.2** The deal line: "{Mode}, {deal}" in portrait. In landscape, "{Mode}" and "Deal 4417 (Hard)" on two lines. A daily deal puts "Daily: " in front of the mode, for example "Daily: Spider 1 suit, deal 902 (Easy)".
+**21.3.2** The deal line: "{Mode}, {deal}" in portrait. In landscape, "{Mode}" and "Deal 4417 (Harder)" on two lines. A daily deal puts "Daily: " in front of the mode, for example "Daily: Spider 1 suit, deal 902 (Easier)".
 
 **21.3.3** The score line: "Score N   Moves N", then the time, for example "4:07", only while Show timer is on (19.7.4).
 

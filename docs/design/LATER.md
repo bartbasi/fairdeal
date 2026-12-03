@@ -25,12 +25,12 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 
 ## Difficulty levels
 
-Version 1 has three levels worked out from the solver's node counts (RULES 20). Ideas kept out of version 1:
+Version 1 has two levels, Easier and Harder, worked out from how much the solver searched per move of its winning line (RULES 20). Ideas kept out of version 1:
 
-- **Statistics per level**, for players who want to see how they do on Hard deals alone. Version 1 keeps one set per mode (RULES 20.8.2).
+- **Statistics per level**, for players who want to see how they do on Harder deals alone. Version 1 keeps one set per mode (RULES 20.8.2).
 - **A measure closer to a person.** A later library run with a second solver that cannot see face-down cards, or that plays a fixed simple strategy, counting how often it wins each deal. That would rate a deal by what a player can see, not by what our full solver needed. It needs its own long run.
-- **Levels for modes that show none**, if such a measure finds real differences there (RULES 20.3.2).
-- **The player's own record per level on the game card**, for example "Hard: won 12 of 30". Only with statistics per level.
+- **A third level, or levels for Spider 4 suits**, only if such a measure finds a real third kind of deal, or real differences among Spider 4 suits deals. The long run's numbers show neither (RULES 20.3.2).
+- **The player's own record per level on the game card**, for example "Harder: won 12 of 30". Only with statistics per level.
 
 ## Daily deal
 
