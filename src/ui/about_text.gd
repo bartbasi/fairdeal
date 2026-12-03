@@ -28,7 +28,7 @@ const SEND_FEEDBACK: String = "Send feedback"
 
 ## The license rows: [page, name, what it is].
 const ROWS: Array[Array] = [
-	[&"app", "Fair Deal Solitaire", "GNU GPL version 3, added terms"],
+	[&"app", "Fair Deal Solitaire", "GNU GPL version 3, with additional terms"],
 	[&"engine", "Godot Engine", "MIT license and its parts"],
 	[&"android", "Android libraries", "Apache License 2.0, LLVM libc++"],
 	[&"font", "Outfit font", "SIL Open Font License 1.1"],

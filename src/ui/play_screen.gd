@@ -37,7 +37,9 @@ var _in_front: bool = true
 var _ms: float = 0.0
 var _message_left: float = 0.0
 var _changes: int = 0                 ## counts every change of the board
-var _no_moves_for: int = -1
+var _no_moves_for: int = -1          ## the position (by _changes) the no moves panel was shown for
+var _checked_for: int = -1           ## the position whose no moves check has run
+var _check_for: int = -1             ## the position a waiting no moves check was asked for
 var _end_opened: bool = false
 var _ended: bool = false             ## End game was chosen: the game is over and counted
 var _pause_page_open: bool = false   ## Pause opened Info or Settings: Pause comes back when it closes
@@ -72,7 +74,7 @@ func _build() -> void:
 	hud.check_tapped.connect(request_check)
 	hud.finish_tapped.connect(request_finish)
 	app.leaving.connect(_on_leaving)
-	app.overlay_changed.connect(_update_coffee)
+	app.overlay_changed.connect(_on_overlay_changed)
 	app.settings_changed.connect(_on_settings_changed)
 	set_process(true)
 
@@ -168,6 +170,14 @@ func _on_settings_changed(old: Settings) -> void:
 		_update_hud()
 
 
+## An overlay opened or closed: the coffee button follows it, and a no moves check that was skipped
+## because an overlay was open is made when the last one closes (QA L4).
+func _on_overlay_changed() -> void:
+	_update_coffee()
+	if game != null and not app.overlay_open() and _checked_for != _changes and app.top_page() == self:
+		_check_no_moves_when_settled()
+
+
 ## The coffee button hides while any overlay, dialog or end screen is open, and when the game is
 ## over (CLAUDE.md, 2026-11-08). Tapping it never touches the game.
 func _update_coffee() -> void:
@@ -219,6 +229,8 @@ func _update_hud() -> void:
 func _counters(can_finish: bool) -> PackedStringArray:
 	var board: Board = game.board
 	var result: PackedStringArray = PackedStringArray()
+	if game.is_won() or _ended:
+		return result   # a counter of moves still to make means nothing once the game is over
 	match Modes.game_of(game.mode):
 		&"klondike":
 			result.append("Stock %d" % board.size(0))
@@ -390,11 +402,14 @@ func _cue(uids: PackedInt32Array) -> void:
 
 
 ## The cards a cue shakes: a group from `index` up, but only the top card for the stock, a
-## pile with no card index and a pile that is not a column.
+## pile with no card index and a pile that is not a column. A waste card under the top one
+## shakes by itself (RULES 8.1.3).
 func _cue_uids(pile: int, index: int) -> PackedInt32Array:
 	var board: Board = game.board
 	if pile < 0 or pile >= board.pile_count() or board.size(pile) == 0:
 		return PackedInt32Array()
+	if board.kind(pile) == Board.Kind.WASTE and index >= 0 and index < board.size(pile):
+		return PackedInt32Array([Card.uid(board.card(pile, index))])
 	if index < 0 or board.kind(pile) != Board.Kind.COLUMN:
 		return PackedInt32Array([Card.uid(board.top(pile))])
 	return _group_uids(pile, index)
@@ -464,23 +479,23 @@ func _after_events(events: Array[Dictionary]) -> void:
 func request_undo() -> void:
 	if game.is_won() or _ended or not game.can_undo():
 		return
+	_changes += 1   # the position being left is no longer current: no check may run on it (QA M2)
 	view.flush()
 	if not game.undo():
 		return
-	_changes += 1
 	_clear_hint()
 	_cancel_task()
 	_clear_message()
 	_refresh(true)
 	app.save_game()
 	_update_hud()
+	_check_no_moves_when_settled()
 
 
 ## Restart (RULES 8.4): back to the deal, with the deal's animation. Not a loss.
 func restart_deal() -> void:
 	if game.is_won() or _ended:
 		return
-	app.close_all_modals()
 	_cancel_drag()
 	_changes += 1
 	_clear_hint()
@@ -494,6 +509,8 @@ func restart_deal() -> void:
 	view.play_deal(layout.placements(game.board))
 	app.save_game()
 	_update_hud()
+	app.close_all_modals()   # last: the overlay closing checks the new position, not the old one
+	_check_no_moves_when_settled()
 
 
 func _clear_hint() -> void:
@@ -703,19 +720,30 @@ func _perf_scene(scene: String, then_idle: bool) -> void:
 		get_tree().create_timer(1.0).timeout.connect(app.end_perf_scene.bind(scene))
 
 
+## Asks for the no moves check on the position that is current now. It runs when the view has
+## settled on it, never on a position that was left in the meantime (QA M2).
 func _check_no_moves_when_settled() -> void:
+	_check_for = _changes
 	if view.is_busy():
-		if not view.settled.is_connected(check_no_moves):
-			view.settled.connect(check_no_moves, CONNECT_ONE_SHOT)
+		if not view.settled.is_connected(_on_settled_for_check):
+			view.settled.connect(_on_settled_for_check, CONNECT_ONE_SHOT)
 	else:
+		check_no_moves()
+
+
+func _on_settled_for_check() -> void:
+	if _check_for == _changes:
 		check_no_moves()
 
 
 ## RULES 8.6: when the rules find no legal move at all, a quiet panel offers Undo, Restart and
 ## Undo, Restart and End game. It does not end the game. It shows once for each position.
 func check_no_moves() -> void:
-	if game == null or game.is_won() or _ended or _no_moves_for == _changes or app.overlay_open():
+	if game == null or game.is_won() or _ended or _no_moves_for == _changes:
 		return
+	if app.overlay_open():
+		return   # the position stays unchecked: the overlay closing checks it (_on_overlay_changed)
+	_checked_for = _changes
 	if not Rules.legal_moves(game.board).is_empty():
 		return
 	_no_moves_for = _changes
@@ -777,9 +805,9 @@ func end_game() -> void:
 	_cancel_drag()
 	_clear_hint()
 	_clear_message()
+	_ended = true   # before the modals close, so no check runs on a game that is over
 	app.close_all_modals()
 	app.end_game(false)
-	_ended = true
 	_update_hud()
 	open_end()
 

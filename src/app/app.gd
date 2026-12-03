@@ -19,6 +19,7 @@ signal overlay_changed
 
 const DAMAGED_TEXT: String = Texts.DAMAGED
 const CLOCK_STREAM: int = 7   # the generator stream of the clock draws (ARCH 3.4)
+const MODAL_LAYER: int = 10   # the canvas layer of the modals; the pages draw on layer 0
 
 ## Where the files are. Tests point these at their own folders, and may hand in a library
 ## they already loaded (the real one takes a moment to read).
@@ -56,6 +57,7 @@ var safe_area: Rect2 = Rect2()
 var _built: bool = false
 var _look: CardLook = CardLook.new()
 var _page_layer: Control = null
+var _modal_canvas: CanvasLayer = null   ## its own canvas layer, above everything the pages draw
 var _modal_layer: Control = null
 var _trash: Array[Control] = []
 var _pages: Array[Control] = []
@@ -79,10 +81,16 @@ func build() -> void:
 	_page_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page_layer)
+	# Modals live on their own canvas layer (QA H1). A card's z_index sorts across its whole canvas,
+	# so a modal at z 0 on the pages' layer is drawn under the cards. A higher layer is drawn after
+	# every item of the layer below it, whatever their z, so no value inside the table can cross it.
+	_modal_canvas = CanvasLayer.new()
+	_modal_canvas.layer = MODAL_LAYER
+	add_child(_modal_canvas)
 	_modal_layer = Control.new()
 	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_modal_layer)
+	_modal_canvas.add_child(_modal_layer)
 	if OS.is_debug_build():
 		perf = PerfProbe.new()
 		add_child(perf)
@@ -96,7 +104,7 @@ func launch() -> void:
 		library = DealLibrary.load_from(library_root)
 	if not library.problems.is_empty():
 		damaged = true
-		theme = UiTheme.build(false)   # settings are not read: the message still shows in Outfit
+		_set_theme(UiTheme.build(false))   # settings are not read: the message still shows in Outfit
 		_show_damaged()
 		return
 	store = SaveStore.new(save_dir)
@@ -112,7 +120,7 @@ func launch() -> void:
 		audio.set_enabled(settings.sound)
 		audio.set_ambient(settings.ambient)
 	_look = _make_look(settings, progress.total_wins())
-	theme = UiTheme.build(settings.high_contrast)
+	_set_theme(UiTheme.build(settings.high_contrast))
 	if auto_front_door:
 		show_front_door()
 
@@ -129,6 +137,14 @@ func set_perf_scene(scene: String) -> void:
 func end_perf_scene(scene: String) -> void:
 	if perf_scene == scene:
 		set_perf_scene("idle")
+
+
+## The theme of the pages and of the modals. A canvas layer is not a Control, so the theme does not
+## pass through it by itself: the modal layer gets the same one.
+func _set_theme(new_theme: Theme) -> void:
+	theme = new_theme
+	if _modal_layer != null:
+		_modal_layer.theme = new_theme
 
 
 ## The current look, a copy (ARCH 10.5).
@@ -155,7 +171,7 @@ func apply_settings(new_settings: Settings) -> void:
 		audio.set_enabled(settings.sound)
 		audio.set_ambient(settings.ambient)
 	if old == null or old.high_contrast != settings.high_contrast:
-		theme = UiTheme.build(settings.high_contrast)
+		_set_theme(UiTheme.build(settings.high_contrast))
 	settings_changed.emit(old)
 
 

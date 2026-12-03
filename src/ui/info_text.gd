@@ -24,6 +24,7 @@ const SCORES: PackedStringArray = [
 	"You earn points for real progress, like a card reaching a foundation. Undo takes back the points the move earned. Time never changes your score.",
 	"A hint shows one good move and costs 20 points. If you have fewer points than that, your score shows 0 and the rest comes out of the next points you earn. You can always take a hint.",
 	"\"Can I still win?\" checks your game for a few seconds and answers yes, no, or not sure. A yes or no costs 20 points, like a hint. Not sure is free.",
+	"Spider 4 suits is the hardest game to check. There the check often runs out of time and says not sure, and a hint is more often a sensible move than one we checked still leads to a win.",
 ]
 
 const HOW_TO_PLAY: String = "How to play"   # the labels in front of the two parts of each game (ours)

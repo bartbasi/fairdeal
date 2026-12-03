@@ -10,6 +10,10 @@ extends SceneTree
 ## The App runs in a SubViewport of the screen's real pixel size, with the lpx view the app
 ## uses, so the atlas is baked at the size the phone uses. It saves to its own folder under
 ## user://, never to the real saves.
+##
+## `-- --set=qa` draws only the screens of the QA round 1 findings instead: Pause and the End game
+## confirm over a Spider 2 suits game about 60 moves in, the "You won" and "Game ended" screens on
+## both windows, and the no moves panel. It prints each panel's rect next to the window's.
 
 const COVER_VIEWPORT: Vector2 = Vector2(1080.0, 2767.0)
 const COVER_SAFE: Rect2 = Rect2(0.0, 102.0, 1080.0, 2601.0)
@@ -20,6 +24,7 @@ const INNER_PX: Vector2i = Vector2i(1812, 2176)
 const SAVE_DIR: String = "user://tests/ui_shots"
 
 var _out: String = ""
+var _set: String = "all"
 var _sub: SubViewport = null
 var _app: App = null
 
@@ -28,6 +33,8 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--set="):
+			_set = arg.trim_prefix("--set=")
 	_run.call_deferred()
 
 
@@ -50,6 +57,10 @@ func _run() -> void:
 	_sub.add_child(_app)
 	await _frames(5)
 	_layout(COVER_VIEWPORT, COVER_SAFE)
+	if _set == "qa":
+		await _qa_shots()
+		quit(0)
+		return
 	await _frames(60)
 	_shot("app_front_door_cover.png")
 	_app.open_about()
@@ -96,6 +107,111 @@ func _run() -> void:
 		_app.end_game(false)
 		_app.pop_page()
 	quit(0)
+
+
+# QA round 1 -------------------------------------------------------------------------------------------
+
+
+## The rect of the top modal's panel and of its buttons, printed next to the window and safe area.
+func _report(name: String, window: Vector2, safe: Rect2) -> void:
+	var modal: ModalPanel = _app.top_modal() as ModalPanel
+	if modal == null:
+		print("%s: no modal open" % name)
+		return
+	var rect: Rect2 = modal.panel_rect()
+	var inside: bool = safe.grow(0.5).encloses(rect)
+	var buttons_in: bool = true
+	for button: TapButton in modal.buttons():
+		if not rect.grow(0.5).encloses(button.get_global_rect()):
+			buttons_in = false
+	print("%s: window %s, safe %s, panel %s, panel inside safe %s, every button inside panel %s" % [name, window, safe, rect, inside, buttons_in])
+
+
+## Plays the first `count` moves of the stored line, one by one.
+func _play_moves(screen: PlayScreen, count: int) -> void:
+	var line: PackedInt32Array = _app.library.line(screen.game.mode, screen.game.deal)
+	for i: int in mini(count, line.size()):
+		screen.play_move(line[i])
+
+
+func _wait_for_end_panel() -> void:
+	for i: int in 900:
+		if _app.top_modal() is EndPanel:
+			break
+		await process_frame
+	await _frames(10)
+
+
+func _qa_settings(reduce_motion: bool) -> void:
+	var changed: Settings = _app.settings.copy()
+	changed.auto_move = false
+	changed.reduce_motion = reduce_motion
+	_app.apply_settings(changed)
+
+
+func _qa_win(mode: StringName, file: String, window: Vector2, safe: Rect2) -> void:
+	_app.request_winnable(mode)
+	var screen: PlayScreen = _app.top_page() as PlayScreen
+	await _frames(90)
+	_play_moves(screen, 100000)
+	await _wait_for_end_panel()
+	_report(file, window, safe)
+	_shot(file)
+	_app.close_all_modals()
+	_app.end_game(false)
+	_app.pop_page()
+
+
+func _qa_window(tag: String, window: Vector2, safe: Rect2) -> void:
+	_qa_settings(true)
+	_app.request_winnable(&"spider_2")
+	var screen: PlayScreen = _app.top_page() as PlayScreen
+	await _frames(90)
+	_play_moves(screen, 60)
+	await _frames(60)
+	screen.open_pause()
+	await _frames(20)
+	_report("pause_" + tag, window, safe)
+	_shot("qa_pause_spider2_%s.png" % tag)
+	screen.ask_end_game()
+	await _frames(20)
+	_report("end_confirm_" + tag, window, safe)
+	_shot("qa_end_confirm_spider2_%s.png" % tag)
+	(_app.top_modal() as ConfirmDialog).confirm()
+	await _frames(20)
+	_report("game_ended_" + tag, window, safe)
+	_shot("qa_game_ended_spider2_%s.png" % tag)
+	_app.close_all_modals()
+	_app.pop_page()
+	_qa_settings(false)
+	await _qa_win(&"freecell", "qa_you_won_freecell_%s_motion_on.png" % tag, window, safe)
+	_qa_settings(true)
+	await _qa_win(&"freecell", "qa_you_won_freecell_%s_reduced.png" % tag, window, safe)
+
+
+func _qa_shots() -> void:
+	await _qa_window("cover", COVER_VIEWPORT, COVER_SAFE)
+	# The no moves panel: TriPeaks deal 1, drawn until the rules find no move.
+	_qa_settings(true)
+	_app.request_number(&"tripeaks", 1)
+	var screen: PlayScreen = _app.top_page() as PlayScreen
+	await _frames(90)
+	for i: int in 40:
+		if Rules.legal_moves(screen.game.board).is_empty():
+			break
+		screen.tap(Vector2i(0, -1))
+		await _frames(25)
+	await _frames(30)
+	_report("no_moves_cover", COVER_VIEWPORT, COVER_SAFE)
+	_shot("qa_no_moves_tripeaks_cover.png")
+	_app.close_all_modals()
+	_app.end_game(false)
+	_app.pop_page()
+	_sub.size = INNER_PX
+	_sub.size_2d_override = Vector2i(INNER_VIEWPORT)
+	_layout(INNER_VIEWPORT, INNER_SAFE)
+	await _frames(60)
+	await _qa_window("inner", INNER_VIEWPORT, INNER_SAFE)
 
 
 func _layout(window: Vector2, safe: Rect2) -> void:

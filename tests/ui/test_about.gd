@@ -117,7 +117,7 @@ func test_each_license_row_opens_its_page_and_back_returns_to_about() -> void:
 		assert_true(page.labels.size() > 0)
 		app.handle_back()
 		assert_eq(app.top_page(), about)
-	assert_eq(about.license_buttons[&"app"].text, "Fair Deal Solitaire\nGNU GPL version 3, added terms")
+	assert_eq(about.license_buttons[&"app"].text, "Fair Deal Solitaire\nGNU GPL version 3, with additional terms")
 	assert_eq(about.license_buttons[&"engine"].text, "Godot Engine\nMIT license and its parts")
 	assert_eq(about.license_buttons[&"font"].text, "Outfit font\nSIL Open Font License 1.1")
 

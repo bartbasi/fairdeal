@@ -136,3 +136,41 @@ func test_the_freecell_message_names_the_limit_that_refused_the_move() -> void:
 	assert_ne(limits.x, 1, "the two limits differ here, so the test can tell them apart")
 	screen._react(Rules.OVER_LIMIT, 8, 0, true)
 	assert_eq(screen.message(), Texts.over_limit(maxi(1, limits.y)), "a failed drop into an empty column: the lower limit")
+
+
+func _source_files() -> PackedStringArray:
+	var result: PackedStringArray = PackedStringArray()
+	for folder: String in ["res://src/ui", "res://src/app"]:
+		for file_name: String in DirAccess.get_files_at(folder):
+			if file_name.ends_with(".gd"):
+				result.append(folder.path_join(file_name))
+	return result
+
+
+func test_the_fixed_words_of_claude_md_are_the_only_forms_in_src_ui_and_src_app() -> void:
+	assert_eq(AboutText.COPYRIGHT, "Copyright 2026 Play, Inc.")
+	assert_eq(AboutText.MADE_BY, "Made by Bart Basi")
+	assert_eq(AboutText.ROWS[0][2], "GNU GPL version 3, with additional terms")
+	assert_true(AboutText.LICENSES.contains("with additional terms"))
+	var files: PackedStringArray = _source_files()
+	assert_true(files.size() > 30, "the scan found the source files")
+	for path: String in files:
+		var text: String = FileAccess.get_file_as_string(path)
+		for line: String in text.split("\n"):
+			if line.begins_with("# Fair Deal Solitaire. Copyright 2026 Play, Inc.") or line.begins_with("# Free software under the GNU GPL"):
+				continue
+			var lower: String = line.to_lower()
+			for drift: String in ["added terms", "extra terms", "extra conditions", "added conditions", "two additional", "three additional", "2 additional", "3 additional", "additional conditions"]:
+				assert_false(lower.contains(drift), "%s: drift from \"with additional terms\": %s" % [path, line.strip_edges()])
+			var at: int = line.find("Copyright ")
+			while at >= 0:
+				if not line.substr(at).begins_with("Copyright 2026 Play, Inc."):
+					# A comment about a license's own copyright lines is not the app's line.
+					if not (line.strip_edges().begins_with("##") or line.contains("get_copyright_info") or line.contains("Copyright: %s")):
+						fail("%s: the copyright line must read exactly \"Copyright 2026 Play, Inc.\": %s" % [path, line.strip_edges()])
+				at = line.find("Copyright ", at + 1)
+			var made: int = line.find("Made by")
+			while made >= 0:
+				if not line.substr(made).begins_with("Made by Bart Basi"):
+					fail("%s: it must read \"Made by Bart Basi\": %s" % [path, line.strip_edges()])
+				made = line.find("Made by", made + 1)

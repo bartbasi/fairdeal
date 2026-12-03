@@ -287,6 +287,10 @@ func hit(board: Board, point: Vector2) -> Vector2i:
 				while k > 0 and local_y < ys[k]:
 					k -= 1
 				return Vector2i(pile, k)
+			Board.Kind.WASTE:
+				if n > 1 and Modes.draw_count(mode) == 3:
+					return Vector2i(pile, _waste_index(board, pile, point.x))
+				return Vector2i(pile, n - 1)
 			_:
 				return Vector2i(pile, n - 1)
 	return Vector2i(-1, -1)
@@ -317,6 +321,30 @@ func drop_target(board: Board, point: Vector2, from_pile: int, legal_targets: Pa
 	if best >= 0:
 		return best
 	return under
+
+
+## The card of the Draw 3 fan under x (RULES 4.2.3, 8.1.3). The top card has its own rect with the
+## gap's margin on each side, like a single card. A card under it has only the strip of it that
+## shows. A point on neither (room beside the fan, when fewer cards show) is the top card's, as in
+## Draw 1, where the whole slot is the waste.
+func _waste_index(board: Board, pile: int, x: float) -> int:
+	var top: int = board.size(pile) - 1
+	var top_rect: Rect2 = card_rect(board, pile, top)
+	if x >= top_rect.position.x - _gap / 2.0 and x <= top_rect.end.x + _gap / 2.0:
+		return top
+	var from: int = maxi(0, board.size(pile) - WASTE_SHOWN)
+	for k: int in range(top - 1, from - 1, -1):
+		var rect: Rect2 = card_rect(board, pile, k)
+		if x < rect.position.x or x > rect.end.x:
+			continue
+		var covered: bool = false
+		for above: int in range(k + 1, top + 1):
+			var over: Rect2 = card_rect(board, pile, above)
+			if x >= over.position.x and x <= over.end.x:
+				covered = true
+		if not covered:
+			return k
+	return top
 
 
 func _distance(rect: Rect2, point: Vector2) -> float:

@@ -32,6 +32,16 @@ func test_info_has_the_deals_the_scores_and_every_game_and_opens_at_the_top() ->
 	assert_eq(info.scroll.scroll_vertical, 0)
 
 
+func test_info_has_the_spider_four_suits_paragraph_of_rules_18_2_after_the_check() -> void:
+	var paragraph: String = "Spider 4 suits is the hardest game to check. There the check often runs out of time and says not sure, and a hint is more often a sensible move than one we checked still leads to a win."
+	assert_eq(InfoText.SCORES.size(), 4)
+	assert_eq(InfoText.SCORES[3], paragraph)
+	assert_true(InfoText.SCORES[2].begins_with("\"Can I still win?\""), "it comes after the check paragraph")
+	var app: App = make_app()
+	app.open_info()
+	assert_true(_all_text(app.top_page()).contains(paragraph), "Info shows it")
+
+
 func test_the_info_words_hold_no_rule_numbers_and_no_levels_yet() -> void:
 	var all: String = "\n".join(InfoText.DEALS) + "\n".join(InfoText.SCORES)
 	for game: Dictionary in InfoText.GAMES:
