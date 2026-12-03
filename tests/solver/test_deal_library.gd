@@ -38,7 +38,7 @@ func _deals_path(mode: StringName) -> String:
 
 
 func _write_deals(mode: StringName, deals: Array, daily: int) -> void:
-	_write(_deals_path(mode), JSON.stringify({"format": 1, "mode": String(mode), "daily_count": daily, "deals": deals}))
+	_write(_deals_path(mode), JSON.stringify({"format": 2, "mode": String(mode), "daily_count": daily, "deals": deals, "levels": ""}))
 
 
 func _write_lines(mode: StringName, chunk: int, first: int, lines: Array) -> void:
@@ -191,18 +191,25 @@ func test_a_missing_deals_file_is_a_problem() -> void:
 
 
 func test_wrong_keys_are_refused() -> void:
-	_write(_deals_path(Modes.SPIDER_2), JSON.stringify({"format": 1, "mode": "spider_2", "daily_count": 0, "deals": [1], "extra": 1}))
+	_write(_deals_path(Modes.SPIDER_2), JSON.stringify({"format": 2, "mode": "spider_2", "daily_count": 0, "deals": [1], "levels": "", "extra": 1}))
 	_refused(Modes.SPIDER_2, "an extra key")
-	_write(_deals_path(Modes.SPIDER_2), JSON.stringify({"format": 1, "mode": "spider_2", "deals": [1]}))
+	_write(_deals_path(Modes.SPIDER_2), JSON.stringify({"format": 2, "mode": "spider_2", "deals": [1], "levels": ""}))
 	_refused(Modes.SPIDER_2, "a missing key")
+	_write(_deals_path(Modes.SPIDER_2), JSON.stringify({"mode": "spider_2", "daily_count": 0, "deals": [1], "levels": ""}))
+	_refused(Modes.SPIDER_2, "no format key")
 
 
+## A format 1 file (round C and before: no levels key) is the format problem, not the
+## wrong keys problem (ARCH 6.4).
 func test_a_wrong_format_or_mode_is_refused() -> void:
-	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": 2, "mode": "freecell", "daily_count": 0, "deals": [1]}))
-	_refused(Modes.FREECELL, "format 2")
-	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": 1, "mode": "spider_4", "daily_count": 0, "deals": [1]}))
+	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": 1, "mode": "freecell", "daily_count": 0, "deals": [1]}))
+	_refused(Modes.FREECELL, "format 1")
+	assert_eq(DealLibrary.load_from(ROOT).problems, PackedStringArray(["freecell/deals.json: format: not 2"]))
+	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": 3, "mode": "freecell", "daily_count": 0, "deals": [1], "levels": ""}))
+	_refused(Modes.FREECELL, "format 3")
+	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": 2, "mode": "spider_4", "daily_count": 0, "deals": [1], "levels": ""}))
 	_refused(Modes.FREECELL, "the mode of another folder")
-	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": "1", "mode": "freecell", "daily_count": 0, "deals": [1]}))
+	_write(_deals_path(Modes.FREECELL), JSON.stringify({"format": "2", "mode": "freecell", "daily_count": 0, "deals": [1], "levels": ""}))
 	_refused(Modes.FREECELL, "format as text")
 
 
@@ -211,7 +218,7 @@ func test_bad_deal_lists_are_refused() -> void:
 	for deals: Array in bad:
 		_write_deals(Modes.KLONDIKE_3, deals, 0)
 		_refused(Modes.KLONDIKE_3, "deals " + JSON.stringify(deals))
-	_write(_deals_path(Modes.KLONDIKE_3), JSON.stringify({"format": 1, "mode": "klondike_3", "daily_count": 0, "deals": {"a": 1}}))
+	_write(_deals_path(Modes.KLONDIKE_3), JSON.stringify({"format": 2, "mode": "klondike_3", "daily_count": 0, "deals": {"a": 1}, "levels": ""}))
 	_refused(Modes.KLONDIKE_3, "deals as an object")
 
 
@@ -225,7 +232,7 @@ func test_a_deal_list_over_the_ceiling_is_refused() -> void:
 
 func test_a_bad_daily_count_is_refused() -> void:
 	for daily: Variant in [4, -1, 1.5, "1"]:
-		_write(_deals_path(Modes.TRIPEAKS), JSON.stringify({"format": 1, "mode": "tripeaks", "daily_count": daily, "deals": [1, 2, 3]}))
+		_write(_deals_path(Modes.TRIPEAKS), JSON.stringify({"format": 2, "mode": "tripeaks", "daily_count": daily, "deals": [1, 2, 3], "levels": ""}))
 		_refused(Modes.TRIPEAKS, "daily_count " + str(daily))
 
 
@@ -236,7 +243,7 @@ func test_files_that_are_not_plain_json_are_refused() -> void:
 	_refused(Modes.SPIDER_1, "an array, not an object")
 	_write(_deals_path(Modes.SPIDER_1), "")
 	_refused(Modes.SPIDER_1, "empty")
-	var text: PackedByteArray = JSON.stringify({"format": 1, "mode": "spider_1", "daily_count": 0, "deals": [1]}).to_ascii_buffer()
+	var text: PackedByteArray = JSON.stringify({"format": 2, "mode": "spider_1", "daily_count": 0, "deals": [1], "levels": ""}).to_ascii_buffer()
 	var with_nul: PackedByteArray = text.duplicate()
 	with_nul.append(0)
 	_write_bytes(_deals_path(Modes.SPIDER_1), with_nul)
@@ -249,7 +256,7 @@ func test_files_that_are_not_plain_json_are_refused() -> void:
 
 func test_a_deals_file_over_its_size_cap_is_refused() -> void:
 	var padding: String = " ".repeat(DealLibrary.DEALS_MAX_BYTES)
-	_write(_deals_path(Modes.SPIDER_1), JSON.stringify({"format": 1, "mode": "spider_1", "daily_count": 0, "deals": [1]}) + padding)
+	_write(_deals_path(Modes.SPIDER_1), JSON.stringify({"format": 2, "mode": "spider_1", "daily_count": 0, "deals": [1], "levels": ""}) + padding)
 	_refused(Modes.SPIDER_1, "over 1 MB")
 
 
@@ -294,3 +301,16 @@ func test_damaged_chunks_give_no_line() -> void:
 	var library: DealLibrary = DealLibrary.load_from(ROOT)
 	assert_eq(library.line(Modes.FREECELL, 22), PackedInt32Array(), "a missing chunk")
 	assert_eq(library.problems, PackedStringArray(), "a bad chunk is not a launch problem")
+
+
+## Godot's JSON parser lets a raw newline into a string, and a newline is not a move, so a
+## line ending in one makes the whole chunk unreadable, like any other bad line (ARCH 6.2).
+## A plain $ in the line's form would let it pass, since $ also matches before a final
+## newline.
+func test_a_line_ending_in_a_newline_makes_the_chunk_unreadable() -> void:
+	var path: String = ROOT.path_join("freecell").path_join("lines_000.json")
+	_write(path, "{\"first\":0,\"format\":1,\"lines\":[\"8f1\",\"9e2\n\",\"a42\"],\"mode\":\"freecell\"}")
+	assert_eq(JsonFile.read(path, DealLibrary.LINES_MAX_BYTES)["status"], &"ok", "the file itself passes the reader")
+	var library: DealLibrary = DealLibrary.load_from(ROOT)
+	assert_eq(library.line(Modes.FREECELL, 11), PackedInt32Array(), "a sound line of that chunk")
+	assert_eq(library.line(Modes.FREECELL, 22), PackedInt32Array(), "the line with the newline")

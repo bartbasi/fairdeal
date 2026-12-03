@@ -1,11 +1,30 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 extends RefCounted
-## Helpers for tests/solver/: build positions from text, and an independent brute force
-## search to check the solver's answers against.
+## Helpers for tests/solver/: build positions from text, an independent brute force
+## search to check the solver's answers against, and test files under user://.
 ## Pile text: cards separated by spaces, bottom first, "-" before a card for face down.
 ## "-KS -3H 7C" is two face down cards and a face up 7C on top. A copy number can follow
 ## a card after a slash: "5S/3".
+
+
+## Writes text to path, making its folder first.
+static func write_file(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+## Removes a folder and everything in it. Nothing happens when it is not there.
+static func remove_tree(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for sub: String in DirAccess.get_directories_at(path):
+		remove_tree(path.path_join(sub))
+	for name: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(name))
+	DirAccess.remove_absolute(path)
 
 
 static func pile(text: String) -> PackedInt32Array:
