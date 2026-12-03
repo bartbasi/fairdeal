@@ -12,9 +12,16 @@ extends RefCounted
 ##   style's pile marks on it at 3:1;
 ## - each style's own back on every unlocked table, and each unlocked back on
 ##   every style's own table and every unlocked table, at 3:1.
-## A table is checked at its lightest and its darkest tone.
+## - the UI's text on every table (each style's own and the four unlocked):
+##   the HUD's text, its button labels at rest, pressed and disabled, a
+##   message on its backing and the quiet button, at 4.5:1;
+## - the shared UI theme's own pairs on paper: text, captions, every button
+##   state, the chosen choice and the quiet button at 4.5:1, and outlines and
+##   the focus ring at 3:1.
+## A table is checked at its lightest and its darkest tone. Every color comes
+## from Palette and UiTheme.
 ## Used by contrast_check.gd (the script, exit 1 on a failure) and by
-## test_contrast.gd. Text on the table (the UI's) joins when UiTheme has colors.
+## test_contrast.gd.
 
 const TEXT: float = 4.5
 const GRAPHIC: float = 3.0
@@ -70,6 +77,48 @@ static func checks() -> Array[Dictionary]:
 			for t: Array in tables:
 				for k: int in 2:
 					out.append(_check(tag + "rim on %s, %s" % [t[0], ["lightest", "darkest"][k]], rim, t[k + 1], GRAPHIC))
+		out.append_array(_ui_checks(high, tables))
+	return out
+
+
+## The UI's text on every table, and the UI theme's own pairs, for one High
+## contrast setting. tables is [name, lightest, darkest] per table.
+static func _ui_checks(high: bool, tables: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var u: Callable = func(token: StringName) -> Color: return UiTheme.color(high, token)
+	var tag: String = "UI, high contrast %s: " % ("on" if high else "off")
+	var hud: Color = u.call(&"hud_text")
+	for t: Array in tables:
+		for k: int in 2:
+			var on: String = " on %s, %s" % [t[0], ["lightest", "darkest"][k]]
+			var ground: Color = t[k + 1]
+			out.append(_check(tag + "HUD text" + on, hud, ground, TEXT))
+			out.append(_check(tag + "HUD button label" + on, hud, _over(u.call(&"hud_face"), ground), TEXT))
+			out.append(_check(tag + "HUD button label, pressed" + on, hud, _over(u.call(&"hud_face_down"), ground), TEXT))
+			out.append(_check(tag + "HUD button label, disabled" + on, u.call(&"hud_text_off"), _over(u.call(&"hud_face"), ground), TEXT))
+			out.append(_check(tag + "HUD message on its backing" + on, hud, _over(u.call(&"hud_message"), ground), TEXT))
+			out.append(_check(tag + "HUD quiet button, pressed" + on, hud, _over(u.call(&"hud_quiet_down"), ground), TEXT))
+	var paper: Color = u.call(&"paper")
+	var panel: Color = u.call(&"panel")
+	var ink: Color = u.call(&"ink")
+	var muted: Color = u.call(&"ink_muted")
+	out.append(_check(tag + "text on paper", ink, paper, TEXT))
+	out.append(_check(tag + "text on a panel", ink, panel, TEXT))
+	out.append(_check(tag + "caption on paper", muted, paper, TEXT))
+	out.append(_check(tag + "caption on a panel", muted, panel, TEXT))
+	out.append(_check(tag + "button label, pressed", ink, u.call(&"panel_down"), TEXT))
+	out.append(_check(tag + "button label, disabled", u.call(&"off_text"), u.call(&"off_face"), TEXT))
+	out.append(_check(tag + "primary button label", u.call(&"accent_text"), u.call(&"accent"), TEXT))
+	out.append(_check(tag + "primary button label, pressed", u.call(&"accent_text"), u.call(&"accent_down"), TEXT))
+	out.append(_check(tag + "chosen choice label", u.call(&"chosen_text"), u.call(&"chosen"), TEXT))
+	out.append(_check(tag + "quiet button, pressed, on paper", ink, _over(u.call(&"quiet_down"), paper), TEXT))
+	out.append(_check(tag + "quiet button, pressed, on a panel", ink, _over(u.call(&"quiet_down"), panel), TEXT))
+	out.append(_check(tag + "selected text in the field", ink, _over(u.call(&"selection"), panel), TEXT))
+	out.append(_check(tag + "outline on paper", u.call(&"line"), paper, GRAPHIC))
+	out.append(_check(tag + "outline on a panel", u.call(&"line"), panel, GRAPHIC))
+	out.append(_check(tag + "focus ring on paper", u.call(&"focus"), paper, GRAPHIC))
+	out.append(_check(tag + "focus ring on a panel", u.call(&"focus"), panel, GRAPHIC))
+	out.append(_check(tag + "chosen choice face on a panel", u.call(&"chosen"), panel, GRAPHIC))
 	return out
 
 

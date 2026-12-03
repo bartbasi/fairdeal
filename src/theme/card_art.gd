@@ -11,6 +11,8 @@ class_name CardArt extends RefCounted
 ## The index (ARCH 9.3), in Outfit: Normal has the rank and the suit side by
 ## side on one line, Large has the rank above the suit. Its size is the same
 ## on every card width from MIN_WIDTH up, and shrinks with the card below it.
+## The compact face (a Large card squeezed below its strip, ARCH 9.3) draws the
+## Normal index, so its rank and suit both show at peek_height.
 ##
 ## Each style's art is in its own script: lamplight_art.gd, classic_art.gd and
 ## modern_art.gd. The unlockable backs are in unlockables.gd. There are no card
@@ -62,26 +64,36 @@ static func peek_height(look: CardLook) -> float:
 
 ## A card face in look.style. suit 0 to 3 (clubs, diamonds, hearts, spades),
 ## rank 1 (Ace) to 13 (King).
-static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook) -> void:
+##
+## compact true draws the compact face of ARCH 9.3, whatever look.size is: the
+## one line Normal index, and below it only the corner suit mark of a narrow
+## Large card, never pips, an Ace's art or a court portrait, on any width.
+## With compact false the face is drawn exactly as before compact existed.
+static func draw_face(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook, compact: bool = false) -> void:
 	if suit < 0 or suit > 3 or rank < 1 or rank > 13:
 		push_error("CardArt.draw_face: no card with suit %d and rank %d" % [suit, rank])
 		return
 	var style: StringName = _style(look)
 	var high: bool = look.high_contrast
 	var color: Color = suit_color(suit, look)
-	var strip: float = strip_height(look) * minf(1.0, rect.size.x / MIN_WIDTH)
+	var strip: float = _art_strip(rect, look, compact)
 	match style:
 		&"classic":
 			Classic.draw_body(canvas, rect, high)
-			_draw_index(canvas, rect, suit, rank, look, color)
-			Classic.draw_art(canvas, rect, strip, suit, rank, color, high)
 		&"modern":
 			Modern.draw_body(canvas, rect, high)
-			_draw_index(canvas, rect, suit, rank, look, color)
-			Modern.draw_art(canvas, rect, strip, suit, rank, color, high)
 		_:
 			Lamplight.draw_body(canvas, rect, high)
-			_draw_index(canvas, rect, suit, rank, look, color)
+	_draw_index(canvas, rect, suit, rank, look, color, compact)
+	if not _shows_full_art(rect, look, compact):
+		Shapes.draw_corner(canvas, rect, strip, suit, color)
+		return
+	match style:
+		&"classic":
+			Classic.draw_art(canvas, rect, strip, suit, rank, color, high)
+		&"modern":
+			Modern.draw_art(canvas, rect, strip, suit, rank, color, high)
+		_:
 			Lamplight.draw_art(canvas, rect, strip, suit, rank, color, high)
 
 
@@ -133,10 +145,12 @@ static func suit_color(suit: int, look: CardLook) -> Color:
 ## "font_size" (int), "glyphs" (an Array of [String, Vector2 pen position]),
 ## "rank" (the rank's ink, a Rect2), "cap" (the capital height),
 ## "suit_box" (the room the suit mark gets) and "suit" (the suit mark's ink).
-static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook) -> Dictionary:
+## With compact true, the compact face's index: the Normal index at this
+## width, whatever look.size is (ARCH 9.3).
+static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook, compact: bool = false) -> Dictionary:
 	var w: float = rect.size.x
 	var s: float = minf(1.0, w / MIN_WIDTH)
-	var large: bool = look.size == CardLook.LARGE
+	var large: bool = look.size == CardLook.LARGE and not compact
 	var size: int = maxi(1, int(roundf(float(_RANK_SIZE_LARGE if large else _RANK_SIZE_NORMAL) * s)))
 	var font: Font = _font(_index_weight(look.style))
 	var inset: float = _INSET * s + maxf(0.0, w - MIN_WIDTH) * 0.1
@@ -185,8 +199,8 @@ static func index_layout(rect: Rect2, suit: int, rank: int, look: CardLook) -> D
 	}
 
 
-static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook, color: Color) -> void:
-	var layout: Dictionary = index_layout(rect, suit, rank, look)
+static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, look: CardLook, color: Color, compact: bool) -> void:
+	var layout: Dictionary = index_layout(rect, suit, rank, look, compact)
 	var font: Font = _font(_index_weight(look.style))
 	var size: int = layout["font_size"]
 	for glyph: Array in layout["glyphs"]:
@@ -195,6 +209,22 @@ static func _draw_index(canvas: CanvasItem, rect: Rect2, suit: int, rank: int, l
 		canvas.draw_string(font, pen, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
 	var ink: Rect2 = layout["suit"]
 	Shapes.draw_suit(canvas, suit, ink.get_center(), ink.size.y, color)
+
+
+## The strip height the face's art is placed under, on this card: the look's
+## strip, scaled below MIN_WIDTH. A compact face keeps the lower part of a
+## narrow Large card, so it uses Large's strip whatever look.size is.
+## Internal; tests/theme/ reads it.
+static func _art_strip(rect: Rect2, look: CardLook, compact: bool) -> float:
+	var full: float = _STRIP_LARGE if compact else strip_height(look)
+	return full * minf(1.0, rect.size.x / MIN_WIDTH)
+
+
+## True when the face shows its full art (pips, the Ace, a court portrait):
+## the face rule in shapes.gd, as every style's draw_art() applies it. A
+## compact face never does. Internal; tests/theme/ reads it.
+static func _shows_full_art(rect: Rect2, look: CardLook, compact: bool) -> bool:
+	return not compact and Shapes.has_full_art(rect, _art_strip(rect, look, false))
 
 
 ## The index weight of a style: Modern clean's is bolder.

@@ -19,6 +19,12 @@ const KLONDIKE: Vector2 = Vector2(143.0, 200.0)  # Klondike on the cover
 const BIG: Vector2 = Vector2(212.0, 297.0)  # a large card on the inner screen
 const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 const TEXT: Color = Color("#f7e9cc")
+const HUD_BAND: int = 400  # one table's band on the HUD sheet
+## The HUD sheet's tables: each style's own, then the four unlocked ones.
+const HUD_TABLES: Array = [
+	[&"table_1", &"lamplight"], [&"table_1", &"classic"], [&"table_1", &"modern"],
+	[&"table_2", &"lamplight"], [&"table_3", &"lamplight"], [&"table_4", &"lamplight"], [&"table_5", &"lamplight"],
+]
 
 var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
@@ -56,11 +62,17 @@ func _run() -> void:
 	for style: StringName in CardLook.STYLES:
 		await _shoot("%s_court_sheet_v2.png" % style, Vector2i(1080, 2080), 1.0, _draw_courts.bind(style))
 	await _shoot("unlockables_sheet.png", Vector2i(1080, 2720), COVER_SCALE, _draw_unlockables)
+	await _shoot("compact_faces.png", Vector2i(1080, 3000), COVER_SCALE, _draw_compact)
+	for high: bool in [false, true]:
+		var tail: String = "_high" if high else ""
+		await _shoot("ui_hud_tables%s.png" % tail, Vector2i(1080, 7 * HUD_BAND), COVER_SCALE, _draw_hud_tables.bind(high), _fill_hud.bind(high))
+		await _shoot("ui_screens%s.png" % tail, Vector2i(1080, 3200), COVER_SCALE, _draw_screen_table.bind(high), _fill_screens.bind(high))
 	quit(0)
 
 
-## Draws one sheet at logical size, scaled by scale, and saves it.
-func _shoot(file_name: String, logical: Vector2i, scale: float, draw: Callable) -> void:
+## Draws one sheet at logical size, scaled by scale, and saves it. fill, when
+## given, adds Controls over the drawing; it gets the SubViewport.
+func _shoot(file_name: String, logical: Vector2i, scale: float, draw: Callable, fill: Callable = Callable()) -> void:
 	if not _only.is_empty():
 		var wanted: bool = false
 		for prefix: String in _only:
@@ -77,7 +89,9 @@ func _shoot(file_name: String, logical: Vector2i, scale: float, draw: Callable) 
 	_canvas = Node2D.new()
 	_canvas.draw.connect(draw)
 	sv.add_child(_canvas)
-	for i: int in 4:
+	if fill.is_valid():
+		fill.call(sv)
+	for i: int in 6:
 		await process_frame
 	var img: Image = sv.get_texture().get_image()
 	var path: String = _out.path_join(file_name)
@@ -297,6 +311,211 @@ func _draw_unlockables() -> void:
 				cy += CardArt.DOWN
 			x += 106.0
 		y += height + 10.0
+
+
+## The compact face of ARCH 9.3 on the cover's 100 x 140 lpx cards, one band
+## per style on its own table: Large columns at full index, squeezed with
+## compact faces, mixed as TableLayout fans them, the old rank only squeeze for
+## comparison, Normal for reference, and whole cards side by side.
+func _draw_compact() -> void:
+	var band_h: float = 1000.0
+	for b: int in CardLook.STYLES.size():
+		var style: StringName = CardLook.STYLES[b]
+		var y0: float = float(b) * band_h
+		var large: CardLook = _look(CardLook.LARGE, false, false, style)
+		var high: CardLook = _look(CardLook.LARGE, true, true, style)
+		TableArt.draw_table(_canvas, Rect2(0.0, y0, 1080.0, band_h - 6.0), large)
+		_label(Vector2(13, y0 + 44.0), "%s: Large on the cover, cards 100 x 140 lpx" % TableArt.name_of(style), 34)
+		var top: float = y0 + 100.0
+		var suits: Array[int] = [3, 2, 0, 1]
+		# Each column: [heading, cards as [suit, rank, compact, offset after], look].
+		var columns: Array = []
+		var full: Array = []
+		for i: int in 6:
+			full.append([suits[i % 4], 13 - i, false, 110.0])
+		columns.append(["1", full, large])
+		var squeezed: Array = []
+		for i: int in 11:
+			squeezed.append([suits[i % 4], 13 - i, i < 10, 66.0])
+		columns.append(["2", squeezed, large])
+		var squeezed_high: Array = []
+		for i: int in 11:
+			squeezed_high.append([suits[(i + 1) % 4], 12 - i if i < 10 else 1, i < 10, 66.0])
+		columns.append(["3", squeezed_high, high])
+		var mixed: Array = []
+		for i: int in 9:
+			mixed.append([suits[(i + 2) % 4], 13 - i, i < 5, 66.0 if i < 5 else 110.0])
+		columns.append(["4", mixed, large])
+		var before: Array = []
+		for i: int in 8:
+			before.append([suits[i % 4], 10 - i, false, 66.0])
+		columns.append(["5", before, large])
+		var normal: Array = []
+		for i: int in 12:
+			normal.append([suits[i % 4], 13 - i, false, 60.0])
+		columns.append(["6", normal, _look(CardLook.NORMAL, false, false, style)])
+		for c: int in columns.size():
+			var x: float = 13.0 + 106.0 * float(c)
+			_label(Vector2(x + 40.0, top - 12.0), columns[c][0], 30)
+			var y: float = top
+			var look: CardLook = columns[c][2]
+			for card: Array in columns[c][1]:
+				CardArt.draw_face(_canvas, Rect2(Vector2(x, y), SMALL), card[0], card[1], look, card[2])
+				y += card[3]
+		# Whole cards: Large, then the same cards compact, compact with High
+		# contrast and four-color suits.
+		var x0: float = 13.0 + 106.0 * 6.0
+		var picks: Array = [[3, 1], [1, 10], [2, 12], [0, 7]]
+		var rows: Array = [["Whole Large", large, false], ["Whole compact", large, true], ["Compact, High contrast, four-color", high, true]]
+		for r: int in rows.size():
+			var ry: float = top + float(r) * 215.0
+			_label(Vector2(x0, ry + 14.0), rows[r][0], 24)
+			for i: int in picks.size():
+				CardArt.draw_face(_canvas, Rect2(Vector2(x0 + 106.0 * float(i), ry + 30.0), SMALL), picks[i][0], picks[i][1], rows[r][1], rows[r][2])
+		var legend: float = top + 815.0
+		_label(Vector2(13, legend), "1 full index, fanned at 110.  2 compact, squeezed to 66.  3 the same, High contrast", 24)
+		_label(Vector2(13, legend + 30.0), "and four-color.  4 as TableLayout fans: compact under full.  5 before: Large at 66,", 24)
+		_label(Vector2(13, legend + 60.0), "rank only.  6 Normal at 60, for reference. The top card of a column is never compact.", 24)
+
+
+## The tables under the HUD sheet, one band each.
+func _draw_hud_tables(high: bool) -> void:
+	for b: int in HUD_TABLES.size():
+		var look: CardLook = _look(CardLook.NORMAL, false, high, HUD_TABLES[b][1])
+		look.table = HUD_TABLES[b][0]
+		TableArt.draw_table(_canvas, Rect2(0.0, float(b * HUD_BAND), 1080.0, float(HUD_BAND - 6)), look)
+
+
+## The HUD on each table, with UiTheme: labels, a message, the HUD buttons at
+## rest, pressed (Hint) and disabled (Undo), and the quiet coffee button.
+func _fill_hud(sv: SubViewport, high: bool) -> void:
+	var ui: Control = Control.new()
+	ui.theme = UiTheme.build(high)
+	ui.size = Vector2(1080.0, float(HUD_TABLES.size() * HUD_BAND))
+	sv.add_child(ui)
+	for b: int in HUD_TABLES.size():
+		var y: float = float(b * HUD_BAND)
+		var table: StringName = HUD_TABLES[b][0]
+		var title: String = TableArt.name_of(table)
+		if table == &"table_1":
+			title = "%s, its own table" % TableArt.name_of(HUD_TABLES[b][1])
+		_place(ui, _text(title + ("  (High contrast)" if high else ""), UiTheme.HUD_LABEL), Rect2(24, y + 16, 1032, 50))
+		_place(ui, _text("Spider 4 suits, deal 871770", UiTheme.HUD_LABEL), Rect2(24, y + 66, 640, 50))
+		_place(ui, _text("Score 120", UiTheme.HUD_LABEL), Rect2(820, y + 66, 236, 50))
+		var message: Label = _text("Fill every empty column first.", UiTheme.HUD_MESSAGE)
+		_place(ui, message, Rect2(24, y + 122, 640, 0))
+		var names: Array[String] = ["Undo", "Hint 20", "Can I still win?", "Menu"]
+		for i: int in names.size():
+			var button: Button = _button(names[i], UiTheme.HUD_BUTTON, i == 1, i == 0)
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.custom_minimum_size = Vector2(160.0, 160.0)
+			_place(ui, button, Rect2(24.0 + 172.0 * float(i), y + 222.0, 160.0, 160.0))
+		# The coffee button in a narrow spare room, as on the cover's Spider (194 lpx).
+		var coffee: Button = _button("Buy me a coffee", UiTheme.HUD_QUIET_BUTTON, b == HUD_TABLES.size() - 1, false)
+		coffee.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		coffee.custom_minimum_size = Vector2(160.0, 160.0)
+		_place(ui, coffee, Rect2(724, y + 222, 194, 160))
+
+
+## Lamplight's table under the dialog at the foot of the screens sheet.
+func _draw_screen_table(high: bool) -> void:
+	TableArt.draw_table(_canvas, Rect2(0.0, 2300.0, 1080.0, 900.0), _look(CardLook.NORMAL, false, high))
+
+
+## The screens' look on paper, with UiTheme: titles, headings, body text,
+## captions, choice rows, every button kind and state, a card, the deal number
+## field, and a confirm dialog over the scrim on a table.
+func _fill_screens(sv: SubViewport, high: bool) -> void:
+	var ui: Control = Control.new()
+	ui.theme = UiTheme.build(high)
+	ui.size = Vector2(1080.0, 3200.0)
+	sv.add_child(ui)
+	var paper: Panel = Panel.new()
+	paper.theme_type_variation = UiTheme.SCREEN
+	_place(ui, paper, Rect2(0, 0, 1080, 2300))
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 24)
+	_place(ui, column, Rect2(48, 48, 984, 2220))
+	column.add_child(_text("Settings" + (", High contrast" if high else ""), UiTheme.TITLE))
+	column.add_child(_text("Card style", UiTheme.HEADING))
+	column.add_child(_row([_button("Lamplight", UiTheme.CHOICE_BUTTON, true, false), _button("Classic table", UiTheme.CHOICE_BUTTON, false, false), _button("Modern clean", UiTheme.CHOICE_BUTTON, false, false)]))
+	column.add_child(_text("Changes the cards, the table, the back and the sounds.", UiTheme.CAPTION))
+	column.add_child(_text("Card back", UiTheme.HEADING))
+	column.add_child(_row([_button("Style's own", UiTheme.CHOICE_BUTTON, true, false), _button("Tartan", UiTheme.CHOICE_BUTTON, false, false), _button("Locked: 40 wins", UiTheme.CHOICE_BUTTON, false, true)]))
+	column.add_child(_text("High contrast", UiTheme.HEADING))
+	column.add_child(_row([_button("On", UiTheme.CHOICE_BUTTON, false, false), _button("Off", UiTheme.CHOICE_BUTTON, true, false)]))
+	column.add_child(HSeparator.new())
+	column.add_child(_row([_button("Play", UiTheme.PRIMARY_BUTTON, false, false), _button("Info", &"", false, false), _button("About", &"", false, false)]))
+	column.add_child(_row([_button("Play", UiTheme.PRIMARY_BUTTON, true, false), _button("Pressed", &"", true, false), _button("Disabled", &"", false, true)]))
+	column.add_child(_row([_button("Buy me a coffee", UiTheme.QUIET_BUTTON, false, false), _button("Buy me a coffee", UiTheme.QUIET_BUTTON, true, false)]))
+	var card: PanelContainer = PanelContainer.new()
+	card.theme_type_variation = UiTheme.CARD
+	var inside: VBoxContainer = VBoxContainer.new()
+	inside.add_child(_text("Continue", UiTheme.HEADING))
+	inside.add_child(_text("Spider 2 suits, deal 4512", &""))
+	inside.add_child(_text("Score 340. Body text and a caption on a card.", UiTheme.CAPTION))
+	card.add_child(inside)
+	column.add_child(card)
+	var empty: LineEdit = LineEdit.new()
+	empty.placeholder_text = "Deal number"
+	empty.custom_minimum_size = Vector2(480, 0)
+	var typed: LineEdit = LineEdit.new()
+	typed.text = "871770"
+	typed.custom_minimum_size = Vector2(480, 0)
+	column.add_child(_row([empty, typed]))
+	var body_text: Label = _text("Body text on paper reads like this: Outfit at 48 lpx, about 15 dp on the cover.", &"")
+	body_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(body_text)
+	# A confirm dialog over the scrim, on the table.
+	var scrim: Panel = Panel.new()
+	scrim.theme_type_variation = UiTheme.SCRIM
+	_place(ui, scrim, Rect2(0, 2300, 1080, 900))
+	var dialog: PanelContainer = PanelContainer.new()
+	dialog.theme_type_variation = UiTheme.DIALOG
+	var body: VBoxContainer = VBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 24)
+	body.add_child(_text("Give up this game?", UiTheme.HEADING))
+	var line: Label = _text("It counts as a loss in your statistics.", &"")
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(800, 0)
+	body.add_child(line)
+	body.add_child(_row([_button("Keep playing", &"", false, false), _button("Give up", UiTheme.PRIMARY_BUTTON, false, false)]))
+	dialog.add_child(body)
+	_place(ui, dialog, Rect2(70, 2420, 940, 0))
+
+
+func _text(text: String, variation: StringName) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+## A button; pressed shows the pressed (or chosen) state.
+func _button(text: String, variation: StringName, pressed: bool, disabled: bool) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.theme_type_variation = variation
+	button.toggle_mode = true
+	button.button_pressed = pressed
+	button.disabled = disabled
+	button.focus_mode = Control.FOCUS_NONE
+	return button
+
+
+func _row(items: Array) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 16)
+	for item: Control in items:
+		row.add_child(item)
+	return row
+
+
+func _place(parent: Control, child: Control, rect: Rect2) -> void:
+	parent.add_child(child)
+	child.position = rect.position
+	child.size = rect.size
 
 
 ## A column fanned at the look's strip height, the last rank on top.

@@ -87,6 +87,17 @@ Bart chose Lamplight as the default style at hard stop A (2026-11-12). The pitch
 | 145 x 203 (Spider, inner) | full | corner suit |
 | 212 x 297 | full | full |
 
+### The compact face (all three styles)
+
+A Large card squeezed in a column below its 110 lpx strip (to the 66 lpx peek, or less) would show its rank only, since the Large suit sits under the rank. So such a card is drawn with the compact face (ARCH 9.3): `CardArt.draw_face()` and `index_layout()` with `compact` true.
+
+- The index is exactly the Normal index at that card width, in that style: rank and suit side by side on one line, inside the top 60 lpx. At 66 lpx both show, with 6 lpx to spare.
+- Below it, the plain lower part of a narrow Large card: one suit mark upside down in the bottom right corner. Never pips, an Ace's art or a court portrait, on any width, so a squeezed column reads as a column of indexes.
+- The rank is Normal's size (capitals 44 lpx, 2.3 mm on the cover). The whole Large cards above it keep the big index.
+- Every style, High contrast and four-color suits work the same way. A card drawn with no `compact` argument is drawn exactly as before.
+
+Sheet: screens/compact_faces.png, one band per style on its own table at the cover's 100 x 140 lpx: a Large column at full index, one squeezed with compact faces (High contrast and four-color too), one mixed as `TableLayout` fans it, the old rank only squeeze for comparison, Normal for reference, and whole Large and compact cards side by side.
+
 ### Court cards
 
 Original figures, drawn in code from simple shapes, each standing in a gold edged arch with the lamp's glow behind the head. Each holds a small light of its own, which is what makes them Lamplight's:
@@ -127,7 +138,7 @@ In src/theme/palette.gd, High contrast off and on.
 
 ### Contrast checks
 
-`godot --headless --path . --script res://tests/theme/contrast_check.gd` prints every check and exits 1 if any fails. tests/theme/test_contrast.gd runs the same checks with the suite. They cover all three styles, the unlockable tables and the unlockable backs: see UNLOCKABLES.md. For Lamplight the lowest are 3.36:1 (the card edge on a face) and 4.66:1 (a face on the lightest wood) with High contrast off.
+`godot --headless --path . --script res://tests/theme/contrast_check.gd` prints every check and exits 1 if any fails. tests/theme/test_contrast.gd runs the same checks with the suite. They cover all three styles, the unlockable tables and the unlockable backs (see UNLOCKABLES.md), and the UI's text on every table (see UI.md). For Lamplight the lowest are 3.36:1 (the card edge on a face) and 4.66:1 (a face on the lightest wood) with High contrast off.
 
 ### Sheets
 

@@ -51,4 +51,4 @@ Every unlocked back has the same light rim (`rim`, `#f7f3ea`, white with High co
 - a back on a back (every back's rim on its own field), and every style's face lying on every back, at 3:1;
 - each unlocked back's rim on every style's own table and every unlocked table, at 3:1.
 
-378 checks, 0 failures. The lowest results, all with High contrast off: Lamplight's card edge on its face (3.36:1), Modern's pile mark on Pine felt (3.54:1), Classic's and Modern's card edges (3.60:1 and 3.66:1), and a Lamplight face lying on Modern's coral back (3.64:1). Text drawn by the UI on the table joins the checks when `UiTheme` has its colors.
+378 checks of cards, tables and backs, 0 failures. The lowest results, all with High contrast off: Lamplight's card edge on its face (3.36:1), Modern's pile mark on Pine felt (3.54:1), Classic's and Modern's card edges (3.60:1 and 3.66:1), and a Lamplight face lying on Modern's coral back (3.64:1). The UI's text on every table adds 202 more, 580 in all: see UI.md.
