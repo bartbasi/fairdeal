@@ -42,7 +42,7 @@ Each agent edits only what it owns, plus any path its task brief from the DM exp
 | docs/reviews/qa-*.md | qa-reviewer |
 | docs/reviews/security-*.md | security-reviewer |
 
-Owners for the paths the brief left open (app glue, saves, statistics, unlocks, daily deal storage, the links file src/ui/links.gd, the launcher icon tool and the test folders) come from docs/ARCHITECTURE.md section 1, recorded by the DM on 2026-11-08. The DM points scenes/main.tscn at src/app/app.gd once the ui-engineer creates it; the placeholder src/app/main.gd then goes.
+Owners for the paths the brief left open (app glue, saves, statistics, unlocks, daily deal storage, the links file src/ui/links.gd, the launcher icon tool and the test folders) come from docs/ARCHITECTURE.md section 1, recorded by the DM on 2026-11-08. scenes/main.tscn points at src/app/app.gd since 2026-12-02; the placeholder src/app/main.gd is gone.
 
 ## Decisions from Bart
 
