@@ -28,3 +28,8 @@ export_credentials.cfg
 Thumbs.db
 desktop.ini
 .DS_Store
+# Transient shots from tests/render/render_shots.gd; the review shots worth keeping are committed.
+docs/art/screens/render_cover_deal_*.png
+docs/art/screens/render_cover_dealt.png
+docs/art/screens/render_cover_large_one_frame_after.png
+docs/art/screens/render_cover_style_*.png
