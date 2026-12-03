@@ -20,6 +20,7 @@ const BIG: Vector2 = Vector2(212.0, 297.0)  # a large card on the inner screen
 const OUTFIT: FontFile = preload("res://src/theme/fonts/Outfit[wght].ttf")
 const TEXT: Color = Color("#f7e9cc")
 const HUD_BAND: int = 400  # one table's band on the HUD sheet
+const BRAND_H: int = 6700  # the brand sheet's height in lpx
 ## The HUD sheet's tables: each style's own, then the four unlocked ones.
 const HUD_TABLES: Array = [
 	[&"table_1", &"lamplight"], [&"table_1", &"classic"], [&"table_1", &"modern"],
@@ -67,6 +68,7 @@ func _run() -> void:
 		var tail: String = "_high" if high else ""
 		await _shoot("ui_hud_tables%s.png" % tail, Vector2i(1080, 7 * HUD_BAND), COVER_SCALE, _draw_hud_tables.bind(high), _fill_hud.bind(high))
 		await _shoot("ui_screens%s.png" % tail, Vector2i(1080, 3200), COVER_SCALE, _draw_screen_table.bind(high), _fill_screens.bind(high))
+	await _shoot("brand_sheet.png", Vector2i(1080, BRAND_H), COVER_SCALE, _draw_brand)
 	quit(0)
 
 
@@ -526,5 +528,142 @@ func _fan(at: Vector2, card: Vector2, suit: int, ranks: Array, look: CardLook) -
 		CardArt.draw_face(_canvas, Rect2(at + Vector2(0.0, step * float(i)), card), suit, rank, look)
 
 
-func _label(at: Vector2, text: String, size: int) -> void:
-	_canvas.draw_string(_label_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, TEXT)
+func _label(at: Vector2, text: String, size: int, color: Color = TEXT) -> void:
+	_canvas.draw_string(_label_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+
+
+## The brand art (ARCH 10.1.1): the wordmark at front door and About sizes on
+## paper and on a panel, High contrast off and on; the cup on the coffee
+## button in each state, on paper and on the table; and the front door's
+## illustration at t = 0, 0.5 and 1 in each style.
+func _draw_brand() -> void:
+	var y: float = 0.0
+	for high: bool in [false, true]:
+		y = _brand_wordmarks(y, high)
+	y = _brand_cups(y)
+	_brand_illustration(y)
+
+
+## One band of wordmarks on paper: the front door's (no mark), About's (with
+## the mark, on a panel), and both small. Returns the band's end.
+func _brand_wordmarks(y: float, high: bool) -> float:
+	var paper: Color = UiTheme.color(high, &"paper")
+	var ink: Color = UiTheme.color(high, &"ink")
+	var muted: Color = UiTheme.color(high, &"ink_muted")
+	var band: float = 1000.0
+	_canvas.draw_rect(Rect2(0.0, y, 1080.0, band), paper)
+	_label(Vector2(40, y + 60), "Wordmark, High contrast %s" % ("on" if high else "off"), 40, ink)
+	# The front door: no mark, the illustration says the rest.
+	var front: Rect2 = Rect2(Vector2(540.0, y + 220.0) - BrandArt.wordmark_size(240.0, false) * 0.5, BrandArt.wordmark_size(240.0, false))
+	BrandArt.draw_wordmark(_canvas, front, high, false)
+	_label(Vector2(40, y + 400), "Front door: no mark, 240 lpx tall (%d x 240)" % roundi(front.size.x), 30, muted)
+	# About's brand block, on a panel, with the mark.
+	var card: Rect2 = Rect2(40.0, y + 450.0, 1000.0, 300.0)
+	var box: StyleBox = UiTheme.build(high).get_stylebox(&"panel", UiTheme.CARD)
+	box.draw(_canvas.get_canvas_item(), card)
+	var about: Vector2 = BrandArt.wordmark_size(190.0, true)
+	BrandArt.draw_wordmark(_canvas, Rect2(card.get_center() - about * 0.5, about), high, true)
+	_label(Vector2(40, y + 800), "About, on a panel: with the mark, 190 lpx tall (%d x 190)" % roundi(about.x), 30, muted)
+	# Both at 110 lpx, the small end.
+	var small: Vector2 = BrandArt.wordmark_size(110.0, true)
+	BrandArt.draw_wordmark(_canvas, Rect2(Vector2(40.0, y + 840.0), small), high, true)
+	var small_plain: Vector2 = BrandArt.wordmark_size(110.0, false)
+	BrandArt.draw_wordmark(_canvas, Rect2(Vector2(1040.0 - small_plain.x, y + 840.0), small_plain), high, false)
+	return y + band + 6.0
+
+
+## The coffee button with its cup, in each state: on paper and on a panel
+## (QuietButton), and on two tables (HudQuietButton), one line and stacked.
+## Then the cup alone, large, to judge its shape.
+func _brand_cups(y: float) -> float:
+	for high: bool in [false, true]:
+		var theme: Theme = UiTheme.build(high)
+		var paper: Color = UiTheme.color(high, &"paper")
+		var ink: Color = UiTheme.color(high, &"ink")
+		_canvas.draw_rect(Rect2(0.0, y, 1080.0, 470.0), paper)
+		_label(Vector2(40, y + 56), "Cup on paper, High contrast %s: rest, pressed, focused" % ("on" if high else "off"), 34, ink)
+		var x: float = 30.0
+		for state: String in ["rest", "pressed"]:
+			x += _coffee(theme, UiTheme.QUIET_BUTTON, Vector2(x, y + 90.0), state, ["Buy me a coffee"]) + 20.0
+		_coffee(theme, UiTheme.QUIET_BUTTON, Vector2(40.0, y + 270.0), "focus", ["Buy me a coffee"])
+		var card: Rect2 = Rect2(560.0, y + 260.0, 500.0, 190.0)
+		theme.get_stylebox(&"panel", UiTheme.CARD).draw(_canvas.get_canvas_item(), card)
+		_coffee(theme, UiTheme.QUIET_BUTTON, Vector2(575.0, y + 275.0), "pressed", ["Buy me a coffee"])
+		y += 476.0
+	# On the table: Lamplight's lit wood and Classic table's felt.
+	for style: StringName in [&"lamplight", &"classic"]:
+		var theme: Theme = UiTheme.build(false)
+		var look: CardLook = _look(CardLook.NORMAL, false, false, style)
+		TableArt.draw_table(_canvas, Rect2(0.0, y, 1080.0, 330.0), look)
+		_label(Vector2(30, y + 50), "Cup on %s: rest, pressed, stacked, stacked pressed" % TableArt.name_of(style), 30)
+		var x: float = 20.0
+		x += _coffee(theme, UiTheme.HUD_QUIET_BUTTON, Vector2(x, y + 110.0), "rest", ["Buy me a coffee"]) + 16.0
+		x += _coffee(theme, UiTheme.HUD_QUIET_BUTTON, Vector2(x, y + 110.0), "pressed", ["Buy me a coffee"]) + 16.0
+		x += _coffee(theme, UiTheme.HUD_QUIET_BUTTON, Vector2(x, y + 110.0), "rest", ["Buy me", "a coffee"]) + 16.0
+		_coffee(theme, UiTheme.HUD_QUIET_BUTTON, Vector2(x, y + 110.0), "pressed", ["Buy me", "a coffee"])
+		y += 336.0
+	# The cup alone at four sizes, with its rect outlined.
+	_canvas.draw_rect(Rect2(0.0, y, 1080.0, 330.0), UiTheme.color(false, &"paper"))
+	_label(Vector2(30, y + 50), "The cup alone, in its square: 24, 34, 80 and 220 lpx", 30, UiTheme.color(false, &"ink"))
+	var x2: float = 40.0
+	for side: float in [24.0, 34.0, 80.0, 220.0]:
+		var square: Rect2 = Rect2(Vector2(x2, y + 90.0), Vector2(side, side))
+		_canvas.draw_rect(square, Color(0.6, 0.5, 0.4, 0.6), false, 1.0)
+		BrandArt.draw_cup(_canvas, square, UiTheme.color(false, &"ink"))
+		x2 += side + 60.0
+	return y + 336.0
+
+
+## A coffee button drawn as the theme draws it, with the cup left of its
+## label: a square as tall as the label's capitals, centered on the lines.
+## state is "rest", "pressed" or "focus". Returns the button's width.
+func _coffee(theme: Theme, type: StringName, at: Vector2, state: String, lines: Array[String]) -> float:
+	var font: Font = theme.get_font(&"font", type)
+	var size: int = theme.get_font_size(&"font_size", type)
+	var box: StyleBox = theme.get_stylebox(&"pressed" if state == "pressed" else &"normal", type)
+	var color_name: StringName = &"font_color"
+	if state == "pressed":
+		color_name = &"font_pressed_color"
+	elif state == "focus":
+		color_name = &"font_focus_color"
+	var color: Color = theme.get_color(color_name, type)
+	var cap: float = float(size) * 0.70
+	var gap: float = cap * 0.45
+	var text_w: float = 0.0
+	for line: String in lines:
+		text_w = maxf(text_w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x)
+	var line_h: float = font.get_height(size)
+	var content: Vector2 = Vector2(cap + gap + text_w, line_h * float(lines.size()))
+	var margins: Vector2 = Vector2(box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT), box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM))
+	var rect: Rect2 = Rect2(at, Vector2(content.x + margins.x, maxf(UiTheme.MIN_TOUCH, content.y + margins.y)))
+	box.draw(_canvas.get_canvas_item(), rect)
+	if state == "focus":
+		theme.get_stylebox(&"focus", type).draw(_canvas.get_canvas_item(), rect)
+	var top: float = rect.position.y + (rect.size.y - content.y) * 0.5
+	var x: float = rect.position.x + box.get_margin(SIDE_LEFT)
+	BrandArt.draw_cup(_canvas, Rect2(Vector2(x, top + content.y * 0.5 - cap * 0.5), Vector2(cap, cap)), color)
+	for i: int in lines.size():
+		_canvas.draw_string(font, Vector2(x + cap + gap, top + line_h * float(i) + font.get_ascent(size)), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+	return rect.size.x
+
+
+## The front door's illustration at t = 0, 0.5 and 1, one row per style, on
+## paper, each in its rect (outlined).
+func _brand_illustration(y: float) -> void:
+	var paper: Color = UiTheme.color(false, &"paper")
+	var ink: Color = UiTheme.color(false, &"ink")
+	_canvas.draw_rect(Rect2(0.0, y, 1080.0, float(BRAND_H) - y), paper)
+	_label(Vector2(30, y + 50), "Front door illustration at t = 0, 0.5 and 1 (%.1f s in all)" % BrandArt.ILLUSTRATION_S, 34, ink)
+	y += 80.0
+	var cell: Vector2 = Vector2(340.0, 820.0)
+	for style: StringName in CardLook.STYLES:
+		var look: CardLook = _look(CardLook.NORMAL, false, false, style)
+		_label(Vector2(30, y + 30), TableArt.name_of(style), 30, ink)
+		for k: int in 3:
+			var t: float = [0.0, 0.5, 1.0][k]
+			var rect: Rect2 = Rect2(Vector2(20.0 + (cell.x + 10.0) * float(k), y + 45.0), cell)
+			_canvas.draw_rect(rect, Color(0.6, 0.5, 0.4, 0.5), false, 1.0)
+			for i: int in BrandArt.ILLUSTRATION.size():
+				var card: Vector2i = BrandArt.ILLUSTRATION[i]
+				CardArt.draw_face(_canvas, BrandArt.illustration_rect(rect, i, t), card.x, card.y, look)
+		y += cell.y + 60.0

@@ -99,9 +99,11 @@ The HUD sizes are a little above the cover slice's 36 and 32, which Bart approve
 
 ## Contrast checks
 
-The contrast script checks the UI too: `godot --headless --path . --script res://tests/theme/contrast_check.gd` (580 checks in all, 202 of them the UI's). tests/theme/test_contrast.gd runs the same checks with the suite. Translucent colors are blended over what is under them, as the canvas draws them.
+The contrast script checks the UI too: `godot --headless --path . --script res://tests/theme/contrast_check.gd` (594 checks in all: 378 for play, 202 for the UI and 14 for the brand art). tests/theme/test_contrast.gd runs the same checks with the suite. Translucent colors are blended over what is under them, as the canvas draws them.
 
 On every table (each style's own and the four unlocked), at its lightest and darkest tone, High contrast off and on, at 4.5:1: the HUD text; a HUD button's label at rest, pressed and disabled; a HUD message on its backing; the quiet button pressed. On paper and panels: text, captions, every button state, the primary button, the chosen choice, the quiet button pressed and selected text at 4.5:1; outlines, the focus ring and a chosen face at 3:1.
+
+The brand art on paper (round C), High contrast off and on: the wordmark's letters on paper and on a panel at 4.5:1; the edge of the mark's cards on paper and on a panel at 3:1; and every style's card edge on paper at 3:1, since the front door's illustration and the Settings previews draw cards on paper. 7 pairs, 14 checks. The lowest is Classic table's card edge on paper, 3.09:1; Modern clean's is 3.15:1 and Lamplight's 3.19:1.
 
 The lowest, High contrast off: HUD text on Classic table's lightest felt 4.87:1, on Lamplight's lit wood 4.95:1; a disabled button 5.20:1; outlines on paper 3.65:1. With High contrast on, the lowest text pair is 7.61:1.
 
@@ -111,4 +113,32 @@ The lowest, High contrast off: HUD text on Classic table's lightest felt 4.87:1,
 - Only the constants above, never a string.
 - HUD buttons: size from the HUD rects, at least `MIN_TOUCH` both ways, `autowrap_mode` on.
 - Put messages on the table in HudMessage, never in plain HudLabel, so they read on any table.
-- No other font, no image, no icon texture. The coffee cup and the wordmark come from src/theme/ in a later round.
+- Settings rows use a ButtonGroup of ChoiceButtons, not OptionButton, since the theme does not style popups.
+- No other font, no image, no icon texture. The coffee cup and the wordmark come from `BrandArt` (below).
+
+## Brand art: BrandArt (round C)
+
+`BrandArt` in src/theme/brand_art.gd draws the wordmark, the cup and the place of each card in the front door's illustration (ARCH 10.1.1). It draws in lpx, in the canvas's own units. The screens place the pieces and own every timer.
+
+Review sheet: screens/brand_sheet.png, drawn by prototypes/styles/theme_sheet.gd with `--only=brand`. It shows the wordmark at front door and About sizes on paper and on a panel, High contrast off and on; the coffee button with its cup in each state on paper, on a panel and on two tables; the cup alone at four sizes; and the illustration at t = 0, 0.5 and 1 in each style.
+
+### The wordmark
+
+- Ask `BrandArt.wordmark_size(height, with_mark)` for the size at the height you want, then call `BrandArt.draw_wordmark(self, rect, high_contrast, with_mark)` in a Control's `_draw()`. A rect of another shape is fine: the wordmark is drawn as large as fits, centered, and never outside the rect.
+- Front door: `with_mark` false, 240 lpx tall (738 x 240 lpx). About: `with_mark` true, 190 lpx tall (714 x 190 lpx), at the top of the brand block. Down to about 110 lpx tall it still reads well.
+- It is "Fair Deal" in Outfit 700 over "Solitaire" at 0.56 of that size, letter spaced, in `ink`. The mark is option A of the launcher icon in Lamplight's card colors, the same in every style. High contrast darkens the ink and the mark, and makes "Solitaire" one step bolder. Nothing else is switchable.
+- Draw it again (`queue_redraw()`) only on a resize or a High contrast change.
+
+### The cup
+
+- `BrandArt.draw_cup(self, square, color)` in the coffee button's own `_draw()`. The cup fills the square as far as its shape allows, centered, and draws nothing outside it.
+- The square is as tall as the label's capitals: Outfit's capitals are 0.70 of the font size, so 34 lpx for QuietButton (48) and 24 lpx for HudQuietButton (34). Center it on the label's lines (both lines together in the stacked "Buy me / a coffee"), at the label's left, with a gap of 0.45 of the square before the label. Reserve that room, so the label never covers the cup.
+- `color` is the label's color in the button's current draw mode (ARCH 10.1.1), read from the theme. The cup has no color of its own and needs no contrast check of its own.
+- The cup is a filled cup with a handle and two wisps of steam. It reads by shape alone, in any one color.
+
+### The illustration
+
+- `BrandArt.ILLUSTRATION` is the King of spades, Queen of hearts, Jack of clubs, 10 of diamonds and 9 of spades, bottom card first. `BrandArt.ILLUSTRATION_S` is 0.8 s.
+- Give each card its own small canvas item, added in `ILLUSTRATION` order so the 9 lies on top. Each draws its face once, with `CardArt.draw_face(self, Rect2(Vector2.ZERO, size), suit, rank, look)` and the App's look, never compact. Each frame, only move the items to `BrandArt.illustration_rect(rect, index, t).position`. The size is the same at every t, so read it once, from `illustration_rect(rect, 0, 0.0).size`, and draw again only when it or the look changes.
+- t runs from 0 to 1 over `ILLUSTRATION_S`, linear in time; the easing is inside. At 0 the cards lie stacked as one card where the King ends; at 1 the column is fanned and centered in rect. Under Reduce motion use t = 1 from the first frame.
+- The fan's step is the Large index strip (110 lpx on cards 100 lpx wide and up), so every index shows whole at either card size. Give the illustration a rect at least 580 lpx tall, so the cards are at least 100 lpx wide and their index is full size. In a smaller rect the cards and their index shrink. Examples: a rect 1080 x 900 gives cards 329 x 460; 1080 x 700 gives 186 x 260.

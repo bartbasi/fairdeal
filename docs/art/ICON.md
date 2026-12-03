@@ -49,7 +49,7 @@ godot --headless --path . --script res://tools/icon/make_icons.gd
 
 It needs no display and takes about 3 seconds. It writes the same bytes on every run: it draws with its own small software rasterizer (tools/icon/raster.gd), not the GPU, and nothing in it is random.
 
-- **To switch the icon to another option** after Bart picks: change `DEFAULT` in tools/icon/icon_art.gd to `&"staircase"` or `&"suits"`, then run the command above. The test checks icons/ against `DEFAULT`, so the constant is the switch, not a flag.
+- **To switch the icon to another option** after Bart picks: change `DEFAULT` in tools/icon/icon_art.gd to `&"staircase"` or `&"suits"`, then run the command above. The test checks icons/ against `DEFAULT`, so the constant is the switch, not a flag. The wordmark's mark in About (`BrandArt`, src/theme/brand_art.gd) is a small copy of option A, so it would change with it.
 - **To look at an option without changing anything:** add `-- --option=suits --out=<folder>`.
 - **To redraw the review sheet:** add `-- --sheet=docs/art/screens/icon_options.png` (about 13 seconds).
 

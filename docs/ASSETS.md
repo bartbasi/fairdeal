@@ -21,6 +21,7 @@ Every asset in Fair Deal Solitaire is logged here (CLAUDE.md). Cards, tables, ef
 | The unlockable tables (Pine felt, Harbor blue, Plum velvet, Charcoal) and card backs (Tartan, Blue waves, Golden leaves, Night sky) | src/theme/unlockables.gd, palette.gd | Drawn in code. Original. One design for all three styles. |
 | Card sounds, 3 styles x 5 (deal, flip, place, invalid, win) | src/audio/sound_synth.gd | Synthesized in code at startup or on a style switch. Original. 16 bit mono at 22,050 Hz, about 92 KB per style, only the current style kept. No audio files. |
 | Ambient track, one loop shared by all styles | src/audio/sound_synth.gd | Synthesized in code on a worker thread when first switched on. Original. A 12 second loop, 529 KB, off by default. No audio files. |
+| The wordmark ("Fair Deal" over "Solitaire" in Outfit, with the icon's Queen on King mark where asked), the coffee cup on the Buy me a coffee button, and the placement of the front door's five fanned cards | src/theme/brand_art.gd | Drawn in code. Original. One look in every style. The front door draws the five card faces with the current style's own art. No image files. |
 
 The art director, render engineer and audio engineer add a row for each asset they make.
 
@@ -38,5 +39,6 @@ The art director, render engineer and audio engineer add a row for each asset th
 | docs/art/screens/render_cover_large_compact.png, render_win_lamplight_mid.png, render_win_lamplight_end.png, render_win_classic_mid.png, render_win_classic_end.png, render_win_modern_mid.png, render_win_modern_end.png | tests/render/render_shots.gd | Review screenshots of the compact face on a squeezed Large column and of each style's win animation. The tool's other shots (deal frames, style switches) are left out of git. Not shipped. |
 | icons/icon_192.png, icon_foreground_432.png, icon_background_432.png, icon_monochrome_432.png, icon_store_512.png | tools/icon/make_icons.gd | The launcher icon (legacy, and the three adaptive layers) and the 512 px store icon, drawn in code in Lamplight's colors. A test checks that the committed files equal what the tool draws. Option A, Build, picked by Bart on 2026-12-02. |
 | docs/art/screens/icon_options.png | tools/icon/make_icons.gd | Review sheet of the three launcher icon options. Not shipped. |
+| docs/art/screens/brand_sheet.png | prototypes/styles/theme_sheet.gd | Review sheet of the wordmark, the cup on its button in every state, and the front door illustration in the three styles. Not shipped. |
 
 The store graphics go here once their tool script exists.

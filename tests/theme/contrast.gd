@@ -17,7 +17,9 @@ extends RefCounted
 ##   message on its backing and the quiet button, at 4.5:1;
 ## - the shared UI theme's own pairs on paper: text, captions, every button
 ##   state, the chosen choice and the quiet button at 4.5:1, and outlines and
-##   the focus ring at 3:1.
+##   the focus ring at 3:1;
+## - the brand art on paper (ARCH 10.1.1): the wordmark at 4.5:1, the edge of
+##   the mark's cards and every style's card edge at 3:1.
 ## A table is checked at its lightest and its darkest tone. Every color comes
 ## from Palette and UiTheme.
 ## Used by contrast_check.gd (the script, exit 1 on a failure) and by
@@ -78,6 +80,28 @@ static func checks() -> Array[Dictionary]:
 				for k: int in 2:
 					out.append(_check(tag + "rim on %s, %s" % [t[0], ["lightest", "darkest"][k]], rim, t[k + 1], GRAPHIC))
 		out.append_array(_ui_checks(high, tables))
+		out.append_array(_brand_checks(high))
+	return out
+
+
+## The brand art's pairs (ARCH 10.1.1), for one High contrast setting: the
+## wordmark's letters on paper and on a panel at 4.5:1; the edge of the mark's
+## cards (Lamplight's, in every style) on paper and on a panel at 3:1; and
+## every style's card edge on paper at 3:1, for the front door's illustration
+## and the Settings previews. 7 checks.
+static func _brand_checks(high: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var tag: String = "Brand, high contrast %s: " % ("on" if high else "off")
+	var paper: Color = UiTheme.color(high, &"paper")
+	var panel: Color = UiTheme.color(high, &"panel")
+	var ink: Color = UiTheme.color(high, &"ink")
+	out.append(_check(tag + "wordmark on paper", ink, paper, TEXT))
+	out.append(_check(tag + "wordmark on a panel", ink, panel, TEXT))
+	var mark_edge: Color = Palette.color(&"lamplight", high, &"face_edge")
+	out.append(_check(tag + "the mark's card edge on paper", mark_edge, paper, GRAPHIC))
+	out.append(_check(tag + "the mark's card edge on a panel", mark_edge, panel, GRAPHIC))
+	for style: StringName in STYLES:
+		out.append(_check(tag + "%s card edge on paper" % style, Palette.color(style, high, &"face_edge"), paper, GRAPHIC))
 	return out
 
 
