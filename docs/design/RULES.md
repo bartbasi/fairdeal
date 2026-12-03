@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: game rules
 
-Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12.
+Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03. Bart approved difficulty levels for version 1 that day; the details in section 20 are the game designer's proposal, and the points in 0.5 wait for him.
 
 This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section. The number of a removed rule is never used again: 7.6 (a TriPeaks redeal) was removed at hard stop A and is now an idea in LATER.md.
 
@@ -14,6 +14,8 @@ Changes since hard stop A:
 - 2026-11-12: Bart decided the game makes no call into Android to read the phone's own settings. The phone's reduced motion and contrast settings are no longer used. 0.3.3, 19.6.1 and 19.7.2 changed.
 - 2026-11-12: After the first security review (finding N6), a saved daily date after today no longer blocks the daily record. New 16.11. 16.5 and 16.7 changed to point to it. Before, today's result was not stored and the streak could not grow until the future date came. No approved decision changed.
 - 2026-11-12: 10.3.4 now says why two moves never tie on all four keys. The rule itself is unchanged.
+- 2026-12-03: Bart approved difficulty levels on winnable deals for version 1 on 2026-12-02 (0.4.1). New section 20. 3.1.5, 3.1.6, 14.4.1, 18.1 and 19.1 now point to it, and 16.12 is new.
+- 2026-12-03: New section 21 holds the words on the menus, the play screen, Pause and the end screens, reviewed from the build. Wording changes, with no change to any rule of play: the Pause row that ends a game is "End game" (14.1.2 and 17.1 said "Give up"); the end confirm asks its question once (14.1.3); the no moves panels offer End game instead of New deal (7.5.3, 8.6.1); the FreeCell limit message says "1 card" when the limit is 1, and names the limit that refused the move (6.4.9). New rules: 8.1.5 (a full history) and 14.1.7 (the end screen after End game).
 
 ### 0.1 Decisions the brief asked for
 
@@ -54,6 +56,25 @@ Changes since hard stop A:
 | 0.3.2 | Unlocked tables and card backs are separate choices that work with any style. Each style's own table and back are always available. | 15, 19.4 |
 | 0.3.3 | Settings has a Reduce motion row. Changed by Bart on 2026-11-12, after hard stop A: the game reads no setting from the phone. Reduce motion and High contrast are on only when their rows in Settings are on. | 19.6, 19.7.2 |
 | 0.3.4 | Large cards in portrait means a bigger index, not wider cards. | 19.5 |
+
+### 0.4 Decisions after hard stop A
+
+| # | Decision | Rule |
+|---|---|---|
+| 0.4.1 | Bart, 2026-12-02: winnable deals get difficulty levels in version 1, although they are not in the brief. They are worked out from what the solver recorded in the long library run, with no new run. | 20 |
+
+### 0.5 Open for Bart (difficulty levels and Pause)
+
+Each point is written into the rules as recommended. Bart confirms or changes it.
+
+| # | Question | Recommendation | Rule |
+|---|---|---|---|
+| 0.5.1 | What are the levels called? | Easy, Medium and Hard, with the honest line of 20.1.6 under them. They are the words players know. The alternative, "Easier, Middle, Harder", hedges more but reads oddly as a choice. | 20.1 |
+| 0.5.2 | How is a deal's level set? | By the solver's node count to prove it, ranked within its mode, a third of the deals at each level. Line length only breaks ties. | 20.2 |
+| 0.5.3 | Which modes show levels? | Only a mode where the median node count of Hard deals is at least 3 times that of Easy deals. Any other mode shows no levels rather than an invented difference. Bart sees the measured numbers for every mode (20.3.1) before levels ship. | 20.3 |
+| 0.5.4 | Does the Daily Deal card show each daily's level before play? | Yes. It is honest, and harmless: a win in any of the four keeps the streak. | 20.6.4 |
+| 0.5.5 | A blind check by a person before levels ship? | Yes, and cheap. In today's build, which has no labels, the DM gives Bart about 12 deal numbers from two modes, Easy and Hard mixed, without saying which is which. Bart types them, plays, and says which felt harder. If he cannot tell them apart, that is worth knowing before the labels claim anything. | 20.3.3 |
+| 0.5.6 | The Pause row that ends a game: "End game", or the playbook's default "New game"? | "End game". It leads to the end screen, which offers "Show me how" and "Next deal". "New game" would skip "Show me how", and the confirm already says "End game". | 21.4 |
 
 ## 1. Terms
 
@@ -101,9 +122,9 @@ Changes since hard stop A:
 
 **3.1.4** The architect sets the seeded generator, the shuffle and the range of valid numbers in docs/ARCHITECTURE.md. This file defines the unshuffled deck (3.2) and how the shuffled cards go onto the piles (3.3 to 3.6).
 
-**3.1.5** A deal is shown as a winnable deal if its number is in that mode's library, however it was chosen, including a typed number. Otherwise it is shown as a random deal (2.5).
+**3.1.5** A deal is shown as a winnable deal if its number is in that mode's library, however it was chosen, including a typed number. Otherwise it is shown as a random deal (2.5). A winnable deal in a mode with levels also shows its level (20.6).
 
-**3.1.6** New winnable deal. Each mode keeps a position in its library on the phone. A new winnable deal plays the library entry at that position, then moves the position on by one, back to the first entry after the last. On a fresh install, each mode's starting position is picked with our own seeded generator, seeded from the clock. So a player sees no repeat until they have played the whole library, and phones start at different places. Typing a number or playing the daily deal does not move the position.
+**3.1.6** New winnable deal. Each mode keeps a position in its library on the phone. A new winnable deal plays the library entry at that position, then moves the position on by one, back to the first entry after the last. On a fresh install, each mode's starting position is picked with our own seeded generator, seeded from the clock. So a player sees no repeat until they have played the whole library, and phones start at different places. Typing a number or playing the daily deal does not move the position. In a mode with difficulty levels, 20.5 replaces this rule: each level keeps its own position.
 
 **3.1.7** New random deal. Picks a deal number from the whole valid range with our own seeded generator, seeded from the clock.
 
@@ -352,7 +373,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **6.4.8** Showing the limit. The play screen always shows the current limit for a move onto a card, as "Move up to N cards" ("Move up to 1 card" when N is 1). When at least one column is empty, it also shows the lower limit into an empty column, as "Move up to N cards (M into an empty column)". Both update after every move.
 
-**6.4.9** A group that is a valid sequence but larger than the limit onto a card cannot be picked up. A group within that limit but larger than the limit into an empty column can be picked up, but a drop into an empty column fails. In both cases the card returns to its place, the "no" cue shows (8.1.3) and the game shows: "You can move up to N cards right now."
+**6.4.9** A group that is a valid sequence but larger than the limit onto a card cannot be picked up. A group within that limit but larger than the limit into an empty column can be picked up, but a drop into an empty column fails. In both cases the card returns to its place, the "no" cue shows (8.1.3) and the game shows: "You can move up to N cards right now." When N is 1: "You can move up to 1 card right now." N is the limit that refused the move: the limit onto a card when the group could not be picked up, the limit into an empty column when the drop there failed.
 
 ### 6.5 Winning and losing
 
@@ -400,7 +421,7 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 
 **7.5.2** The last tableau card to go is always one of the peak tops T0, T1, T2, because every other card covers some card.
 
-**7.5.3** When the stock is empty and no uncovered card fits on the waste, there are no moves left. The game shows "No more moves" with Undo, Restart and New deal (8.6). This is not yet a loss: the player can still undo. It becomes a loss only when the game ends under 14.1.
+**7.5.3** When the stock is empty and no uncovered card fits on the waste, there are no moves left. The game shows "No more moves" with Undo, Restart deal and End game (8.6). This is not yet a loss: the player can still undo. It becomes a loss only when the game ends under 14.1.
 
 ## 8. Moves, undo and restart (all games)
 
@@ -414,13 +435,16 @@ So a move into an empty column has a lower limit than a move onto a card, becaus
 - a tap on a face-up card that cannot move or has no legal spot, including a waste card under the top card, a Spider card that does not head a same-suit sequence, a FreeCell foundation card, and an uncovered TriPeaks card that does not fit;
 - a drag that starts on a face-up card that cannot be lifted, including a FreeCell group over the limit (with its message, 6.4.9);
 - a refused stock tap that has a message: the Spider row deal refused under 5.4.2 (the cue shows on the stock, with the message);
-- every failed drop (the card returns to its place, 13.2.3), with the limit message when a FreeCell drop fails for size.
+- every failed drop (the card returns to its place, 13.2.3), with the limit message when a FreeCell drop fails for size;
+- any move refused because the game's history is full, with its message (8.1.5).
 
 **8.1.4** Nothing happens at all, with no cue and no sound, for:
 - a tap or drag on a face-down card, or on a covered TriPeaks card;
 - a tap on an empty pile, including an empty stock with nothing to recycle (Klondike with stock and waste both empty, Spider with no rows left, TriPeaks with no cards left to draw);
 - a drag dropped back on the pile it came from (the player changed their mind; the card simply settles back).
 Reason: these are almost always a finger landing near the right card, and a shake every time would feel like scolding.
+
+**8.1.5** A full history. A game's history holds at most 20,000 moves (ARCH 4.2). No real game gets near it. If one ever does, every further move is refused with the "no" cue and the message: "This game has reached its move limit. Use Undo or Restart deal to keep playing." Undo, Restart deal, hints, the check and everything else still work. Nothing is lost and nothing is counted. Finish is not offered while the history is full.
 
 ### 8.2 What one undo takes back
 
@@ -466,7 +490,7 @@ Reason: these are almost always a finger landing near the right card, and a shak
 
 ### 8.6 No moves left
 
-**8.6.1** When the rules engine finds no legal move at all, the game shows a quiet panel: "No moves left." with Undo, Restart and New deal. In TriPeaks the wording is "No more moves." (7.5.3).
+**8.6.1** When the rules engine finds no legal move at all, the game shows a quiet panel: "No moves left." with Undo, Restart deal and End game. In TriPeaks the wording is "No more moves." (7.5.3). Undo shows only when there is a move to undo. Restart deal and End game ask to confirm, as in 8.4.4 and 14.1.3.
 
 **8.6.2** The panel does not end the game. Closing it (or tapping Undo) returns to play.
 
@@ -772,17 +796,21 @@ A single card prefers a free cell to an empty column because an empty column is 
 **14.1.1** A game ends as a win the moment its win condition is met (4.5.1, 5.6.1, 6.5.1, 7.5.1).
 
 **14.1.2** A started game (1.9) ends as a loss when the player:
-- taps Give up (it asks to confirm), or
+- taps End game, in Pause or on a no moves panel (it asks to confirm), or
 - starts a new deal in any mode, types a deal number, or opens a daily deal, while it is in progress (it asks to confirm), or
-- asks for "Show me how" during play, which needs Give up first.
+- asks for "Show me how" during play, which needs End game first.
 
-**14.1.3** The confirm wording: "End this game? It will count as not won." Buttons: "End game" and "Keep playing".
+Earlier versions of this file called End game "Give up". The rule is the same.
+
+**14.1.3** The confirm: title "End this game?", text "It will count as not won." Buttons: "End game" and "Keep playing".
 
 **14.1.4** A game that was never started ends without being counted at all, and needs no confirm.
 
 **14.1.5** These never end a game: leaving the app, the phone killing the app, going to the front door, Restart, Undo, a "No moves left" panel, folding or unfolding the phone.
 
 **14.1.6** Only one game is in progress at a time. The front door's Continue card resumes it (0.2.11).
+
+**14.1.7** After End game, the end screen shows, whether or not the game was started (21.7). It offers "Show me how" (17.1). A game that was never started is still not counted (14.1.4), and ends with no confirm.
 
 ### 14.2 Restarts and replays
 
@@ -798,7 +826,7 @@ A single card prefers a free cell to an empty column because an empty column is 
 
 ### 14.4 Statistics per mode
 
-**14.4.1** Statistics are kept for each of the seven modes (1.10). Every counted game of that mode counts, whatever its source: library deal, random deal, typed number, replay or daily deal (0.2.12).
+**14.4.1** Statistics are kept for each of the seven modes (1.10). Every counted game of that mode counts, whatever its source: library deal, random deal, typed number, replay or daily deal (0.2.12). They are not split by difficulty level: every row counts deals of every level together (20.8).
 
 **14.4.2** The rows, for each mode:
 
@@ -817,7 +845,7 @@ A single card prefers a free cell to an empty column because an empty column is 
 
 **14.4.3** No shaming. Wins with hints or undos count fully for every row, including records. Nothing is marked as helped. Hint and undo totals sit at the bottom of the statistics screen as plain numbers, with no judgment words, and never on the win screen.
 
-**14.4.4** The win screen shows the score, the moves, the time (only if the timer is shown in Settings), "New best" next to any record just set, and any unlock just earned.
+**14.4.4** The win screen shows the score, the moves, the time (only if the timer is shown in Settings), "New best" next to any record just set, and any unlock just earned. Its exact words and buttons are in 21.7.
 
 **14.4.5** Statistics are never reset by the game. There is no reset button in version 1.
 
@@ -913,9 +941,11 @@ Example 2, a flight west. In Tokyo the player wins on 12 and 13 Nov, Tokyo dates
 
 Example 3, trying to farm. On 12 Nov, L is 12 Nov and the streak is 10. The player sets the clock to 13, 14, 15 and 16 Nov in turn and wins each day's deal: streak 14, L 16 Nov. Back on 12 Nov, the streak shown is 14, for four future deals really won. If they play no daily from 12 to 16 Nov, a win on 17 Nov makes it 15, the same as winning every day from 13 to 17 Nov. If they win a daily again on 12 Nov, L is 4 days after 12 Nov, so E is 14 Nov and k = 14 minus 2 = 12. The streak becomes 12 with L 14 Nov, and the win itself adds nothing, since 12 Nov is before L. Wins on 13 and 14 Nov add nothing. A win on 15 Nov makes it 13, the same as winning every day from 13 to 15 Nov.
 
+**16.12** Difficulty levels (20.7). A daily deal has the level its library entry has, and it is shown like any winnable deal's (20.6), on the Daily Deal card too (20.6.4). The level choice on the game cards never changes which deal is the daily: 16.3 alone picks it, so every phone gets the same daily deal at the same level.
+
 ## 17. "Show me how"
 
-**17.1** Offered after a win and after Give up, whether or not the game was started.
+**17.1** Offered after a win and after End game (14.1.7), whether or not the game was started.
 
 **17.2** It plays the solver's winning line from the deal, with play, pause and step controls. It plays only the solver's moves: no auto-moves, whatever the setting.
 
@@ -940,6 +970,10 @@ Every deal has a number. You can type a number to play that deal again, or share
 Winnable deals are the default. Before a winnable deal ships, our solver has played it all the way to a win, seeing every card, even the face-down ones. So a win is always there to be found. It may still be hard.
 
 Random deals are any shuffle at all. Some of them can't be won by anyone.
+
+Winnable deals have a level: Easy, Medium or Hard. The level is our best guess at how hard a deal is. It comes from how much searching our solver needed to find a win, compared with the other winnable deals of the same game and mode. The solver sees every card and you don't, so a deal can feel harder or easier than its level. Every level can be won. Random deals have no level, and some of them are harder than any level.
+
+[Only if a mode shows no levels (20.3.4):] Some modes have no levels, because to our solver their deals all looked about the same.
 
 Restart takes you back to the start of the same deal. Undo is free and has no limit.
 
@@ -1027,6 +1061,8 @@ Full rules:
 
 **19.1.2** Every change takes effect at once, even in the middle of a game, and is saved on the phone.
 
+**19.1.3** The difficulty level choice is not a setting. It sits on each game's card on the game choice screen, next to New winnable deal (20.4).
+
 ### 19.2 Settings never change the game
 
 **19.2.1** No setting changes the game in progress: the cards, their places, the moves, the score, the history, the timer, the hint and undo counts, the statistics, the unlocks or the daily result.
@@ -1095,3 +1131,219 @@ Full rules:
 **19.7.4** Show timer: shows the time on the play screen and the win screen. The time is counted either way (14.3.2).
 
 **19.7.5** Sound: all sounds on or off. Ambient track: a quiet background sound, heard only while Sound is on.
+
+## 20. Difficulty levels
+
+Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). The points in 0.5 wait for Bart, and the cut points are final only after the measurements in 20.3.
+
+### 20.1 What a level is
+
+**20.1.1** In a mode with levels (20.3), every winnable deal has one of three levels: Easy, Medium or Hard. Random deals have no level.
+
+**20.1.2** A level is a guess. It is worked out from how much searching our solver needed to prove the deal winnable (20.2). It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and its search has habits of its own. So a Hard deal can feel easy, and an Easy deal can still be lost.
+
+**20.1.3** A level compares a deal only with the other winnable deals of the same mode. An Easy Spider 4 suits deal is not easier than a Hard Spider 1 suit deal.
+
+**20.1.4** Every level is winnable (2). The library holds only deals our solver could prove within its search limit, so Hard means the hardest third of those, not the hardest deals there are. Random deals can be harder than any level.
+
+**20.1.5** Why three levels: it is the choice players already know, the measure is too rough for finer steps, and each level holds a third of the library (about 1,667 deals), so a player who keeps to one level plays more than 1,600 deals before one comes back.
+
+**20.1.6** The line under the level choice on the game card: "The level is a guess, from how much searching our solver needed." Info says more (18.1). No screen calls a level a measurement, a rating or a promise.
+
+### 20.2 How a deal gets its level
+
+**20.2.1** The measure is the number of solver nodes the long library run needed to prove the deal winnable. A node is one position the solver looked at (docs/reviews/solver-speed.md section 2). More nodes means more trial and error before a win was found.
+
+**20.2.2** Why nodes, and nothing else as the main measure:
+- Deals that the solver's quick first searches win are deals where its plain, greedy choices worked. Deals that needed a long search did not give up their win that easily. Of the numbers the run recorded, this is the closest to what a person feels, though nobody has measured how close.
+- Line length says more about how long a game is than how hard. In Klondike it counts every draw and recycle. In TriPeaks it is 28 plus the draws, nearly the same for every deal. The stored line is not the shortest line either, so its length carries the search's habits too. It is used only to break ties.
+- Solve time depends on the machine and on what else was running, and the long run shared the PC with other work. Node counts are the same on every run, because the generator uses node limits only (ARCH 6.5).
+
+**20.2.3** The order. Within each mode, sort the library's deals by these keys, in this order:
+1. Nodes to prove, fewest first.
+2. The stored line's length in moves, shortest first.
+3. Library entry index (the play order in deals.json), lowest first.
+
+Key 3 differs for every deal, so the order is complete and the same on every run. A deal's rank r is its place in this order, counting from 0.
+
+**20.2.4** The level. With N deals in the mode, the level is floor(3 x r / N): 0 is Easy, 1 is Medium, 2 is Hard. With N = 5,000: Easy has 1,667 deals (ranks 0 to 1,666), Medium 1,667 (ranks 1,667 to 3,333) and Hard 1,666 (ranks 3,334 to 4,999).
+
+**20.2.5** Why a third each: it is the simplest share that claims nothing about how hard a level is in itself. Every level lasts equally long before a deal comes back (20.5).
+
+**20.2.6** The merge tool works the levels out from the node counts recorded in the run's work files and the stored lines, with no new solve. If any library deal of a mode has no recorded node count, the tool stops for that mode and writes nothing. The same work files always give the same levels.
+
+**20.2.7** Levels are frozen with the library. They are worked out for the library as it ships in the first public release. A deal taken out of the library before that release (ARCH 6.5) is left out of the order, and the levels are worked out again. After that release, a deal's level never changes, like the daily list (16.3). A deal added in a later version gets the level of the last frozen deal that sorts before it under 20.2.3, with its entry index above every frozen deal's, or Easy if no frozen deal sorts before it. The shares may then drift a little from thirds. That is fine.
+
+### 20.3 Which modes show levels
+
+**20.3.1** Before the levels ship, the solver-engineer reports for each mode, from the work files:
+1. Nodes to prove: lowest, 10th, 25th, 33rd, 50th, 67th, 75th and 90th percentiles, highest.
+2. A count of deals per doubling of nodes (1 to 1, 2 to 3, 4 to 7, 8 to 15, and so on), so clumps show.
+3. Line length in moves: the same percentiles. For Klondike, also line length without stock moves (draws and recycles).
+4. For each level under 20.2.4: the lowest, median and highest node count, and the median line length.
+5. The ratio of Hard's median node count to Easy's.
+6. The rank correlation (Spearman) between nodes and line length across the mode. Near 1 would mean the levels mostly sort deals by how long they are.
+7. At each of the two cuts: how many deals share the node count of the deals on either side of it, and how many deals fall on one side or the other only because of key 2 or key 3.
+8. If the work files record which search of the solver's plan found the win (solver-speed.md section 9), or it follows exactly from the node count: the share of each level won by the quick first searches and by the complete search.
+
+**20.3.2** The rule. A mode shows levels only when the median node count of its Hard deals is at least 3 times the median node count of its Easy deals. Otherwise its deals looked too much alike to the solver for a level to mean anything, and the mode shows no levels: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the numbers do not show.
+
+**20.3.3** Bart sees the report of 20.3.1 and the result of 20.3.2 for every mode before levels ship. He may confirm the result, or decide a mode himself. A blind play check (0.5.5) is recommended at the same time.
+
+**20.3.4** The result, per mode. Filled in once Bart has decided.
+
+| Mode | Hard median / Easy median | Levels |
+|---|---|---|
+| Klondike Draw 1 | to measure | pending |
+| Klondike Draw 3 | to measure | pending |
+| Spider 1 suit | to measure | pending |
+| Spider 2 suits | to measure | pending |
+| Spider 4 suits | to measure | pending |
+| FreeCell | to measure | pending |
+| TriPeaks | to measure | pending |
+
+### 20.4 How the player chooses
+
+**20.4.1** Each game card on the game choice screen has a level row under its mode row: Any, Easy, Medium, Hard. It shows only while the mode chosen on that card has levels. The line of 20.1.6 sits under it.
+
+**20.4.2** Any is the default. It plays the library's own mix of levels (20.5.3), as a new winnable deal did before levels existed.
+
+**20.4.3** The choice is kept for each mode and saved on the phone. Switching a card's mode shows that mode's own choice. A saved choice that is not one of the four, or that belongs to a mode without levels, counts as Any.
+
+**20.4.4** The choice applies only to New winnable deal on the game card, and to Next deal on the end screen after a winnable deal (21.7). It never applies to a random deal, a typed deal number, the daily deal, Play again or Restart deal.
+
+**20.4.5** Changing the choice never touches the game in progress. It ends nothing and needs no confirm. It only decides the next new winnable deal of that mode.
+
+**20.4.6** There is no level row in Settings (19.1.3). The choice is about what to play next, so it sits where the player picks the next deal, one tap from New winnable deal. One place only.
+
+### 20.5 Picking a deal within a level
+
+**20.5.1** In a mode with levels, each level has its own list: the library's deals of that level, in library order. Each list has its own position, kept on the phone, as in 3.1.6. On a fresh install, each level's starting position is picked with our own seeded generator, seeded from the clock (ARCH 3.6).
+
+**20.5.2** A new winnable deal at a level plays the entry at that level's position, then moves the position on by one, back to the first entry after the last.
+
+**20.5.3** A new winnable deal with Any first picks a level with the clock generator, each level with a chance in proportion to how many deals it holds (a third each at 5,000), then plays the next deal of that level as in 20.5.2.
+
+**20.5.4** Why one position per level, shared by Any: every deal played moves its own level's position, whichever choice played it. So whatever mix of Any and levels a player uses, no deal comes back until every deal of its level has been played. A player who keeps to Any sees the library's own mix and no repeat for about the whole library, as before.
+
+**20.5.5** Typing a number, playing the daily deal, Play again and Restart deal move no position.
+
+**20.5.6** A mode without levels keeps the one position of 3.1.6.
+
+**20.5.7** What must hold, for tests:
+- A level's walk only ever gives deals of that level.
+- After a deal is given by a walk, it is given again only after every other deal of its level has been given since.
+- The same saved positions and the same level choice give the same deal. With Any, the one clock draw also decides it.
+
+### 20.6 What shows the level
+
+**20.6.1** The play screen shows the level in brackets after the deal number, for example "Klondike Draw 1, deal 4417 (Hard)" in portrait and "Deal 4417 (Hard)" in landscape. A random deal shows "(Random)" in the same place, so 3.1.5 is met on the play screen. A winnable deal in a mode without levels shows nothing there.
+
+**20.6.2** Every other screen that names a deal names it the same way: the Continue card and both end screens (21.2, 21.7).
+
+**20.6.3** The level is looked up in the library each time a game opens or loads, never read from a save, like the winnable or random label (ARCH 3.5). So a typed deal number that is in the library shows its level, and a game saved before levels existed shows its level when it loads.
+
+**20.6.4** The Daily Deal card shows each daily's level beside its mode, for example "Spider 1 suit (Easy)", before it is played (0.5.4).
+
+### 20.7 The daily deal
+
+**20.7.1** A daily deal's level is whatever that day's deal has (16.12). It is shown (20.6). It is never filtered: the level choice never changes which deal is the daily.
+
+### 20.8 Scores, statistics, unlocks and streaks
+
+**20.8.1** The level changes nothing in scoring: the same points (9), the same hint and check cost (10.2, 11.3), no bonus.
+
+**20.8.2** Statistics stay per mode, with no split by level (14.4.1). Every row counts all levels together. The level is not stored with a game's result.
+
+**20.8.3** Unlocks count every win alike (15.1). No unlock waits on a level.
+
+**20.8.4** The win streak of a mode and the daily streak count wins at every level alike.
+
+**20.8.5** Why: it is the simplest fair rule. A player who keeps to Easy may get a higher win rate. That is their own record on their own phone. There are no leaderboards and nothing compares players.
+
+### 20.9 Hints, "Can I still win?" and "Show me how"
+
+**20.9.1** All three work the same at every level and on deals with no level. A hint costs the same at every level.
+
+### 20.10 Edge cases
+
+**20.10.1** Saves from before levels. There are no released versions, so this only covers saves on test phones. Progress with no level choices or level positions loads normally: a missing choice counts as Any, and missing level positions are picked as on a fresh install (20.5.1). The game in progress is unchanged; its level comes from the library when it loads (20.6.3).
+
+**20.10.2** A saved level position past the end of its list is taken modulo the list's size, as positions are today. A saved position of a level list that no longer exists is ignored.
+
+**20.10.3** In a mode with levels, every library deal has exactly one level and every level holds at least one deal. A library file that breaks this is damaged, and the game shows the damaged message (ARCH 6.4). The release check also confirms the counts of 20.2.4.
+
+**20.10.4** A mode with fewer than 3 deals (only possible in a test library) shows no levels.
+
+## 21. Words on the screens
+
+Added 2026-12-03. The words on the menus, the play screen, Pause and the end screens, reviewed from the build (src/ui/texts.gd). This section is their source. Messages already given elsewhere in this file keep their rule; they are listed here only by number. N stands for a number, {Mode} for a mode's full name (1.10), and {deal} for the deal as named in 20.6.1: "deal 4417", followed by " (Hard)", " (Random)" or nothing.
+
+### 21.1 Front door
+
+**21.1.1** The primary button: "Play". It opens the game choice.
+
+### 21.2 Game choice
+
+**21.2.1** Title "Choose a game", with a "Back" button.
+
+**21.2.2** The Continue card, when a game is in progress: heading "Game in progress", then "{Mode}, {deal}", then "Score N, N moves", and the button "Continue". (The build has "Continue" as both heading and button. The heading changes so the card does not say the same word twice.)
+
+**21.2.3** The Daily Deal card: heading "Daily Deal". Under it, "Daily streak: N" while the streak shown (16.5) is 1 or more. Then one row per daily mode: "{Mode} (Level)", or just "{Mode}" when the mode has no levels (20.6.4), its state and its button, as in 16.4.1:
+
+| State | Button |
+|---|---|
+| "Not played yet" | "Play" |
+| "In progress" | "Continue" |
+| "Won, score N" | "Play again" |
+| "Played" | "Play again" |
+
+**21.2.4** Each game's card: the game's name as heading; for Klondike and Spider a mode row, "Draw 1" "Draw 3" or "1 suit" "2 suits" "4 suits"; the level row "Any" "Easy" "Medium" "Hard" with its line (20.4.1, 20.1.6); "New winnable deal" with the winnable line of 2.5 under it; "New random deal" with the random line of 2.5 under it; and "Type a number" (ARCH 3.5, whose dialog says "Type a number from 1 to 999999." when the field is empty or 0).
+
+### 21.3 Play screen
+
+**21.3.1** Buttons: "Menu" (opens Pause), "Undo", "Hint 20" (10.1.4), "Can I still win? 20" (11.3), and "Finish" while auto-complete is offered (12.2.1). While a hint is being worked out its button reads "Looking". While a check runs its button reads "Checking". (The build uses "Looking" for both. "Checking" matches the check's own answers, 11.2.)
+
+**21.3.2** The deal line: "{Mode}, {deal}" in portrait. In landscape, "{Mode}" and "Deal 4417 (Hard)" on two lines. A daily deal puts "Daily: " in front of the mode, for example "Daily: Spider 1 suit, deal 902 (Easy)".
+
+**21.3.3** The score line: "Score N   Moves N", then the time, for example "4:07", only while Show timer is on (19.7.4).
+
+**21.3.4** Each game's counters:
+- Klondike: "Stock N", the cards left in the stock.
+- Spider: "Runs N of 8" and "Rows left N", the rows still in the stock. (The build says "Deals left N". "Deal" already names the deal number on the same screen, so the counter says rows, as 5.4 does.)
+- FreeCell: the limit of 6.4.8.
+- TriPeaks: "Stock N", and "Run N" while the run is 2 or more (9.6.7).
+
+**21.3.5** Messages on the play screen keep their rules: 5.4.2, 6.4.9, 8.1.5, 10.3.3, 10.3.5, 11.2.
+
+### 21.4 Pause
+
+**21.4.1** Title "Paused". The rows, top to bottom: "Resume", "Restart deal", "End game", "Info", "Settings", "Main menu", then the quiet "Buy me a coffee" row (CLAUDE.md, 2026-11-08). Back is the same as Resume.
+
+**21.4.2** Restart deal lives in Pause and on the no moves panels (8.6.1), not on the play screen's buttons. Reasons: a restart is rare and asks to confirm (8.4.4); Undo covers almost every case; the play screen's buttons have no room to spare on the Fold5 cover; and Pause is one tap away at any moment, so the brief's "start the same deal over at any time" holds.
+
+**21.4.3** Main menu saves the game and goes to the front door. The game stays in progress (14.1.5), and the Continue card on the game choice brings it back. It needs no confirm, because nothing ends.
+
+**21.4.4** End game ends the game as in 14.1.2, after the confirm of 14.1.3 when the game was started, then shows the end screen (14.1.7, 21.7). It replaces the playbook's default "New game" row (0.5.6): the end screen's Next deal is the new game, and it also offers "Show me how".
+
+### 21.5 Confirms
+
+**21.5.1** Restart: title "Restart deal", text as in 8.4.4, buttons "Start over" and "Keep playing".
+
+**21.5.2** End: title "End this game?", text "It will count as not won.", buttons "End game" and "Keep playing" (14.1.3).
+
+### 21.6 No moves panels
+
+**21.6.1** As in 8.6.1: the title "No moves left." ("No more moves." in TriPeaks), then "Undo", "Restart deal" and "End game".
+
+### 21.7 End screens
+
+**21.7.1** After a win: title "You won". Then "{Mode}, {deal}"; "Score N"; "Moves N"; "Time 4:07" only while Show timer is on; "New best" after each of those lines that set a record (14.4.4); each unlock just earned (15.4); "{Mode}: won N of N played."; and for a daily deal, "Daily streak: N".
+
+**21.7.2** After End game: title "Game ended". Then "{Mode}, {deal}". Nothing else: no score and no record lines, and nothing that calls the game lost or failed.
+
+**21.7.3** Buttons, on both: "Next deal" (the primary button), "Play again", "Show me how" (17) and "Choose a game". For a daily deal, Play again is left out: the Daily Deal card's own Play again replays it (16.6), and leaving it out keeps a game dealt for one date from being dealt again after midnight.
+
+**21.7.4** Next deal starts a new deal of the same mode and the same kind as the one just played: a new winnable deal, at the mode's level choice (20.4.4), after any winnable deal, including a daily deal and a typed number in the library; a new random deal after a random deal. It ends nothing, since the game has already ended.
+
+**21.7.5** Play again deals the same deal again as a new game (14.2.2). Choose a game opens the game choice.
