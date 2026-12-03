@@ -1,6 +1,8 @@
 # Release and build notes
 
-Fair Deal Solitaire is built with Godot 4.7.2 (standard build). Run everything from Git Bash unless a step says PowerShell. This file covers the debug build only. Release builds, signing and the Play Console are not set up yet and are ask first.
+Fair Deal Solitaire is built with Godot 4.7.2 (standard build). Run everything from Git Bash unless a step says PowerShell.
+
+This file covers the debug build, the checks to run before a release, and a list of what waits for Bart's go ahead. A release preset, release signing, GitHub, GitHub Pages and the Play Console are not set up. Each of them waits for Bart's go ahead.
 
 ## Build the debug APK
 
@@ -30,12 +32,31 @@ Before the import, `build.sh` and `build.ps1` create an empty `build/.gdignore`,
 
 Godot gets the Android SDK, the JDK and the debug keystore from its Editor Settings, never from this repo. The debug keystore is in `%APPDATA%\Godot\keystores\`.
 
+This PC is short on memory and other projects run Godot at the same time. Run one Godot process at a time. The build takes a few minutes.
+
 ## Build from a clean tree
 
 An APK should come from one commit. `build.sh` and `build.ps1` refuse to build when `git status --porcelain` shows a changed tracked file or an untracked file that git does not ignore. `bash scripts/check_clean.sh` runs just this check.
 
 - Local test on your own phone: `bash scripts/build.sh --allow-dirty` (PowerShell: `-AllowDirty`). It prints a warning. Never publish such a build.
 - A folder with no `.git`, such as a copy made with `git archive`, is accepted and said so.
+
+## The launcher icon
+
+The launcher icons are drawn in code by `tools/icon/make_icons.gd` and committed in `icons/`. docs/art/ICON.md says how to redraw them and how to switch to another option. The export preset names four of them:
+
+| Preset key | File |
+|---|---|
+| `launcher_icons/main_192x192` | `res://icons/icon_192.png` |
+| `launcher_icons/adaptive_foreground_432x432` | `res://icons/icon_foreground_432.png` |
+| `launcher_icons/adaptive_background_432x432` | `res://icons/icon_background_432.png` |
+| `launcher_icons/adaptive_monochrome_432x432` | `res://icons/icon_monochrome_432.png` |
+
+The 512 pixel store icon, `icons/icon_store_512.png`, is for the Play listing and is not in the preset.
+
+The exporter reads the four icon files from the project folder and writes them into the APK as `res/mipmap-*/icon*.webp` (the themed icon as `icon_monochrome`). It does not read them from the game's resource pack. So the preset's `exclude_filter` holds `icons/*`, and the game's data does not carry the five imported pictures the game never uses (about 90 KB). The check below proves the launcher icons are still in the APK.
+
+If the icon tool is run again under the same file names, build again. A build with the old icons passes `check_apk.sh` only if icons/ still holds the files that were built.
 
 ## Check the APK
 
@@ -47,16 +68,48 @@ It lists everything the APK bundles and the Java packages in its `classes*.dex`,
 
 - no permission is requested;
 - only arm64-v8a native code is inside;
-- `LICENSE`, `NOTICE` and `src/theme/fonts/OFL.txt` are inside, and tools, tests, docs, prototypes and scripts are not;
+- `LICENSE`, `NOTICE` and `src/theme/fonts/OFL.txt` are inside, and tools, tests, docs, prototypes, scripts and icons are not;
 - the manifest is portrait, resizeable, has the configChanges a foldable needs, appCategory game and no backup;
 - the package, version code and version name match `export_presets.cfg`;
 - under `data/` the APK holds only each mode folder's `deals.json` and `lines_NNN.json` (modes klondike_1, klondike_3, spider_1, spider_2, spider_4, freecell, tripeaks). Any other name, such as a leftover `.tmp`, fails and is printed. Godot adds no companion entries for these files, so none are allowed;
 - the files under `data/` are the same set in the repo and in the APK. A file the repo has and the APK lacks means the APK is older than the library (rebuild). A file only the APK has means it is not from this tree. Both fail and name the files;
+- the launcher icon is ours, not Godot's default: the preset names all four layers, the manifest icon is an adaptive icon with a background, a foreground and a monochrome layer, and each layer in the APK looks the same as the file in `icons/` (`scripts/check_icons.gd` decodes both and compares them; it runs Godot once, headless);
 - every bundled third party part is credited in `NOTICE` and `README.md`.
 
 The export filter keeps `data/*` and does not exclude `*.tmp`. A failed library write would otherwise be hidden, so the check reports it instead.
 
-Exit code 0 is a pass, 1 a failure, 2 an uncredited part. The Outfit font ships as Godot's imported font resource, not as a raw `.ttf`.
+Exit code 0 is a pass, 1 a failure, 2 an uncredited part. The Outfit font ships as Godot's imported font resource, not as a raw `.ttf`. The About screen must list the same parts as `NOTICE`. Check that by eye on the phone.
+
+## Before a release
+
+All of these must pass on the commit that is released. Run one Godot process at a time.
+
+1. The tests, from the repo root. Exit code 0 means every test passed:
+
+   ```bash
+   timeout 1800 godot --headless --path . --script res://tests/run_tests.gd
+   ```
+
+2. The deal library check. The library holds 5,000 proven deals in each of the seven modes (finished 2026-11-13). The release check (ARCH 6.5) replays every stored winning line through the rules engine to a win, and solves 20 deals per mode again from scratch. Each fresh solve must find the same line that is stored. With no `--mode` it runs all seven modes:
+
+   ```bash
+   timeout 3600 godot --headless --path . --script res://tools/deals/verify.gd -- --resolve=20
+   ```
+
+   To run one mode at a time, which is easier on memory and shows which mode is slow, add for example `--mode=spider_4` to the end. Exit code 0 is a pass. Run it again after any change to the rules engine's legal moves. A failing deal blocks the release (ARCH 6.5).
+
+3. A clean build, then the check:
+
+   ```bash
+   bash scripts/build.sh
+   bash scripts/check_apk.sh
+   ```
+
+   `check_apk.sh` must end with `RESULT: OK`.
+
+4. Raise `version/code` in `export_presets.cfg` by 1 for every release. Play refuses a code it has already seen. Set `version/name` too.
+
+5. Look at the finished app on the phone: About lists the same third party parts as `NOTICE`, and the launcher icon is ours.
 
 ## Install on the phone
 
@@ -68,10 +121,32 @@ PowerShell has `scripts\install.ps1`. It needs exactly one ready phone on USB an
 
 If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the copy on the phone was signed by another computer. Uninstall the app on the phone (this deletes its saved game) and install again.
 
+## Store material
+
+Drafts for Bart to edit are in `docs/store/`:
+
+- `listing.md`: the store listing text, with character counts, and a table of every claim checked against the project;
+- `privacy-policy.md`: the privacy policy;
+- `data-safety.md`: the answers for Play's data safety form and the content rating questionnaire.
+
+Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone screenshots) are drawn by the app's own code in `tools/store/`. They wait until the finished screens exist, so the screenshots are real. The 512 pixel icon is already drawn: `icons/icon_store_512.png`.
+
+## What waits for Bart's go ahead
+
+Nothing below is done, and no agent does any of it without Bart saying yes first.
+
+- **The release export preset.** Only the debug preset "Android" exists.
+- **The release key and release signing.** The playbook's plan, for when Bart agrees: the key and its password file live outside the repo in `%APPDATA%\Godot\keystores\` (`fairdeal-release.keystore` and `fairdeal-release-password.txt`), the certificate is `CN=Bart Basi, O=bartbasi`, and Bart backs both up somewhere private, never in the repo or an email. A release script reads them through environment variables for that one build, so nothing secret is written into the project. It makes the `.aab` for Play and a signed `.apk` to share directly. Play App Signing is used, so the local key becomes the upload key. `.gitignore` already refuses `*.keystore` and `keystore.properties`.
+- **GitHub.** Creating the repo `github.com/bartbasi/fairdeal` and the first push are hard stop D.
+- **GitHub Pages**, for the privacy policy. Its address is a placeholder in the store drafts until Bart says yes.
+- **Play Console.** Every upload, every publish and every form. It also waits for Play, Inc.'s DUNS number.
+- **The freeplayinc.org site.** Not touched. Tell Bart when real screenshots exist so the site can add the game.
+
 ## Where the name and package live
 
-The package name, app name, version code and version name are set once, in `export_presets.cfg` (`package/unique_name`, `package/name`, `version/code`, `version/name`). `check_apk.sh` reads them from there. If hard stop A picks another name, change them there, the APK file name in `scripts/build.sh`, `scripts/build.ps1`, `scripts/install.sh`, `scripts/install.ps1` and `scripts/check_apk.sh`, and `export_path` in the preset. The package name can never change once the app is on Play.
+The package name, app name, version code and version name are set once, in `export_presets.cfg` (`package/unique_name`, `package/name`, `version/code`, `version/name`). `check_apk.sh` reads them from there. The name Fair Deal Solitaire and the package `io.github.bartbasi.fairdeal` were confirmed at hard stop A. If they ever change, change them in the preset, the APK file name in `scripts/build.sh`, `scripts/build.ps1`, `scripts/install.sh`, `scripts/install.ps1` and `scripts/check_apk.sh`, and `export_path` in the preset. The package name can never change once the app is on Play.
 
-## Known console message
+## Known console messages
 
-The export prints `No project icon specified`. It is harmless: Godot uses its default launcher icon until the icon tool exists. The launcher icon paths in the preset are empty for now.
+- With the launcher icons set in the preset, the export no longer prints `No project icon specified`.
+- A debug APK is debuggable and signed with the debug key. It is for testing only. `check_apk.sh` notes this and never fails on it.

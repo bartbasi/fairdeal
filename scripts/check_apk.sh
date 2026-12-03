@@ -10,7 +10,7 @@
 #   1. the APK requests no permissions at all;
 #   2. only arm64-v8a native code is inside;
 #   3. LICENSE, NOTICE and the font license (src/theme/fonts/OFL.txt) are
-#      inside, and tools, tests, docs, prototypes and scripts are not;
+#      inside, and tools, tests, docs, prototypes, scripts and icons are not;
 #   3b. under data/ the APK holds only each mode folder's deals.json and
 #      lines_NNN.json (a stray .tmp or any other name fails and is named), and
 #      the set of files under data/ is the same in the repo and the APK (an APK
@@ -18,6 +18,10 @@
 #   4. the manifest has portrait, resizeable, the configChanges a foldable
 #      needs, appCategory game and allowBackup false;
 #   5. the package, version code and version name match export_presets.cfg;
+#   5b. the launcher icon is ours: the preset names all four layers, the
+#      manifest icon is an adaptive icon with background, foreground and
+#      monochrome, and each layer equals the file in icons/ (scripts/check_icons.gd
+#      compares the pictures), so Godot's default icon fails;
 #   6. every bundled third party part is credited in NOTICE, and in README.md
 #      once README.md exists.
 # Release builds are not checked here yet (no release preset exists).
@@ -28,7 +32,8 @@
 # imported/*.fontdata), not as a raw .ttf. That is expected.
 #
 # Needs aapt2 and dexdump from the Android SDK build-tools (C:\Android\Sdk, or
-# set ANDROID_SDK), and unzip.
+# set ANDROID_SDK), unzip, and Godot (godot on PATH, or set GODOT) for the icon
+# pictures.
 
 set -uo pipefail
 
@@ -80,13 +85,13 @@ fi
 
 echo
 echo "== Files that must not be inside =="
-leaked="$(printf '%s\n' "$entries" | grep -E '^assets/(tools|tests|docs|prototypes|scripts)/' || true)"
+leaked="$(printf '%s\n' "$entries" | grep -E '^assets/(tools|tests|docs|prototypes|scripts|icons)/' || true)"
 if [ -n "$leaked" ]; then
 	printf '%s\n' "$leaked"
 	echo "FAIL: left-out folders are inside the APK."
 	failed=1
 else
-	echo "None of tools/, tests/, docs/, prototypes/, scripts/ is inside."
+	echo "None of tools/, tests/, docs/, prototypes/, scripts/, icons/ is inside."
 fi
 for f in assets/LICENSE assets/NOTICE assets/src/theme/fonts/OFL.txt; do
 	if printf '%s\n' "$entries" | grep -qxF "$f"; then
@@ -203,6 +208,55 @@ if [ -n "$want_package" ] && [ "$got_package" = "$want_package" ] && [ -n "$want
 else
 	echo "FAIL: package '$got_package' code '$got_code' name '$got_name'. Expected '$want_package', code '$want_code', name '$want_name' (from export_presets.cfg)."
 	failed=1
+fi
+
+echo
+echo "== Launcher icon =="
+# The APK must carry our own launcher icons, not Godot's default one. The preset must
+# name all four layers, the APK must hold an adaptive icon with a background, a foreground
+# and a monochrome layer, and each layer must look like the matching file in icons/. The
+# last part runs a small Godot script (scripts/check_icons.gd) that decodes the APK's
+# webp files and the PNGs and compares them, so it needs no other image tool.
+icon_keys="main_192x192 adaptive_foreground_432x432 adaptive_background_432x432 adaptive_monochrome_432x432"
+icons_named=1
+for key in $icon_keys; do
+	value="$(sed -n "s/^launcher_icons\/$key=\"\(.*\)\"\$/\1/p" "$presets" | head -n 1 | tr -d '\r')"
+	if [ -z "$value" ]; then
+		echo "FAIL: export_presets.cfg has no launcher_icons/$key. Godot would use its own default icon."
+		failed=1
+		icons_named=0
+	fi
+done
+[ "$icons_named" -eq 1 ] && echo "OK: export_presets.cfg names all four launcher icon layers."
+if [ -n "$manifest" ]; then
+	icon_path="$("$aapt2" dump badging "$apk" 2> /dev/null | tr -d '\r' | sed -n "s/^application: .*icon='\([^']*\)'.*/\1/p" | head -n 1)"
+	icon_xml="$("$aapt2" dump xmltree --file "$icon_path" "$apk" 2> /dev/null | tr -d '\r')"
+	layers=""
+	for layer in background foreground monochrome; do
+		printf '%s\n' "$icon_xml" | grep -q "E: $layer " && layers="$layers $layer"
+	done
+	if [ "$layers" = " background foreground monochrome" ]; then
+		echo "OK: the manifest icon ($icon_path) is an adaptive icon with a background, a foreground and a monochrome layer."
+	else
+		echo "FAIL: the manifest icon '$icon_path' has the layers:${layers:- none}. It needs background, foreground and monochrome."
+		failed=1
+	fi
+fi
+godot="${GODOT:-godot}"
+if ! command -v "$godot" > /dev/null 2>&1; then
+	echo "FAIL: Godot was not found as '$godot', so the launcher icon pictures cannot be compared. Put godot on PATH or set GODOT."
+	failed=1
+else
+	apk_native="$(cygpath -m "$apk" 2> /dev/null || echo "$apk")"
+	icons_native="$(cygpath -m "$root/icons" 2> /dev/null || echo "$root/icons")"
+	icon_out="$(timeout 180 "$godot" --headless --path "$root" --script res://scripts/check_icons.gd -- "$apk_native" "$icons_native" 2>&1 | tr -d '\r' | grep -E '^(OK|FAIL):')"
+	printf '%s\n' "$icon_out"
+	if [ -z "$icon_out" ] || printf '%s\n' "$icon_out" | grep -q '^FAIL:'; then
+		echo "FAIL: the APK's launcher icons are not the files in icons/ (or could not be compared). Rebuild with scripts/build.sh. If it still fails, the preset's launcher_icons paths are wrong."
+		failed=1
+	else
+		echo "OK: all four launcher icon layers in the APK are the files in icons/, not Godot's default icon."
+	fi
 fi
 
 echo
