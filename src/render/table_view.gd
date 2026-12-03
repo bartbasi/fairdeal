@@ -19,6 +19,10 @@ class_name TableView extends Node2D
 ## A call that has nothing to animate emits at once, before it returns, so a caller may
 ## await `settled` only when is_busy() is true.
 ##
+## The win (play_win) moves every card to its style's end arrangement and draws the style's
+## effect behind them (WinPlan, WinFx). The cards are busy for about two and a half seconds;
+## the effect then runs on, quietly, until it ends by itself or stop_win() is called.
+##
 ## Add the node to the tree before set_layout_rects(): the pixel scale comes from the screen.
 ## (Tests set pixel_scale_override instead and never need the tree.)
 
@@ -111,6 +115,21 @@ var _hint_target: Rect2 = Rect2()
 var _hint_time: float = 0.0
 var _cue_rect: Rect2 = Rect2()
 var _owe_settled: bool = false
+var _skip_dt: bool = false  # a bake happened: the next _process() treats its delta as 0 (ARCH 10.2)
+
+var _win_fx: WinFx = null
+var _win_nodes: Array[CardNode] = []  # the cards in the win, in plan order
+var _win_from: PackedVector2Array = PackedVector2Array()  # sprite centers
+var _win_to: PackedVector2Array = PackedVector2Array()
+var _win_rot: PackedFloat32Array = PackedFloat32Array()
+var _win_scale: PackedFloat32Array = PackedFloat32Array()
+var _win_delay: PackedFloat32Array = PackedFloat32Array()
+var _win_done: PackedByteArray = PackedByteArray()
+var _win_flip: PackedByteArray = PackedByteArray()  # 1: the card starts face down
+var _win_t: float = 0.0
+var _win_shown: bool = false  # the cards are in, or on their way to, the win arrangement
+var _win_cards: bool = false  # at least one card is still flying (this is what makes the view busy)
+var _win_fx_on: bool = false
 
 
 ## One card: its sprite, where it must end up, and what it is doing on the way.
@@ -130,6 +149,8 @@ class CardNode extends RefCounted:
 	var t: float = 0.0
 	var started: bool = false
 	var fly_z: int = 0
+	var compact: bool = false  # the compact mark it must end with (ARCH 9.3)
+	var shown_compact: bool = false  # the mark its sprite shows now
 
 
 func _init() -> void:
@@ -156,6 +177,8 @@ func _init() -> void:
 	_cue.visible = false
 	_cue.draw.connect(_draw_cue)
 	add_child(_cue)
+	_win_fx = WinFx.new()
+	add_child(_win_fx)
 	set_process(false)
 
 
@@ -203,6 +226,8 @@ func set_reduced_motion(on: bool) -> void:
 	_reduced = on
 	if on:
 		flush()
+		_win_fx_on = false
+		_win_fx.end()
 	if _hint_on:
 		_hint.modulate.a = 1.0
 	_wake()
@@ -211,6 +236,8 @@ func set_reduced_motion(on: bool) -> void:
 ## The table area and each pile's resting rect for its bottom card, by pile number;
 ## card_size in lpx. The atlas is drawn again when the card size in pixels changed.
 func set_layout_rects(table: Rect2, piles: Array[Rect2], card_size: Vector2) -> void:
+	if _win_shown and (table != _table_rect or card_size != _card_size):
+		_end_win()  # the win arrangement was worked out for the old rects
 	var table_changed: bool = table != _table_rect
 	_table_rect = table
 	_piles = piles.duplicate()
@@ -234,11 +261,12 @@ func set_slots(slots: PackedInt32Array) -> void:
 		_apply_mark(pile)
 
 
-## placements: uid to {"card": int, "rect": Rect2, "z": int, "pile": int}. Treated as read
-## only and kept until its step runs. animate false: every card goes to its place now and
+## placements: uid to {"card": int, "rect": Rect2, "z": int, "pile": int, "compact": bool}; a
+## missing "compact" counts as false. Treated as read only and kept until its step runs. animate false: every card goes to its place now and
 ## the queue is cleared. animate true: queued after any running step; each step moves the
 ## cards that changed place or face (RULES 19.6.2 under reduced motion).
 func show_cards(placements: Dictionary, animate: bool) -> void:
+	_end_win()
 	if animate:
 		_owe_settled = true
 		_queue.append(placements)
@@ -352,6 +380,7 @@ func clear_hint() -> void:
 ## A deal or a Restart: every card flies from the stock to its place, one after another;
 ## under reduced motion every card fades in at its place, all together.
 func play_deal(placements: Dictionary) -> void:
+	_end_win()
 	_owe_settled = true
 	_end_motion()
 	_apply_instant(placements)
@@ -391,19 +420,73 @@ func play_deal(placements: Dictionary) -> void:
 	_check_settled()
 
 
-## Nothing to draw yet (ARCH 15.1): returns at once, as under reduced motion.
+## The win animation of the current style (WinPlan). Every card flies to the style's end
+## arrangement and the style's effect plays behind them. The view is busy until the last
+## card lands, then `settled` is emitted; the effect runs on until it ends by itself (12 s)
+## or stop_win(). Under reduced motion nothing moves: it returns at once and settled is emitted.
 func play_win() -> void:
+	flush()
+	_release_lifted()
+	_end_win()
 	_owe_settled = true
-	_check_settled()
+	if _reduced or _nodes.is_empty() or _table_rect.size == Vector2.ZERO or _atlas == null:
+		_check_settled()
+		return
+	var style: StringName = _look.style
+	var at: Rect2 = WinPlan.area(_table_rect)
+	var order: Array[CardNode] = []
+	for node: CardNode in _nodes.values():
+		order.append(node)
+	order.sort_custom(_by_uid)
+	var n: int = order.size()
+	_win_nodes = order
+	_win_from.resize(n)
+	_win_to.resize(n)
+	_win_rot.resize(n)
+	_win_scale.resize(n)
+	_win_delay.resize(n)
+	_win_done.resize(n)
+	_win_flip.resize(n)
+	for i: int in n:
+		var node: CardNode = order[i]
+		var goal: Dictionary = WinPlan.target(style, i, n, at, _card_size)
+		_win_from[i] = node.sprite.position
+		_win_to[i] = goal["pos"]
+		_win_rot[i] = goal["rot"]
+		_win_scale[i] = goal["scale"]
+		_win_delay[i] = goal["delay"]
+		_win_done[i] = 0
+		_win_flip[i] = 0 if node.shown_up else 1
+		node.kind = 0
+		node.shown_compact = false  # a flying card shows its whole face
+		node.sprite.z_index = Z_FLY + i
+		node.sprite.visible = true
+		node.sprite.modulate.a = 1.0
+		_set_region(node)
+	_win_t = 0.0
+	_win_shown = true
+	_win_cards = true
+	_win_fx_on = true
+	_win_fx.area = _table_rect
+	_win_fx.focus = WinPlan.focus(at)
+	_win_fx.high_contrast = _look.high_contrast
+	_win_fx.begin(style)
+	_wake()
 
 
+## Ends the win at once and puts every card back at its place in the game.
 func stop_win() -> void:
-	pass
+	if not _win_shown and not _win_fx_on:
+		return
+	_end_win()
+	_sleep_if_idle()
+	_check_settled()
 
 
 ## A step, the deal, a put back, a shake or an outline is animating.
 func is_busy() -> bool:
-	return _step_active or not _queue.is_empty() or not _moving.is_empty() or _shake_left > 0.0 or _cue_left > 0.0
+	return (_step_active or not _queue.is_empty() or not _moving.is_empty() or _shake_left > 0.0 or _cue_left > 0.0
+		or _win_cards)
 
 
 # Read only helpers, for tests and the performance log --------------------------------
@@ -462,7 +545,9 @@ func sprite_offset() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	var dt: float = minf(delta, 0.1)
+	# The frame after a bake was long: it must not push an animation ahead (ARCH 10.2, 12.2).
+	var dt: float = 0.0 if _skip_dt else minf(delta, 0.1)
+	_skip_dt = false
 	if not _moving.is_empty():
 		var i: int = _moving.size() - 1
 		while i >= 0:
@@ -474,6 +559,8 @@ func _process(delta: float) -> void:
 			_run_queue()
 	if _shake_left > 0.0:
 		_tick_shake(dt)
+	if _win_cards or _win_fx_on:
+		_tick_win(dt)
 	if _cue_left > 0.0:
 		_cue_left -= dt
 		if _cue_left <= 0.0:
@@ -517,6 +604,86 @@ func _tick(node: CardNode, dt: float) -> bool:
 	return false
 
 
+## One frame of the win: each card along its flight, then the effect's clock.
+func _tick_win(dt: float) -> void:
+	_win_t += dt
+	if _win_cards:
+		var pending: int = 0
+		for i: int in _win_nodes.size():
+			if _win_done[i] != 0:
+				continue
+			var local: float = _win_t - _win_delay[i]
+			if local < 0.0:
+				pending += 1
+				continue
+			var f: float = minf(1.0, local / WinPlan.FLY_S)
+			_win_place(i, f)
+			if f >= 1.0:
+				_win_done[i] = 1
+			else:
+				pending += 1
+		if pending == 0:
+			_win_cards = false
+	if _win_fx_on:
+		if _win_t >= WinPlan.FX_S:
+			_win_fx_on = false
+			_win_fx.end()
+		else:
+			_win_fx.time = _win_t
+			_win_fx.queue_redraw()
+
+
+## Card i at fraction f of its flight: ease in and out, turning over about its middle if it
+## started face down. At f = 1 it is exactly at its target.
+func _win_place(i: int, f: float) -> void:
+	var node: CardNode = _win_nodes[i]
+	var sprite: Sprite2D = node.sprite
+	var e: float = 4.0 * f * f * f if f < 0.5 else 1.0 - pow(-2.0 * f + 2.0, 3.0) * 0.5
+	if f >= 1.0:
+		e = 1.0
+	sprite.position = _win_to[i] if f >= 1.0 else _win_from[i].lerp(_win_to[i], e)
+	sprite.rotation = _win_rot[i] * e
+	var k: float = lerpf(1.0, _win_scale[i], e)
+	var squeeze: float = 1.0
+	if _win_flip[i] != 0 and f < 1.0:
+		if f >= 0.5 and not node.shown_up:
+			node.shown_up = true
+			_set_region(node)
+		squeeze = maxf(0.02, absf(1.0 - 2.0 * f))
+	elif _win_flip[i] != 0 and not node.shown_up:
+		node.shown_up = true
+		_set_region(node)
+	sprite.scale = Vector2(_unit.x * k * squeeze, _unit.y * k)
+
+
+## The cards still flying land at once.
+func _finish_win_cards() -> void:
+	if not _win_cards:
+		return
+	for i: int in _win_nodes.size():
+		if _win_done[i] == 0:
+			_win_place(i, 1.0)
+			_win_done[i] = 1
+	_win_cards = false
+
+
+## The win is over: every card back at its place in the game, the effect gone.
+func _end_win() -> void:
+	_win_fx_on = false
+	_win_fx.end()
+	_win_cards = false
+	if not _win_shown:
+		return
+	_win_shown = false
+	for node: CardNode in _win_nodes:
+		_finish_node(node)
+	_win_nodes.clear()
+
+
+func _by_uid(a: CardNode, b: CardNode) -> bool:
+	return a.uid < b.uid
+
+
 func _tick_shake(dt: float) -> void:
 	_shake_left -= dt
 	if _shake_left <= 0.0:
@@ -544,6 +711,7 @@ func _begin_step(placements: Dictionary) -> void:
 	_forget_lifted()  # a dropped card slides on from where the finger left it
 	_drop_missing(placements)
 	var landing: PackedInt32Array = PackedInt32Array()
+	var holders: Array[CardNode] = []  # cards whose compact mark changed and that do not move
 	for key: Variant in placements:
 		var uid: int = key
 		var p: Dictionary = placements[key]
@@ -551,10 +719,11 @@ func _begin_step(placements: Dictionary) -> void:
 		var rect: Rect2 = p["rect"]
 		var z: int = p["z"]
 		var pile: int = p["pile"]
+		var compact: bool = p.get("compact", false)
 		var node: CardNode = _nodes.get(uid)
 		if node == null:
 			node = _new_node(uid)
-			_set_target(node, card, rect, z, pile)
+			_set_target(node, card, rect, z, pile, compact)
 			_finish_node(node)
 			continue
 		var from: Vector2 = node.sprite.position - _half
@@ -562,9 +731,17 @@ func _begin_step(placements: Dictionary) -> void:
 		var moved: bool = from.distance_squared_to(rect.position) > _MOVE_EPS
 		var turned: bool = node.shown_up != up
 		var old_pile: int = node.pile
-		_set_target(node, card, rect, z, pile)
+		var mark_changed: bool = node.compact != compact
+		_set_target(node, card, rect, z, pile, compact)
+		if mark_changed:
+			# A card covered or uncovered in this step shows its whole face for the whole step
+			# and takes the cell of the step's end when it finishes (ARCH 9.3, 10.2).
+			node.shown_compact = false
+			_set_region(node)
 		if not moved and not turned:
 			node.sprite.z_index = z
+			if mark_changed:
+				holders.append(node)
 			continue
 		node.start = from
 		node.delay = 0.0
@@ -603,6 +780,22 @@ func _begin_step(placements: Dictionary) -> void:
 		leaving.sort_custom(_deals_before)
 		for i: int in leaving.size():
 			leaving[i].delay = float(i) * RUN_STAGGER_MS * 0.001
+	# A change of the mark alone is not a move. When the step moves something, the cards that
+	# only changed their mark wait in the full face until it ends; otherwise they change now.
+	if _moving.is_empty():
+		for node: CardNode in holders:
+			_finish_node(node)
+	else:
+		var step_end: float = 0.0
+		for node: CardNode in _moving:
+			step_end = maxf(step_end, node.delay + node.duration)
+		for node: CardNode in holders:
+			node.kind = 0
+			node.delay = 0.0
+			node.duration = step_end
+			node.t = 0.0
+			node.started = false
+			_moving.append(node)
 	_step_active = not _moving.is_empty()
 
 
@@ -616,13 +809,14 @@ func _apply_instant(placements: Dictionary) -> void:
 		var node: CardNode = _nodes.get(uid)
 		if node == null:
 			node = _new_node(uid)
-		_set_target(node, p["card"], p["rect"], p["z"], p["pile"])
+		_set_target(node, p["card"], p["rect"], p["z"], p["pile"], p.get("compact", false))
 		_finish_node(node)
 
 
 ## Ends every running and queued step, the shake and the outline. Each card ends where its
 ## last begun step put it. The queue is dropped.
 func _end_motion() -> void:
+	_finish_win_cards()
 	for node: CardNode in _moving:
 		_finish_node(node)
 	_moving.clear()
@@ -654,12 +848,14 @@ func _forget_lifted() -> void:
 
 
 func _wake() -> void:
-	if not is_processing() and (not _moving.is_empty() or _shake_left > 0.0 or _cue_left > 0.0 or (_hint_on and not _reduced)):
+	if not is_processing() and (not _moving.is_empty() or _shake_left > 0.0 or _cue_left > 0.0 or _win_cards or _win_fx_on
+			or (_hint_on and not _reduced)):
 		set_process(true)
 
 
 func _sleep_if_idle() -> void:
-	if _moving.is_empty() and _shake_left <= 0.0 and _cue_left <= 0.0 and not (_hint_on and not _reduced):
+	if (_moving.is_empty() and _shake_left <= 0.0 and _cue_left <= 0.0 and not _win_cards and not _win_fx_on
+			and not (_hint_on and not _reduced)):
 		set_process(false)
 
 
@@ -672,8 +868,9 @@ func _check_settled() -> void:
 # Cards ------------------------------------------------------------------------------
 
 
-func _set_target(node: CardNode, card: int, rect: Rect2, z: int, pile: int) -> void:
+func _set_target(node: CardNode, card: int, rect: Rect2, z: int, pile: int, compact: bool) -> void:
 	node.card = card
+	node.compact = compact
 	node.up = Card.is_up(card)
 	node.rect = rect
 	node.z = z
@@ -687,9 +884,11 @@ func _finish_node(node: CardNode) -> void:
 	node.t = 0.0
 	node.delay = 0.0
 	node.shown_up = node.up
+	node.shown_compact = node.compact
 	var sprite: Sprite2D = node.sprite
 	sprite.position = node.rect.position + _half
 	sprite.z_index = node.z
+	sprite.rotation = 0.0
 	sprite.scale = _unit
 	sprite.modulate.a = 1.0
 	sprite.visible = true
@@ -699,7 +898,16 @@ func _finish_node(node: CardNode) -> void:
 func _set_region(node: CardNode) -> void:
 	if _atlas == null:
 		return
-	node.sprite.region_rect = _atlas.region(Card.face(node.card) if node.shown_up else _BACK)
+	node.sprite.region_rect = _atlas.region(_cell_of(node))
+
+
+## The atlas cell a card shows: the back, its face, or at Large its compact face.
+func _cell_of(node: CardNode) -> int:
+	if not node.shown_up:
+		return _BACK
+	if node.shown_compact and _atlas.has_compact:
+		return CardAtlas.COMPACT_FIRST + Card.face(node.card)
+	return Card.face(node.card)
 
 
 func _new_node(uid: int) -> CardNode:
@@ -792,16 +1000,18 @@ func _rebuild_atlas() -> void:
 	var old: CardAtlas = _atlas
 	var old_half: Vector2 = _half
 	_scale = _pixel_scale()
-	var fresh: CardAtlas = CardAtlas.plan(_card_size, _scale)
+	var fresh: CardAtlas = CardAtlas.plan(_card_size, _scale, _look.size == CardLook.LARGE)
 	fresh.bake(_look, self)
 	bake_count += 1
+	_skip_dt = true
 	_atlas = fresh
 	_unit = fresh.unit()
 	_half = _card_size * 0.5
 	var texture: Texture2D = fresh.texture()
 	for node: CardNode in _nodes.values():
 		node.sprite.texture = texture
-		node.sprite.scale = _unit
+		if not _win_shown:
+			node.sprite.scale = _unit
 		# A card keeps its place; only the sprite's center moves with the cell size.
 		node.sprite.position += _half - old_half
 		_set_region(node)
@@ -876,6 +1086,7 @@ func _rebuild_table() -> void:
 		return
 	_table_scale = _pixel_scale()
 	table_draw_count += 1
+	_skip_dt = true
 	var lpx: Vector2i = Vector2i(ceili(_table_rect.size.x - 0.001), ceili(_table_rect.size.y - 0.001))
 	var fit: float = minf(_table_scale, minf(float(TABLE_MAX_PX) / float(lpx.x), float(TABLE_MAX_PX) / float(lpx.y)))
 	var px: Vector2i = Vector2i(maxi(1, ceili(float(lpx.x) * fit - 0.001)), maxi(1, ceili(float(lpx.y) * fit - 0.001)))

@@ -573,8 +573,10 @@ func test_settled_fires_once_for_the_deal_put_back_shake_and_win() -> void:
 	assert_true(Helper.drain(view))
 	assert_eq(counter.count, 3, "shake")
 	view.play_win()
+	assert_true(view.is_busy())
+	assert_true(Helper.drain(view, 5.0))
 	assert_eq(counter.count, 4, "win")
-	assert_false(view.is_busy())
+	view.stop_win()
 	view.set_reduced_motion(true)
 	view.shake(uids)
 	assert_true(view.is_busy(), "the outline shows for a moment")
@@ -738,13 +740,73 @@ func test_the_deal_flies_cards_from_the_stock() -> void:
 	assert_true(Helper.drain(view))
 
 
-func test_play_win_returns_at_once() -> void:
+func test_play_win_with_nothing_to_show_returns_at_once() -> void:
 	var view: TableView = _view()
 	var counter: Helper.Counter = _counting(view)
 	view.play_win()
 	assert_false(view.is_busy())
 	assert_eq(counter.count, 1)
 	view.stop_win()
+
+
+func _places(view: TableView, uids: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for uid: int in uids:
+		result[uid] = view.card_rect(uid)
+	return result
+
+
+func test_the_frame_after_a_bake_does_not_advance_an_animation() -> void:
+	var board: Board = _board()
+	var piles: Array[Rect2] = Helper.spider_piles()
+	var view: TableView = _view()
+	view.show_cards(Helper.placements(board, piles), false)
+	var next: Dictionary = Helper.placements(_moved(board), piles)
+	var look: CardLook = CardLook.new()
+	look.four_color = true
+	view.set_look(look)  # an atlas bake
+	view.show_cards(next, true)
+	var before: Dictionary = _places(view, next.keys())
+	view._process(0.5)  # the long frame after the bake
+	assert_eq(_places(view, next.keys()), before, "nothing jumped ahead")
+	assert_true(view.is_busy())
+	view._process(0.05)
+	assert_true(_places(view, next.keys()) != before, "the next frame advances it")
+	assert_true(Helper.drain(view))
+
+
+func test_a_table_bake_also_skips_one_frame() -> void:
+	var board: Board = _board()
+	var piles: Array[Rect2] = Helper.spider_piles()
+	var view: TableView = _view()
+	view.show_cards(Helper.placements(board, piles), false)
+	var next: Dictionary = Helper.placements(_moved(board), piles)
+	var look: CardLook = CardLook.new()
+	look.table = &"table_2"
+	view.set_look(look)  # a table bake only
+	assert_eq(view.table_draw_count, 2)
+	view.show_cards(next, true)
+	var before: Dictionary = _places(view, next.keys())
+	view._process(0.5)
+	assert_eq(_places(view, next.keys()), before)
+	assert_true(Helper.drain(view))
+
+
+func test_only_the_first_frame_after_a_bake_is_skipped() -> void:
+	var board: Board = _board()
+	var piles: Array[Rect2] = Helper.spider_piles()
+	var view: TableView = _view()
+	view.show_cards(Helper.placements(board, piles), false)
+	var look: CardLook = CardLook.new()
+	look.four_color = true
+	view.set_look(look)
+	view._process(0.5)
+	view.show_cards(Helper.placements(_moved(board), piles), true)
+	var frames: int = 0
+	while view.is_busy() and frames < 100:
+		view._process(0.05)
+		frames += 1
+	assert_true(frames <= 4, "a 150 ms step ends in 3 frames of 50 ms, not later: %d" % frames)
 
 
 func test_a_running_step_allocates_no_objects_per_frame() -> void:

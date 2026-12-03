@@ -9,6 +9,10 @@ extends SceneTree
 ##
 ## The table is drawn in a SubViewport of 904 x 2316 px, the cover's real size, with a 1080 x 2767 lpx view, so there are 0.837
 ## pixels per lpx, so the atlas is baked at the size the phone uses.
+##
+## Round B adds: render_cover_large_compact.png (a squeezed Large column with compact cards),
+## render_win_<style>_mid.png and _end.png (a frame of each style's win animation), and printed
+## bake numbers for the cover's Spider card and the largest card, at Normal and Large.
 
 const VIEWPORT: Vector2 = Vector2(1080.0, 2767.0)
 const SAFE: Rect2 = Rect2(0.0, 102.0, 1080.0, 2601.0)
@@ -18,6 +22,8 @@ var _view: TableView = null
 var _sub: SubViewport = null
 var _layout: TableLayout = null
 var _game: Game = null
+var _mode: StringName = &"spider_4"
+var _settled_at: int = -1
 var _look: CardLook = CardLook.new()
 
 
@@ -129,15 +135,135 @@ func _run() -> void:
 	probe.set_scene("idle")
 	for i: int in 120:
 		await process_frame
+
+	await _compact_shot()
+	await _win_shots(probe)
+	await _bake_numbers()
 	probe.set_scene("end")
 	quit(0)
 
 
 func _build_layout() -> void:
-	_layout = TableLayout.build(&"spider_4", VIEWPORT, SAFE, _look, false)
+	_layout = TableLayout.build(_mode, VIEWPORT, SAFE, _look, false)
 	_view.set_layout_rects(Rect2(Vector2.ZERO, VIEWPORT), _layout.pile_rects, _layout.card_size)
 	_view.set_slots(_layout.slots(_game.board))
 	_view.show_cards(_layout.placements(_game.board), false)
+
+
+## Spider 4 suits at Large with one long column (5 face down, 25 face up), so the cards below the
+## top eleven are squeezed and show the compact face (ARCH 9.3, 9.4).
+func _compact_shot() -> void:
+	var large: CardLook = CardLook.new()
+	large.size = CardLook.LARGE
+	_look = large
+	_view.set_look(large)
+	_mode = &"spider_4"
+	_build_layout()
+	var board: Board = Board.new(_mode)
+	var deck: PackedInt32Array = Deal.deck(_mode)
+	var column: PackedInt32Array = PackedInt32Array()
+	for i: int in 5:
+		column.append(deck[i])
+	for i: int in 25:
+		column.append(deck[(i % 4) * 13 + (12 - i % 13)] | Card.UP)
+	board.set_pile(1, column)
+	var taken: Dictionary = {}
+	for card: int in column:
+		taken[Card.uid(card)] = true
+	var rest: int = 0
+	for card: int in deck:
+		if taken.has(Card.uid(card)):
+			continue
+		if rest < 9:
+			board.put(0, card)  # the stock
+		elif rest < 33:
+			board.put(2 + (rest - 9) % 9, card | Card.UP)
+		else:
+			break
+		rest += 1
+	var placements: Dictionary = _layout.placements(board)
+	var compact: int = 0
+	for entry: Dictionary in placements.values():
+		compact += 1 if entry["compact"] else 0
+	print("compact cards in the long column: %d" % compact)
+	_view.set_slots(_layout.slots(board))
+	_view.show_cards(placements, false)
+	await _frames(4)
+	_shot("render_cover_large_compact.png")
+	_look = CardLook.new()
+	_view.set_look(_look)
+	_build_layout()
+	await _frames(2)
+
+
+## One mid flight frame and one finished frame of each style's win, on a Klondike deal (52
+## cards), with the frame times and draw calls of the win.
+func _win_shots(probe: PerfProbe) -> void:
+	_game = Game.create(&"klondike_1", 1)
+	_mode = &"klondike_1"
+	for style: StringName in CardLook.STYLES:
+		var look: CardLook = CardLook.new()
+		look.style = style
+		_look = look
+		_view.set_look(look)
+		_build_layout()
+		await _frames(4)
+		probe.set_scene("win")
+		_settled_at = -1
+		var started: int = Time.get_ticks_msec()
+		_view.settled.connect(func() -> void: _settled_at = Time.get_ticks_msec() - started, CONNECT_ONE_SHOT)
+		_view.play_win()
+		await create_timer(1.0).timeout
+		_shot("render_win_%s_mid.png" % style)
+		await create_timer(2.2).timeout
+		_shot("render_win_%s_end.png" % style)
+		var calls: int = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		print("win %s: settled after %d ms, %d draw calls in the frame, %d particles" % [style, _settled_at, calls, WinPlan.particle_count(style)])
+		await create_timer(2.0).timeout
+		_view.stop_win()
+		await _frames(2)
+	_game = Game.create(&"spider_4", 4417)
+	_mode = &"spider_4"
+	_look = CardLook.new()
+	_view.set_look(_look)
+	_build_layout()
+	await _frames(2)
+
+
+## Atlas size and bake time at Normal and Large, for the cover's Spider card and for the largest
+## card of ARCH 12.1 (Klondike on the inner screen, 212 x 297 lpx at 0.907, 192 x 268 px). The bake
+## time is the draw commands; the frame time is the whole frame that bakes, the GPU included.
+func _bake_numbers() -> void:
+	var cases: Array[Array] = [
+		["cover Spider card", Vector2(100.0, 140.0), 0.837, Rect2(0.0, 0.0, 1080.0, 2767.0)],
+		["largest card", Vector2(212.0, 297.0), 0.907, Rect2(0.0, 0.0, 1998.0, 2400.0)],
+	]
+	for entry: Array in cases:
+		var sub: SubViewport = SubViewport.new()
+		var table: Rect2 = entry[3]
+		sub.size = Vector2i(table.size * float(entry[2]))
+		sub.size_2d_override = Vector2i(table.size)
+		sub.size_2d_override_stretch = true
+		sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(sub)
+		var view: TableView = TableView.new()
+		sub.add_child(view)
+		view.pixel_scale_override = entry[2]
+		var piles: Array[Rect2] = [Rect2(Vector2(20.0, 200.0), entry[1])]
+		for size: int in [CardLook.NORMAL, CardLook.LARGE, CardLook.NORMAL, CardLook.LARGE]:
+			var look: CardLook = CardLook.new()
+			look.size = size
+			var t0: int = Time.get_ticks_usec()
+			view.set_look(look)
+			view.set_layout_rects(table, piles, entry[1])
+			await process_frame
+			var frame_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+			var atlas: CardAtlas = view.atlas()
+			print("%s, size %d: atlas %dx%d px (%.1f MB), card %dx%d px, draw commands %.1f ms, frame %.1f ms, table %.1f ms" % [
+				entry[0], size, atlas.size_px.x, atlas.size_px.y, float(atlas.bytes()) / 1048576.0,
+				atlas.card_px.x, atlas.card_px.y, float(atlas.bake_usec) / 1000.0, frame_ms, float(view.table_bake_usec) / 1000.0])
+		sub.queue_free()
+		await process_frame
 
 
 func _positions() -> Dictionary:

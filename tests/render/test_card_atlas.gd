@@ -30,7 +30,7 @@ func test_every_card_the_back_and_every_mark_has_its_own_cell() -> void:
 		for cell: int in cells:
 			assert_false(seen.has(cell), "cell %d used twice at %s" % [cell, entry])
 			seen[cell] = true
-			assert_true(cell >= 0 and cell < CardAtlas.COLUMNS * CardAtlas.ROWS)
+			assert_true(cell >= 0 and cell < atlas.columns * atlas.rows)
 			var region: Rect2 = atlas.region(cell)
 			assert_true(Rect2(Vector2.ZERO, Vector2(atlas.size_px)).encloses(region), "cell %d inside the texture at %s" % [cell, entry])
 			assert_eq(region.size, Vector2(atlas.card_px))

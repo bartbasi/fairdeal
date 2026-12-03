@@ -40,9 +40,12 @@ static func spider_slots() -> PackedInt32Array:
 	return slots
 
 
+## Lays the view out, then lets the frame after the bake pass, as the real game does (ARCH 10.2),
+## so the test's own frames count from the first one.
 static func setup(view: TableView) -> void:
 	view.set_layout_rects(TABLE, spider_piles(), CARD)
 	view.set_slots(spider_slots())
+	view._process(0.0)
 
 
 ## Placements for a board of any game whose piles 1 to 10 are columns fanned by hand: each
