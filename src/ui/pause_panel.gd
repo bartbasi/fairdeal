@@ -15,6 +15,8 @@ static func open(app_root: App, screen: PlayScreen) -> PausePanel:
 	panel.app = app_root
 	panel.play = screen
 	panel.add_title(Texts.PAUSED)
+	# RULES 21.4.5: the deal in its full form, whatever form the top bar uses. It may wrap here.
+	panel.add_text(Texts.full_deal_line(screen.game.mode, screen.game.daily != "", screen.game.deal, screen.deal_tag()), true)
 	panel.add_button(Texts.RESUME, UiTheme.PRIMARY_BUTTON, panel.close)
 	panel.add_button(Texts.RESTART_DEAL, &"", screen.ask_restart)
 	panel.add_button(Texts.END_BUTTON, &"", screen.ask_end_game)

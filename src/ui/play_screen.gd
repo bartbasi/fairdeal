@@ -40,6 +40,9 @@ var _changes: int = 0                 ## counts every change of the board
 var _no_moves_for: int = -1          ## the position (by _changes) the no moves panel was shown for
 var _checked_for: int = -1           ## the position whose no moves check has run
 var _check_for: int = -1             ## the position a waiting no moves check was asked for
+var _portrait_form: int = 0         ## the form of the deal line in use, an index into Texts.portrait_forms (RULES 21.3.6)
+var _mode_form: int = 0             ## landscape: the form of the mode line, an index into Texts.mode_forms
+var _deal_form: int = 0             ## landscape: the form of the deal line, an index into Texts.deal_forms
 var _probe_scene: String = ""        ## the probe scene the one pending settled connection ends
 var _end_opened: bool = false
 var _ended: bool = false             ## End game was chosen: the game is over and counted
@@ -152,6 +155,7 @@ func apply_layout(window: Vector2, safe: Rect2) -> void:
 	view.set_layout_rects(Rect2(Vector2.ZERO, window), layout.pile_rects, layout.card_size)
 	_refresh(false)
 	hud.place(layout)
+	choose_deal_forms()
 	_update_hud()
 	if hint_move > 0:
 		_show_hint(hint_move)
@@ -168,6 +172,8 @@ func _on_settings_changed(old: Settings) -> void:
 	if old == null or old.card_size != now.card_size or old.left_handed != now.left_handed:
 		apply_layout(_window, _safe)
 	else:
+		if old.high_contrast != now.high_contrast:
+			choose_deal_forms()   # a heavier weight is wider (RULES 21.3.6)
 		_update_hud()
 
 
@@ -215,21 +221,49 @@ func _update_hud() -> void:
 	hud.set_buttons(game.can_undo(), over, _task_kind == &"hint", _task_kind == &"check", can_finish)
 	var score: String = "Score %d   Moves %d" % [game.score(), game.move_count()]
 	var time: String = Texts.time_text(game.active_ms) if app.settings.show_timer else ""
-	var title: String = Texts.mode_name(game.mode)
-	if game.daily != "":
-		title = "Daily: " + title
 	var counters: PackedStringArray = _counters(can_finish)
-	var deal_text: String = Texts.deal_text(game.deal, deal_tag(), layout.landscape)
+	var daily: bool = game.daily != ""
 	if layout.landscape:
 		var extra: PackedStringArray = PackedStringArray()
 		if time != "":
 			extra.append(time)
 		extra.append_array(counters)
-		hud.set_info(PackedStringArray([title, deal_text, score]), "\n".join(extra))
+		var mode_line: String = Texts.mode_forms(game.mode, daily)[_mode_form]
+		var deal_line: String = Texts.deal_forms(game.deal, deal_tag())[_deal_form]
+		hud.set_info(PackedStringArray([mode_line, deal_line, score]), "\n".join(extra))
 	else:
 		if time != "":
 			score += "   " + time
-		hud.set_info(PackedStringArray(["%s, %s" % [title, deal_text], score]), "   ".join(counters))
+		var line: String = Texts.portrait_forms(game.mode, daily, game.deal, deal_tag())[_portrait_form]
+		hud.set_info(PackedStringArray([line, score]), "   ".join(counters))
+
+
+## RULES 21.3.6: picks the form of the deal line for this layout, look and game. Called when a game opens
+## and each time the HUD is laid out for a new window size or a new look, and never when Finish shows or
+## hides. The deal line never wraps and nothing in the HUD moves or shrinks to make room for it.
+func choose_deal_forms() -> void:
+	if game == null or hud == null or layout == null:
+		return
+	var daily: bool = game.daily != ""
+	var tag: StringName = deal_tag()
+	var width: float = hud.deal_line_width
+	if layout.landscape:
+		_mode_form = first_fit(Texts.mode_forms(game.mode, daily), width)
+		_deal_form = first_fit(Texts.deal_forms(game.deal, tag), width)
+	else:
+		_portrait_form = first_fit(Texts.portrait_forms(game.mode, daily, game.deal, tag), width)
+
+
+## The index of the first of `forms` (longest first) whose width fits `width`, else the last. The width is
+## measured as the label measures it: the HUD label's own font and size, by Godot's text measure. The App's
+## theme is read, which is the theme the label gets, so a screen outside the tree measures the same.
+func first_fit(forms: PackedStringArray, width: float) -> int:
+	var font: Font = app.theme.get_font(&"font", UiTheme.HUD_LABEL)
+	var font_size: int = app.theme.get_font_size(&"font_size", UiTheme.HUD_LABEL)
+	for i: int in forms.size():
+		if font.get_string_size(forms[i], HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= width:
+			return i
+	return forms.size() - 1
 
 
 ## The mode's own counters (ARCH 10.3.1): the stock, Spider's runs and deals, TriPeaks' run, and

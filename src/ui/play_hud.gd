@@ -34,6 +34,9 @@ var message_label: Label = null
 ## The room left in the spare rect for the coffee button, in the same coordinates.
 var free_spare: Rect2 = Rect2()
 var info_rect: Rect2 = Rect2()
+## The width the deal line must fit (RULES 21.3.6). Portrait: the label's width while Finish shows, whether
+## Finish shows now or not. Landscape: the label's width, which Finish never takes from.
+var deal_line_width: float = 0.0
 
 var _landscape: bool = false
 var _left: bool = false
@@ -173,11 +176,12 @@ func place(layout: TableLayout) -> void:
 		_set_rect(finish_button, finish)
 		var from: float = (menu.end.x if not _left else top.position.x + MARGIN) + (GAP if not _left else 0.0)
 		var to: float = (top.end.x - MARGIN) if not _left else menu.position.x - GAP
+		var narrow_from: float = finish.end.x + GAP if _left else from
+		var narrow_to: float = to if _left else finish.position.x - GAP
+		deal_line_width = narrow_to - narrow_from
 		if finish_button.visible:
-			if _left:
-				from = finish.end.x + GAP
-			else:
-				to = finish.position.x - GAP
+			from = narrow_from
+			to = narrow_to
 		info_rect = Rect2(from, top.position.y, to - from, top.size.y)
 		for i: int in buttons.size():
 			_set_rect(buttons[i], Rect2(strip.position.x + float(i) * (touch + GAP), strip.position.y + (strip.size.y - touch) / 2.0, touch, touch))
@@ -190,6 +194,7 @@ func place(layout: TableLayout) -> void:
 		_set_rect(menu_button, menu)
 		_set_rect(finish_button, finish)
 		info_rect = Rect2(top.position.x, top.position.y + touch + GAP, top.size.x, top.size.y - touch - GAP)
+		deal_line_width = info_rect.size.x
 		for i: int in buttons.size():
 			_set_rect(buttons[i], Rect2(strip.position.x, strip.position.y + float(i) * (touch + GAP), strip.size.x, touch))
 		if layout.spare.size != Vector2.ZERO:

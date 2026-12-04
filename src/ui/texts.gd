@@ -176,6 +176,41 @@ static func deal_text(deal: int, tag: StringName, capital: bool = false) -> Stri
 	return "%s %d%s" % ["Deal" if capital else "deal", deal, tag_text(tag)]
 
 
+## RULES 21.3.2, 21.3.6: the words put in front of a daily deal's mode.
+const DAILY_PREFIX: String = "Daily: "
+
+
+## RULES 21.3.2: the full form of the deal line, "Daily: Klondike Draw 1, deal 372533 (Harder)". Pause
+## shows it always (21.4.5).
+static func full_deal_line(mode: StringName, daily: bool, deal: int, tag: StringName) -> String:
+	return "%s, %s" % [mode_line(mode, daily), deal_text(deal, tag)]
+
+
+## The mode, with "Daily: " in front of a daily deal's.
+static func mode_line(mode: StringName, daily: bool) -> String:
+	return (DAILY_PREFIX if daily else "") + mode_name(mode)
+
+
+## RULES 21.3.6, portrait: the forms of the first line of the top bar, longest first. A shorter form
+## only drops words from the front. For a deal that is not a daily the first two are the same.
+static func portrait_forms(mode: StringName, daily: bool, deal: int, tag: StringName) -> PackedStringArray:
+	return PackedStringArray([
+		full_deal_line(mode, daily, deal, tag),
+		full_deal_line(mode, false, deal, tag),
+		deal_text(deal, tag, true),
+	])
+
+
+## RULES 21.3.6, landscape: the forms of the mode line, longest first.
+static func mode_forms(mode: StringName, daily: bool) -> PackedStringArray:
+	return PackedStringArray([mode_line(mode, daily), mode_line(mode, false)])
+
+
+## RULES 21.3.6, landscape: the forms of the deal line, longest first. The last resort drops "Deal ".
+static func deal_forms(deal: int, tag: StringName) -> PackedStringArray:
+	return PackedStringArray([deal_text(deal, tag, true), "%d%s" % [deal, tag_text(tag)]])
+
+
 ## The tag after a deal number, with its leading space. Empty for any other tag.
 static func tag_text(tag: StringName) -> String:
 	match tag:
