@@ -19,6 +19,7 @@ Changes since hard stop A:
 - 2026-12-03, after the first QA round (docs/reviews/qa-2026-12-03.md): 10.4.2 now names the Spider exception that 10.3.7 item 3 always meant, so the two agree (QA L1); the build already follows it. 4.2.3 and 8.1.3 stand as written for the Draw 3 waste fan (QA M1). 18.2 gains a line on what to expect from the check and hints in Spider 4 suits. No rule of play changed.
 - 2026-12-03: Bart answered every question of 0.5 as recommended. They moved to 0.4 in the same order: 0.5.1 to 0.5.6 are now 0.4.2 to 0.4.7, and a citation of an old number means the new one. 20.3.4 now states the approved status and the blind check that gates release. New 0.4.8 and 21.8: About's offline text names all three buttons that open another app. 18.1's note to the ui-engineer, 20.1.2, 20.6.4 and 21.4.4 point to the new numbers. LATER.md is brought in line. No rule of play changed.
 - 2026-12-03, answering the architect's ARCH 16 Q18 to Q20: 18.1 now builds its list of modes with levels from the library, and leaves both level paragraphs out when no mode has levels (Q18). New 20.6.5: the deal number dialog shows no level (Q19). 20.10.3 and 20.10.5 now say the same thing: the level tool writes no levels for a mode under the floor, and a file holding levels that break the floor is damaged (Q20). 20.3.1 says a mode shows levels when its library holds them. 20.3.4 names the build the blind check is played on and says that taking a mode's levels away is a data change only. No rule of play changed.
+- 2026-12-03, after QA round two (docs/reviews/qa-2026-12-03-levels.md, M2): the play screen's deal line never wraps. New 21.3.6 gives its shorter forms, in a fixed order, measured against the room it has while Finish shows. New 20.6.6 and 21.4.5: Pause always shows the deal in full. 21.3.2 points to 21.3.6. No rule of play changed.
 
 ### 0.1 Decisions the brief asked for
 
@@ -1274,6 +1275,8 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 **20.6.5** The deal number dialog (ARCH 3.5) shows no level. Once a valid number is typed, it shows only the winnable or random line of 2.5. The level shows on the play screen as soon as the deal starts (20.6.1). Reason: the dialog answers one question, whether the number is winnable, and a player who wants a level picks it on the game card (20.4).
 
+**20.6.6** When the play screen's deal line is too long for its room, it uses a shorter form (21.3.6). Every form keeps the deal number and its tag, so the level stays readable on the play screen for the whole game. Pause always shows the full form (21.4.5).
+
 ### 20.7 The daily deal
 
 **20.7.1** A daily deal's level is whatever that day's deal has (16.12). It is shown (20.6). It is never filtered: the level choice never changes which deal is the daily.
@@ -1335,7 +1338,7 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 
 **21.3.1** Buttons: "Menu" (opens Pause), "Undo", "Hint 20" (10.1.4), "Can I still win? 20" (11.3), and "Finish" while auto-complete is offered (12.2.1). While a hint is being worked out its button reads "Looking". While a check runs its button reads "Checking". (The build uses "Looking" for both. "Checking" matches the check's own answers, 11.2.)
 
-**21.3.2** The deal line: "{Mode}, {deal}" in portrait. In landscape, "{Mode}" and "Deal 4417 (Harder)" on two lines. A daily deal puts "Daily: " in front of the mode, for example "Daily: FreeCell, deal 902 (Easier)".
+**21.3.2** The deal line: "{Mode}, {deal}" in portrait. In landscape, "{Mode}" and "Deal 4417 (Harder)" on two lines. A daily deal puts "Daily: " in front of the mode, for example "Daily: FreeCell, deal 902 (Easier)". This is the full form. When it does not fit, 21.3.6 picks a shorter one.
 
 **21.3.3** The score line: "Score N   Moves N", then the time, for example "4:07", only while Show timer is on (19.7.4).
 
@@ -1347,6 +1350,34 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 
 **21.3.5** Messages on the play screen keep their rules: 5.4.2, 6.4.9, 8.1.5, 10.3.3, 10.3.5, 11.2.
 
+**21.3.6** Shorter forms of the deal line. The deal line never wraps, and nothing in the HUD moves or shrinks to make room for it. The play screen shows the first form in the list below that fits.
+
+Portrait, the first line of the top bar:
+1. The full form of 21.3.2: "Daily: Klondike Draw 1, deal 372533 (Harder)".
+2. Without "Daily: ": "Klondike Draw 1, deal 372533 (Harder)". For a deal that is not a daily, this is the same as form 1.
+3. The last resort, the landscape deal line: "Deal 372533 (Harder)". No mode and no "Daily: ".
+
+Landscape, the side column, each line on its own:
+- The mode line: "Daily: Klondike Draw 1", or else "Klondike Draw 1".
+- The deal line: "Deal 372533 (Harder)", or else, as the last resort, "372533 (Harder)".
+
+Rules for every form:
+- A shorter form only drops words from the front. The deal number and its tag, "(Easier)", "(Harder)" or "(Random)", are always shown whole (3.1.5, 20.6.1).
+- A form fits when its width, drawn in the label's own font and size, is at most the label's width.
+- In portrait the width used is the label's width while Finish shows (12.2.1), whether Finish shows now or not. In landscape Finish takes no room from the label.
+- The form is chosen when the play screen opens a game, and again each time it lays the HUD out for a new window size or a new look (a fold, an unfold, a rotation, a High contrast switch). It is never chosen again when Finish shows or hides, or for any other reason during a game.
+
+Why one width, the narrow one: Finish shows near the end of a game. If the words changed when it appeared, the top bar would change at the moment the player is about to win, which looks like a mistake. With one width the top bar says the same thing for the whole game on a given screen, and a test checks one width per layout. The cost is small. On the Fold5 cover, a daily with a level drops "Daily: " for the whole game, and a random Klondike deal with a wide six digit number can drop to "Deal N (Random)".
+
+Why measured, not a fixed form for the cover: the layout follows the window's size, not the phone (CLAUDE.md), so the game does not know it is on a cover screen. Measuring also covers High contrast, whose heavier weight makes every line a little wider, and any safe area.
+
+Why these forms in this order: "Daily: " is the least needed word during play. The player chose the daily, and its end screen shows the daily streak. The mode comes next: the cards on the table show the game, and Pause names it in full (21.4.5). The number and the level are what the player may want to note or share, so they are never dropped.
+
+What must hold, for tests:
+- For every mode, daily or not, with each tag it can have, in both layouts, at the cover and inner sizes, with High contrast on and off: the form shown fits, and it is the first form in its list that fits.
+- The last resort fits in the worst case: the widest six digit number the font can draw (a number never starts with 0; with Outfit today that is 400000) followed by its widest tag, "(Random)". Measured by summing Outfit's advance widths at the HUD's size of 38, with no kerning: "Deal 400000 (Random)" is about 414 lpx at the High contrast weight, against 420 in the side column and 710 in the cover's top bar with Finish showing.
+- Showing or hiding Finish never changes the deal line's text.
+
 ### 21.4 Pause
 
 **21.4.1** Title "Paused". The rows, top to bottom: "Resume", "Restart deal", "End game", "Info", "Settings", "Main menu", then the quiet "Buy me a coffee" row (CLAUDE.md, 2026-11-08). Back is the same as Resume.
@@ -1356,6 +1387,8 @@ Added 2026-12-03. The words on the menus, the play screen, Pause and the end scr
 **21.4.3** Main menu saves the game and goes to the front door. The game stays in progress (14.1.5), and the Continue card on the game choice brings it back. It needs no confirm, because nothing ends.
 
 **21.4.4** End game ends the game as in 14.1.2, after the confirm of 14.1.3 when the game was started, then shows the end screen (14.1.7, 21.7). It replaces the playbook's default "New game" row (0.4.7): the end screen's Next deal is the new game, and it also offers "Show me how".
+
+**21.4.5** Under the title "Paused", Pause shows the deal in its full form (21.3.2), for example "Daily: Klondike Draw 1, deal 372533 (Harder)". It may wrap to a second line there. It is the one place during a game where the mode and "Daily: " always show, whatever form the top bar uses (21.3.6).
 
 ### 21.5 Confirms
 
