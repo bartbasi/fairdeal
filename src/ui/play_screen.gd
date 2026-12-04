@@ -175,8 +175,15 @@ func _on_settings_changed(old: Settings) -> void:
 ## because an overlay was open is made when the last one closes (QA L4).
 func _on_overlay_changed() -> void:
 	_update_coffee()
-	if game != null and not app.overlay_open() and _checked_for != _changes and app.top_page() == self:
+	if game != null and not app.overlay_open() and _checked_for != _changes and not _page_above():
 		_check_no_moves_when_settled()
+
+
+## True while this screen is not the page the player sees: a page is above it, or Pause is on its way to
+## one (open_page_from_pause closes Pause first, with this screen still on top). The no moves panel waits
+## for the player to be back on the play screen (QA round two, L1).
+func _page_above() -> bool:
+	return _pause_page_open or _replay_open or app.top_page() != self
 
 
 ## The coffee button hides while any overlay, dialog or end screen is open, and when the game is
@@ -756,7 +763,7 @@ func _on_settled_for_check() -> void:
 func check_no_moves() -> void:
 	if game == null or game.is_won() or _ended or _no_moves_for == _changes:
 		return
-	if app.overlay_open():
+	if app.overlay_open() or _page_above():
 		return   # the position stays unchecked: the overlay closing checks it (_on_overlay_changed)
 	_checked_for = _changes
 	if not Rules.legal_moves(game.board).is_empty():

@@ -560,3 +560,35 @@ func test_the_level_paragraphs_come_only_with_levels_and_the_other_line_only_wit
 	var every: Array[StringName] = []
 	every.append_array(Modes.ALL)
 	assert_eq(InfoText.level_paragraphs(every).size(), 1)
+
+
+# M1 of QA round two: a slide on the level row ------------------------------------------------------
+
+
+## The level row's buttons are the same TapButtons as the mode row's. A slide on one is no tap, so the
+## saved choice stays. The toggle itself (no pressed look after the slide) is checked in a real scene
+## tree by tests/ui/row_frames.gd, which tests/ui/test_row_buttons.gd runs.
+func test_a_slide_on_a_level_button_leaves_the_saved_choice() -> void:
+	var app: App = _app()
+	var choice: GameChoice = _choice(app)
+	var harder: TapButton = (choice.level_buttons[&"freecell"] as Dictionary)[&"harder"]
+	assert_eq(app.level_choice(&"freecell"), &"any")
+	for by: Vector2 in [Vector2(80.0, 0.0), Vector2(0.0, 40.0)]:
+		harder._gui_input(_press(true, Vector2(10.0, 30.0)))
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = Vector2(10.0, 30.0) + by
+		motion.relative = by
+		harder._gui_input(motion)
+		harder._gui_input(_press(false, Vector2(10.0, 30.0) + by))
+		harder._pressed()
+		assert_eq(app.level_choice(&"freecell"), &"any", "slide %s" % by)
+	harder.tapped.emit()
+	assert_eq(app.level_choice(&"freecell"), &"harder", "a tap picks it")
+
+
+func _press(down: bool, at: Vector2) -> InputEventMouseButton:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	return event
