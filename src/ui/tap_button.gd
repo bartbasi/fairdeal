@@ -53,12 +53,19 @@ func _gui_input(event: InputEvent) -> void:
 			_tap_ok = false
 		else:
 			_tap_ok = _down and _scroller == null and _travel < DEADZONE and _scroll_now() == _scroll_at
+			if not _tap_ok:
+				# Not a tap, so the lift must change nothing: no toggle flip, no pressed look.
+				# This runs before the button's own handling of the lift.
+				_let_go()
 			_down = false
 			_scroller = null
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and _down:
 		_travel = maxf(_travel, motion.position.distance_to(_down_at))
+		if _travel >= DEADZONE:
+			# A slide in any direction ends the press at once, as a scroll does.
+			_let_go()
 		_drag_list(motion.relative.y)
 
 
@@ -95,7 +102,8 @@ func _drag_list(dy: float) -> void:
 	_scroller.scroll_vertical = roundi(_scroll_pos)
 
 
-## Drops the press, so the button stops drawing as pressed and the lift is no tap.
+## Drops the press, so the button stops drawing as pressed and the lift is no tap. A toggle button
+## keeps the state it had: only a clean tap changes a choice.
 func _let_go() -> void:
 	if disabled:
 		return
