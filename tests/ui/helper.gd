@@ -155,3 +155,36 @@ static func library() -> DealLibrary:
 	if _library == null:
 		_library = DealLibrary.load_from()
 	return _library
+
+
+## A small fixture library under `root` (a user:// folder the caller removes): `size` deals in every
+## mode, deal numbers of the form 100 x (mode number + 1) + i + 1, half of them a daily list. `levels` maps
+## a mode to true when the fixture gives it levels: letters "e" on i % 5 of 0 or 2 and "h" elsewhere
+## (8 Easier and 12 Harder at size 20, both over the floor). A mode not named has no levels. No lines
+## files, so "Show me how" cannot play a fixture deal. A test asks the fixture, never the shipped data.
+static func fixture_library(root: String, levels: Dictionary, size: int = 20) -> DealLibrary:
+	for i: int in Modes.ALL.size():
+		var mode: StringName = Modes.ALL[i]
+		var folder: String = root.path_join(String(mode))
+		DirAccess.make_dir_recursive_absolute(folder)
+		var deals: Array[int] = []
+		var letters: String = ""
+		for k: int in size:
+			deals.append(100 * (i + 1) + k + 1)
+			letters += "e" if (k % 5 == 0 or k % 5 == 2) else "h"
+		var file: FileAccess = FileAccess.open(folder.path_join("deals.json"), FileAccess.WRITE)
+		file.store_string(JSON.stringify({"format": 2, "mode": String(mode), "daily_count": size >> 1, "deals": deals,
+				"levels": letters if levels.get(mode, false) else ""}))
+		file.close()
+	return DealLibrary.load_from(root)
+
+
+## Removes a fixture library made by fixture_library().
+static func remove_fixture(root: String) -> void:
+	if not DirAccess.dir_exists_absolute(root):
+		return
+	for sub: String in DirAccess.get_directories_at(root):
+		for file_name: String in DirAccess.get_files_at(root.path_join(sub)):
+			DirAccess.remove_absolute(root.path_join(sub).path_join(file_name))
+		DirAccess.remove_absolute(root.path_join(sub))
+	DirAccess.remove_absolute(root)

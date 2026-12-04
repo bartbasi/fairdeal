@@ -19,6 +19,8 @@ var mode_buttons: Dictionary = {}      # mode id to its ChoiceButton
 var winnable_buttons: Dictionary = {}  # game id to its TapButton
 var random_buttons: Dictionary = {}    # game id to its TapButton
 var number_buttons: Dictionary = {}    # game id to its TapButton
+var level_boxes: Dictionary = {}       # game id to the VBoxContainer of its level row and line
+var level_buttons: Dictionary = {}     # game id to {choice id: its TapButton}
 var back_button: TapButton = null
 
 var _ground: Panel = null
@@ -91,6 +93,8 @@ func refresh() -> void:
 	winnable_buttons.clear()
 	random_buttons.clear()
 	number_buttons.clear()
+	level_boxes.clear()
+	level_buttons.clear()
 	if app.has_game():
 		_build_continue()
 	_build_daily()
@@ -147,7 +151,7 @@ func _build_continue() -> void:
 	var box: VBoxContainer = _card()
 	var game: Game = app.game
 	_label(box, Texts.GAME_IN_PROGRESS, UiTheme.HEADING)
-	_label(box, "%s, %s" % [Texts.mode_name(game.mode), Texts.deal_text(game.deal, not app.library.has(game.mode, game.deal))])
+	_label(box, "%s, %s" % [Texts.mode_name(game.mode), Texts.deal_text(game.deal, app.deal_tag(game.mode, game.deal))])
 	_label(box, "Score %d, %d moves" % [game.score(), game.move_count()], UiTheme.CAPTION)
 	continue_button = _button(box, Texts.CONTINUE, UiTheme.PRIMARY_BUTTON, app.continue_game)
 
@@ -165,7 +169,7 @@ func _build_daily() -> void:
 		var texts: VBoxContainer = VBoxContainer.new()
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(texts)
-		_label(texts, Texts.mode_name(mode))
+		_label(texts, Texts.mode_with_level(mode, daily_level(mode)))
 		var state: Dictionary = daily_state(mode)
 		daily_states[mode] = state["text"]
 		_label(texts, state["text"], UiTheme.CAPTION)
@@ -186,6 +190,11 @@ func daily_state(mode: StringName) -> Dictionary:
 	if result["state"] == "won":
 		return {"text": "%s, score %d" % [Texts.WON, result["score"]], "button": Texts.PLAY_AGAIN}
 	return {"text": Texts.PLAYED, "button": Texts.PLAY_AGAIN}
+
+
+## RULES 20.6.4: the level of today's daily deal in the mode, &"" for a mode without levels.
+func daily_level(mode: StringName) -> StringName:
+	return app.library.level_of(mode, app.library.daily_deal(mode, app.today()))
 
 
 func _on_daily(mode: StringName, resume: bool) -> void:
@@ -216,6 +225,7 @@ func _build_game(game_id: StringName) -> void:
 			choice.tapped.connect(func() -> void: select_mode(mode))
 			row.add_child(choice)
 			mode_buttons[mode] = choice
+	_build_level_row(box, game_id)
 	winnable_buttons[game_id] = _button(box, Texts.NEW_WINNABLE, UiTheme.PRIMARY_BUTTON,
 			func() -> void: app.request_winnable(selected_mode(game_id)))
 	_label(box, Texts.WINNABLE_NOTE, UiTheme.CAPTION)
@@ -224,6 +234,49 @@ func _build_game(game_id: StringName) -> void:
 	_label(box, Texts.RANDOM_NOTE, UiTheme.CAPTION)
 	number_buttons[game_id] = _button(box, Texts.TYPE_NUMBER, &"",
 			func() -> void: app.open_number_dialog(selected_mode(game_id)))
+
+
+## RULES 20.4.1: Any, Easier, Harder, and the line of RULES 20.1.6 under them. It shows only while the
+## mode picked on the card has levels.
+func _build_level_row(box: VBoxContainer, game_id: StringName) -> void:
+	var holder: VBoxContainer = VBoxContainer.new()
+	holder.add_theme_constant_override(&"separation", GAP / 2)
+	box.add_child(holder)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", GAP / 2)
+	holder.add_child(row)
+	var group: ButtonGroup = ButtonGroup.new()
+	var by_choice: Dictionary = {}
+	for choice_id: StringName in Progress.CHOICES:
+		var choice: TapButton = TapButton.new()
+		choice.theme_type_variation = UiTheme.CHOICE_BUTTON
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.text = Texts.level_name(choice_id)
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.tapped.connect(func() -> void: select_level(game_id, choice_id))
+		row.add_child(choice)
+		by_choice[choice_id] = choice
+	_label(holder, Texts.LEVEL_NOTE, UiTheme.CAPTION)
+	level_boxes[game_id] = holder
+	level_buttons[game_id] = by_choice
+	show_level_row(game_id)
+
+
+## Shows or hides a card's level row for the mode now picked on it, and presses that mode's own choice.
+func show_level_row(game_id: StringName) -> void:
+	var mode: StringName = selected_mode(game_id)
+	var has_levels: bool = app.library.has_levels(mode)
+	(level_boxes[game_id] as VBoxContainer).visible = has_levels
+	var chosen: StringName = app.level_choice(mode)
+	var by_choice: Dictionary = level_buttons[game_id]
+	for choice_id: StringName in by_choice:
+		(by_choice[choice_id] as TapButton).button_pressed = has_levels and choice_id == chosen
+
+
+## A tap on the level row (RULES 20.4.5): stored and saved by the App, nothing else happens.
+func select_level(game_id: StringName, choice: StringName) -> void:
+	app.set_level_choice(selected_mode(game_id), choice)
 
 
 ## The mode a game card is set to: the last one picked while the app ran, else its first.
@@ -236,4 +289,7 @@ func selected_mode(game_id: StringName) -> StringName:
 
 
 func select_mode(mode: StringName) -> void:
-	app.chosen_modes[Modes.game_of(mode)] = mode
+	var game_id: StringName = Modes.game_of(mode)
+	app.chosen_modes[game_id] = mode
+	if level_boxes.has(game_id):
+		show_level_row(game_id)

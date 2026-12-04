@@ -215,7 +215,7 @@ func _say(text: String) -> void:
 func _update_info() -> void:
 	var done: int = replay.position() if replay != null else 0
 	var total: int = replay.length() if replay != null else 0
-	var title: String = "%s, %s" % [Texts.mode_name(mode), Texts.deal_text(deal, not app.library.has(mode, deal))]
+	var title: String = "%s, %s" % [Texts.mode_name(mode), Texts.deal_text(deal, app.deal_tag(mode, deal))]
 	var counter: String = "Move %d of %d" % [done, total] if total > 0 else ""
 	info_label.text = title if counter == "" else title + "\n" + counter
 

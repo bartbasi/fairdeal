@@ -1,9 +1,9 @@
 # Fair Deal Solitaire. Copyright 2026 Play, Inc.
 # Free software under the GNU GPL v3 with additional terms: see LICENSE and NOTICE.
 class_name InfoText extends RefCounted
-## The words of the Info screen. RULES 18.1 to 18.6 are copied here as they stand (the level
-## paragraphs of 18.1 wait for the difficulty round). Lines marked "ours" are the ui-engineer's:
-## RULES gives none. Rule numbers are never shown.
+## The words of the Info screen. RULES 18.1 to 18.6 are copied here as they stand. The two level
+## paragraphs of 18.1 are built by level_paragraphs() from the modes that have levels. Lines marked
+## "ours" are the ui-engineer's: RULES gives none. Rule numbers are never shown.
 
 const TITLE: String = "Info"
 
@@ -16,8 +16,14 @@ const DEALS: PackedStringArray = [
 	"Every deal has a number. You can type a number to play that deal again, or share it with a friend.",
 	"Winnable deals are the default. Before a winnable deal ships, our solver has played it all the way to a win, seeing every card, even the face-down ones. So a win is always there to be found. It may still be hard.",
 	"Random deals are any shuffle at all. Some of them can't be won by anyone.",
-	"Restart takes you back to the start of the same deal. Undo is free and has no limit.",
 ]
+## After the level paragraphs (RULES 18.1).
+const DEALS_LAST: String = "Restart takes you back to the start of the same deal. Undo is free and has no limit."
+
+## RULES 18.1: the first level paragraph, with the list of modes in front, and the line about the others.
+const LEVELS_BEFORE: String = "In "
+const LEVELS_AFTER: String = ", winnable deals have a level: Easier or Harder. Our solver tries a quick search first, and a bigger one only when the quick one fails. Easier means the quick search won the deal. Harder means it needed the bigger one. A level compares deals of the same game and mode only. The solver sees every card, even the face-down ones, and you don't, so a deal can feel harder or easier than its level. Both can be won. Random deals have no level, and some of them are harder than any winnable deal."
+const LEVELS_OTHER: String = "Deals in the other games and modes have no levels."
 
 const SCORES_TITLE: String = "Scores and hints"   # RULES 18.2
 const SCORES: PackedStringArray = [
@@ -92,3 +98,47 @@ const GAMES: Array[Dictionary] = [
 		"cards": [Vector2i(1, 5), Vector2i(3, 6), Vector2i(2, 7)], "step": 1.15, "caption": "On a 6, a 5 or a 7 can play.",
 	},
 ]
+
+
+## RULES 18.1: the level paragraphs, built from the modes whose library has levels. Nothing at all
+## when no mode has them. The line about the other games shows only while some mode has no levels.
+static func level_paragraphs(with_levels: Array[StringName]) -> PackedStringArray:
+	var result: PackedStringArray = PackedStringArray()
+	var names: PackedStringArray = level_names(with_levels)
+	if names.is_empty():
+		return result
+	result.append(LEVELS_BEFORE + join_names(names) + LEVELS_AFTER)
+	for mode: StringName in Modes.ALL:
+		if not with_levels.has(mode):
+			result.append(LEVELS_OTHER)
+			break
+	return result
+
+
+## The names to list, in the order of RULES 1.10 (Klondike, Spider, FreeCell, TriPeaks): a game's
+## name alone when every one of its modes has levels, else the full name of each of its modes that has.
+static func level_names(with_levels: Array[StringName]) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for game_id: StringName in Texts.GAMES:
+		var modes: Array[StringName] = Texts.modes_of(game_id)
+		var picked: Array[StringName] = []
+		for mode: StringName in modes:
+			if with_levels.has(mode):
+				picked.append(mode)
+		if picked.is_empty():
+			continue
+		if picked.size() == modes.size():
+			names.append(Texts.game_name(game_id))
+		else:
+			for mode: StringName in picked:
+				names.append(Texts.mode_name(mode))
+	return names
+
+
+## Plain English, no comma before "and": "A", "A and B", "A, B and C".
+static func join_names(names: PackedStringArray) -> String:
+	if names.size() <= 1:
+		return "".join(names)
+	if names.size() == 2:
+		return "%s and %s" % [names[0], names[1]]
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]

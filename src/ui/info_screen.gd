@@ -24,6 +24,9 @@ func _build() -> void:
 	add_label(deals, InfoText.DEALS_TITLE, UiTheme.HEADING)
 	for paragraph: String in InfoText.DEALS:
 		add_label(deals, paragraph)
+	for paragraph: String in InfoText.level_paragraphs(modes_with_levels()):
+		add_label(deals, paragraph)
+	add_label(deals, InfoText.DEALS_LAST)
 	var scores: VBoxContainer = add_card()
 	add_label(scores, InfoText.SCORES_TITLE, UiTheme.HEADING)
 	for paragraph: String in InfoText.SCORES:
@@ -33,6 +36,15 @@ func _build() -> void:
 	app.settings_changed.connect(_on_settings_changed)
 	visibility_changed.connect(scroll_to_top)
 	scroll_to_top()
+
+
+## The modes whose library has levels, asked of the library each time Info opens (RULES 18.1).
+func modes_with_levels() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for mode: StringName in Modes.ALL:
+		if app.library.has_levels(mode):
+			result.append(mode)
+	return result
 
 
 func _add_game(game: Dictionary) -> void:

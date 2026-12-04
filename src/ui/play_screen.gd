@@ -212,7 +212,7 @@ func _update_hud() -> void:
 	if game.daily != "":
 		title = "Daily: " + title
 	var counters: PackedStringArray = _counters(can_finish)
-	var deal_text: String = Texts.deal_text(game.deal, is_random(), layout.landscape)
+	var deal_text: String = Texts.deal_text(game.deal, deal_tag(), layout.landscape)
 	if layout.landscape:
 		var extra: PackedStringArray = PackedStringArray()
 		if time != "":
@@ -696,6 +696,11 @@ func win_area() -> Rect2:
 ## True when the deal is not in the library: a random deal (RULES 3.1.5).
 func is_random() -> bool:
 	return not app.library.has(game.mode, game.deal)
+
+
+## The tag after the deal number (ARCH 3.5): &"random", &"easier", &"harder" or &"".
+func deal_tag() -> StringName:
+	return app.deal_tag(game.mode, game.deal)
 
 
 ## The end screen after a win (RULES 21.7.1), or after End game (21.7.2). Once for a win.

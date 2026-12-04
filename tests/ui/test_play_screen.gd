@@ -46,9 +46,14 @@ func test_a_new_game_opens_the_play_screen_and_saves_it() -> void:
 	assert_not_null(screen)
 	assert_eq(app.page_count(), 1)
 	assert_eq(screen.game, app.game)
-	assert_eq(screen.game.deal, Helper.library().deal_at(&"klondike_1", position))
+	var library: DealLibrary = Helper.library()
+	assert_true(library.has(&"klondike_1", screen.game.deal), "a winnable deal")
+	if library.has_levels(&"klondike_1"):   # the level walks are tested in test_levels.gd
+		assert_eq(app.progress.position(&"klondike_1"), position, "a mode with levels walks its levels, not the one position")
+	else:
+		assert_eq(screen.game.deal, library.deal_at(&"klondike_1", position))
+		assert_eq(app.progress.position(&"klondike_1"), position + 1, "the library position moved on")
 	assert_true(screen.game.board.equals(Deal.layout(&"klondike_1", screen.game.deal)))
-	assert_eq(app.progress.position(&"klondike_1"), position + 1, "the library position moved on")
 	assert_true(FileAccess.file_exists(DIR.path_join("game.json")), "the new game is saved at once")
 	assert_eq(store().load_progress().next_serial, 1, "the serial was taken and saved")
 

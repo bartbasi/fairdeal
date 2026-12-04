@@ -168,7 +168,8 @@ func test_a_game_card_starts_the_mode_picked_on_it() -> void:
 	(choice.winnable_buttons[&"klondike"] as TapButton).tapped.emit()
 	var screen: PlayScreen = app.top_page() as PlayScreen
 	assert_eq(screen.game.mode, &"klondike_3")
-	assert_eq(screen.game.deal, Helper.library().deal_at(&"klondike_3", position), "the library entry at its position")
+	if not Helper.library().has_levels(&"klondike_3"):   # with levels the walk is tested in test_levels.gd
+		assert_eq(screen.game.deal, Helper.library().deal_at(&"klondike_3", position), "the library entry at its position")
 	assert_true(Helper.library().has(&"klondike_3", screen.game.deal), "a winnable deal")
 	assert_eq(app.chosen_modes[&"klondike"], &"klondike_3", "the pick is kept while the app runs")
 

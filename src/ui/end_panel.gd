@@ -23,7 +23,7 @@ static func open(app_root: App, screen: PlayScreen, won: bool) -> EndPanel:
 	panel.deal = game.deal
 	panel.daily = game.daily != ""
 	panel.random = screen.is_random()
-	var deal_line: String = "%s, %s" % [Texts.mode_name(game.mode), Texts.deal_text(game.deal, panel.random)]
+	var deal_line: String = "%s, %s" % [Texts.mode_name(game.mode), Texts.deal_text(game.deal, screen.deal_tag())]
 	if won:
 		var result: Dictionary = screen.won_result
 		var best: Array = result.get("best", [])

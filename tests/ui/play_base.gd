@@ -42,13 +42,13 @@ func clean() -> void:
 
 
 ## A built App on the cover window, with the real library, no sound and no front door.
-func make_app(window: Vector2 = Helper.COVER_VIEWPORT, safe: Rect2 = Helper.COVER_SAFE) -> App:
+func make_app(window: Vector2 = Helper.COVER_VIEWPORT, safe: Rect2 = Helper.COVER_SAFE, library: DealLibrary = null) -> App:
 	var app: App = App.new()
 	app.save_dir = DIR
 	app.make_audio = false
 	app.auto_front_door = false
 	app.rng = Pcg32.new(SEED, 7)
-	app.library = Helper.library()
+	app.library = library if library != null else Helper.library()
 	app.today_override = TODAY
 	app.pixel_scale_override = SCALE
 	apps.append(app)

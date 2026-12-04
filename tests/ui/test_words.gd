@@ -24,9 +24,12 @@ func test_the_texts_of_rules_21_are_the_ones_in_use() -> void:
 	assert_eq(Texts.FULL_HISTORY, "This game has reached its move limit. Use Undo or Restart deal to keep playing.")
 	assert_eq(Texts.over_limit(1), "You can move up to 1 card right now.")
 	assert_eq(Texts.over_limit(4), "You can move up to 4 cards right now.")
-	assert_eq(Texts.deal_text(4417, false), "deal 4417")
-	assert_eq(Texts.deal_text(4417, true), "deal 4417 (Random)")
-	assert_eq(Texts.deal_text(4417, true, true), "Deal 4417 (Random)")
+	assert_eq(Texts.deal_text(4417, &""), "deal 4417")
+	assert_eq(Texts.deal_text(4417, &"random"), "deal 4417 (Random)")
+	assert_eq(Texts.deal_text(4417, &"random", true), "Deal 4417 (Random)")
+	assert_eq(Texts.deal_text(4417, &"easier"), "deal 4417 (Easier)")
+	assert_eq(Texts.deal_text(4417, &"harder", true), "Deal 4417 (Harder)")
+	assert_eq(Texts.LEVEL_NOTE, "Easier means our solver's quick first search won the deal. The solver sees every card.")
 
 
 func test_while_a_check_runs_its_button_says_checking_and_a_hint_says_looking() -> void:

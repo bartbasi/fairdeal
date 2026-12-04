@@ -14,6 +14,10 @@ extends SceneTree
 ## `-- --set=qa` draws only the screens of the QA round 1 findings instead: Pause and the End game
 ## confirm over a Spider 2 suits game about 60 moves in, the "You won" and "Game ended" screens on
 ## both windows, and the no moves panel. It prints each panel's rect next to the window's.
+##
+## `-- --set=levels` draws the screens of the difficulty levels (round D2): the game choice with the level
+## row on a card with levels and on one without, the Daily Deal card, the play screen with the tag
+## and Info's deals card, on both windows.
 
 const COVER_VIEWPORT: Vector2 = Vector2(1080.0, 2767.0)
 const COVER_SAFE: Rect2 = Rect2(0.0, 102.0, 1080.0, 2601.0)
@@ -63,6 +67,10 @@ func _run() -> void:
 		return
 	if _set == "qa":
 		await _qa_shots()
+		quit(0)
+		return
+	if _set == "levels":
+		await _level_shots()
 		quit(0)
 		return
 	await _frames(60)
@@ -248,6 +256,82 @@ func _qa_shots() -> void:
 	_layout(INNER_VIEWPORT, INNER_SAFE)
 	await _frames(60)
 	await _qa_window("inner", INNER_VIEWPORT, INNER_SAFE)
+
+
+# Difficulty levels (round D2) -------------------------------------------------------------------------
+
+
+## Scrolls a page's scroll container so that `node` is at its top.
+func _scroll_to(scroll: ScrollContainer, node: Control) -> void:
+	scroll.scroll_vertical = int(node.global_position.y - scroll.global_position.y) + scroll.scroll_vertical
+
+
+## The card (a PanelContainer) that holds `child`.
+func _card_of(child: Control) -> Control:
+	var node: Node = child
+	while node != null and not (node is PanelContainer):
+		node = node.get_parent()
+	return node as Control
+
+
+func _level_shots() -> void:
+	for inner: bool in [false, true]:
+		var tag: String = "inner" if inner else "cover"
+		if inner:
+			_sub.size = INNER_PX
+			_sub.size_2d_override = Vector2i(INNER_VIEWPORT)
+			_layout(INNER_VIEWPORT, INNER_SAFE)
+		await _frames(30)
+		_app.open_game_choice()
+		await _frames(20)
+		var choice: GameChoice = _app.top_page() as GameChoice
+		_shot("d2_choice_daily_%s.png" % tag)
+		for game_id: StringName in [&"klondike", &"spider", &"tripeaks"]:
+			choice.select_mode(&"klondike_1" if game_id == &"klondike" else (&"spider_1" if game_id == &"spider" else &"tripeaks"))
+			choice.refresh()   # a call to select_mode() does not press the mode button a finger would
+			await _frames(3)
+			_scroll_to(choice._scroll, _card_of(choice.winnable_buttons[game_id]))
+			await _frames(5)
+			_shot("d2_choice_%s_%s.png" % [game_id, tag])
+		choice.select_mode(&"spider_2")
+		choice.refresh()
+		await _frames(3)
+		_scroll_to(choice._scroll, _card_of(choice.winnable_buttons[&"spider"]))
+		await _frames(5)
+		_shot("d2_choice_spider_2suits_%s.png" % tag)
+		_app.set_level_choice(&"freecell", &"harder")
+		choice.refresh()
+		await _frames(3)
+		_scroll_to(choice._scroll, _card_of(choice.winnable_buttons[&"freecell"]))
+		await _frames(5)
+		_shot("d2_choice_freecell_harder_%s.png" % tag)
+		_app.set_level_choice(&"freecell", &"any")
+		_app.pop_page()
+		for step: Array in [[&"freecell", &"winnable"], [&"klondike_1", &"daily"]]:
+			if step[1] == &"winnable":
+				_app.set_level_choice(step[0], &"easier")
+				_app.request_winnable(step[0])
+			else:
+				_app.request_daily(step[0])
+			await _frames(90)
+			var screen: PlayScreen = _app.top_page() as PlayScreen
+			print("%s: %s | info rect %s" % [tag, screen.hud.info_label.text.replace("
+", " / "), screen.hud.info_rect])
+			_shot("d2_play_%s_%s.png" % [step[1], tag])
+			_app.end_game(false)
+			_app.pop_page()
+		_app.set_level_choice(&"freecell", &"any")
+		_app.open_info()
+		await _frames(10)
+		var info: InfoScreen = _app.top_page() as InfoScreen
+		var heading: Control = null
+		for label_node: Node in info.find_children("*", "Label", true, false):
+			if (label_node as Label).text == InfoText.DEALS_TITLE:
+				heading = label_node as Control
+		_scroll_to(info.scroll, _card_of(heading))
+		await _frames(5)
+		_shot("d2_info_deals_%s.png" % tag)
+		_app.pop_page()
 
 
 func _layout(window: Vector2, safe: Rect2) -> void:

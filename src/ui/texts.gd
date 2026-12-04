@@ -76,6 +76,12 @@ const STEP: String = "Step"
 const TYPE_NUMBER: String = "Type a number"
 const NUMBER_HINT: String = "Type a number from 1 to 999999."
 
+# Levels (RULES 20.1.6, 20.4.1, 21.2.4). The row's order is Progress.CHOICES.
+const LEVEL_ANY: String = "Any"
+const LEVEL_EASIER: String = "Easier"
+const LEVEL_HARDER: String = "Harder"
+const LEVEL_NOTE: String = "Easier means our solver's quick first search won the deal. The solver sees every card."
+
 const GAMES: Array[StringName] = [&"klondike", &"spider", &"freecell", &"tripeaks"]
 
 
@@ -164,9 +170,40 @@ static func check_label(stacked: bool = false) -> String:
 	return ("Can I still\nwin? %d" if stacked else "Can I still win? %d") % Scoring.CHECK_COST
 
 
-## RULES 3.1.5, 21.3.2: "deal 4417", or "deal 4417 (Random)" for a deal not in the library.
-static func deal_text(deal: int, random: bool, capital: bool = false) -> String:
-	return "%s %d%s" % ["Deal" if capital else "deal", deal, " (Random)" if random else ""]
+## RULES 20.6.1, 21.3.2: "deal 4417", then the tag of App.deal_tag(): " (Random)", " (Easier)",
+## " (Harder)" or nothing.
+static func deal_text(deal: int, tag: StringName, capital: bool = false) -> String:
+	return "%s %d%s" % ["Deal" if capital else "deal", deal, tag_text(tag)]
+
+
+## The tag after a deal number, with its leading space. Empty for any other tag.
+static func tag_text(tag: StringName) -> String:
+	match tag:
+		&"random":
+			return " (Random)"
+		&"easier":
+			return " (%s)" % LEVEL_EASIER
+		&"harder":
+			return " (%s)" % LEVEL_HARDER
+	return ""
+
+
+## The name of a level choice: "Any", "Easier" or "Harder".
+static func level_name(choice: StringName) -> String:
+	match choice:
+		&"easier":
+			return LEVEL_EASIER
+		&"harder":
+			return LEVEL_HARDER
+	return LEVEL_ANY
+
+
+## RULES 20.6.4: "FreeCell (Easier)", or the mode's name alone when `level` is &"".
+static func mode_with_level(mode: StringName, level: StringName) -> String:
+	var name: String = mode_name(mode)
+	if level == &"easier" or level == &"harder":
+		return "%s (%s)" % [name, level_name(level)]
+	return name
 
 
 ## RULES 6.4.9: N is the limit that refused the move.

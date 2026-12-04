@@ -110,7 +110,7 @@ func launch() -> void:
 	store = SaveStore.new(save_dir)
 	settings = store.load_settings()
 	progress = store.load_progress()
-	_pick_library_positions()
+	_pick_positions()
 	_close_locked_choices()
 	game = _checked_game(store.load_game())
 	if make_audio:
@@ -155,6 +155,33 @@ func look() -> CardLook:
 ## True when a game is saved and may be continued.
 func has_game() -> bool:
 	return game != null
+
+
+## RULES 20.4.3: the level choice for New winnable deal in effect for the mode. Any for a mode
+## without levels, whatever was saved for it.
+func level_choice(mode: StringName) -> StringName:
+	if progress == null or library == null or not library.has_levels(mode):
+		return Progress.ANY
+	return progress.level_choice(mode)
+
+
+## The game card's level row (RULES 20.4.5): stores and saves the choice, and touches nothing else. It
+## ends no game and asks nothing. Nothing when damaged, when the mode has no levels or for a choice
+## that is not one of Progress.CHOICES.
+func set_level_choice(mode: StringName, choice: StringName) -> void:
+	if damaged or progress == null or not library.has_levels(mode) or not Progress.CHOICES.has(choice):
+		return
+	progress.set_level_choice(mode, choice)
+	store.save_progress(progress)
+
+
+## The tag after a deal number (ARCH 3.5, RULES 20.6): &"random" for a deal not in the library,
+## else its level (&"easier" or &"harder"), or &"" when the mode has no levels. Looked up each time,
+## never saved (RULES 20.6.3).
+func deal_tag(mode: StringName, deal: int) -> StringName:
+	if library == null or not library.has(mode, deal):
+		return &"random"
+	return library.level_of(mode, deal)
 
 
 ## Saves settings, then builds the new look and applies it (ARCH 10.5). Does nothing when the
@@ -426,7 +453,15 @@ func _begin(mode: StringName, kind: StringName, number: int) -> void:
 	var key: String = ""
 	match kind:
 		&"winnable":
-			deal = library.deal_at(mode, progress.take_position(mode, library.size(mode)))
+			if not library.has_levels(mode):
+				deal = library.deal_at(mode, progress.take_position(mode, library.size(mode)))
+			else:   # RULES 20.5, ARCH 10.3 step 3: pick a level, walk that level's position, take its deal
+				if rng == null:
+					rng = clock_rng()
+				var level: StringName = Progress.pick_level(level_choice(mode), library.level_size(mode, &"easier"),
+						library.level_size(mode, &"harder"), rng)
+				var index: int = progress.take_level_position(mode, level, library.level_size(mode, level))
+				deal = library.level_deal_at(mode, level, index)
 		&"random":
 			if rng == null:
 				rng = clock_rng()
@@ -505,21 +540,35 @@ func _show_damaged() -> void:
 	_pages.append(label)
 
 
-## ARCH 3.6 and 7.5: a fresh install picks each mode's library position with the clock
-## generator, and progress.json is saved if any position was picked.
-func _pick_library_positions() -> void:
+## ARCH 3.6 and 7.5: a fresh install picks each mode's library position with the clock generator,
+## in Modes.ALL order, then each level's position in each mode with levels (RULES 20.5.1). The same
+## draw fills a level position a save from before levels lacks (RULES 20.10.1). progress.json is
+## saved once, if any position was picked.
+func _pick_positions() -> void:
 	var sizes: Dictionary = {}
+	var level_sizes: Dictionary = {}
 	var before: Array[int] = []
 	for mode: StringName in Modes.ALL:
 		sizes[mode] = library.size(mode)
 		before.append(progress.position(mode))
+		if library.has_levels(mode):
+			var by_level: Dictionary = {}
+			for level: StringName in Progress.LEVELS:
+				by_level[level] = library.level_size(mode, level)
+				before.append(progress.level_position(mode, level))
+			level_sizes[mode] = by_level
 	if rng == null:
 		rng = clock_rng()
 	progress.fill_positions(sizes, rng)
-	for i: int in Modes.ALL.size():
-		if progress.position(Modes.ALL[i]) != before[i]:
-			store.save_progress(progress)
-			return
+	progress.fill_level_positions(level_sizes, rng)
+	var after: Array[int] = []
+	for mode: StringName in Modes.ALL:
+		after.append(progress.position(mode))
+		if level_sizes.has(mode):
+			for level: StringName in Progress.LEVELS:
+				after.append(progress.level_position(mode, level))
+	if after != before:
+		store.save_progress(progress)
 
 
 ## The one generator for the clock draws (ARCH 3.6): library positions, then random deals.
