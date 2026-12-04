@@ -56,6 +56,11 @@ const BINARY: PackedStringArray = ["scn", "res"]
 const COMPILED: PackedStringArray = [
 	"gdextension", "gdc", "pck", "zip", "so", "dll", "jar", "aar",
 ]
+## The only file in the game that opens files and parses JSON. It holds the size
+## cap and the byte checks (docs/ARCHITECTURE.md section 7.2).
+const JSON_FILES: PackedStringArray = ["res://src/save/json_file.gd"]
+## Reads the license texts that ship inside the package, as plain text only.
+const TEXT_READERS: PackedStringArray = ["res://src/ui/license_text.gd"]
 ## The only file allowed to call OS.shell_open (docs/ARCHITECTURE.md section 11).
 const LINKS_FILES: PackedStringArray = ["res://src/ui/links.gd"]
 ## The rules engine and the solver run on a worker thread (docs/ARCHITECTURE.md
@@ -146,7 +151,7 @@ func test_no_file_names_a_user_folder() -> void:
 	# A path into a user folder gives away the account name (CLAUDE.md). Docs are
 	# checked too. Write %TEMP%, %APPDATA% or %USERPROFILE% instead.
 	var regex: RegEx = RegEx.create_from_string(
-		"([Cc]:[\\\\/]+Users[\\\\/]+\\w|/c/Users/\\w|/home/\\w)")
+		"(?i)(c:[\\\\/]+users[\\\\/]+\\w|/c/users/\\w|/home/\\w)")
 	var files: PackedStringArray = PackedStringArray()
 	_collect_text("res://", files)
 	assert_true(files.size() > 0, "text files were scanned")
@@ -162,6 +167,22 @@ func _collect_text(dir_path: String, out: PackedStringArray) -> void:
 	for file_name: String in DirAccess.get_files_at(dir_path):
 		if USER_PATH_SCANNED.has(file_name.get_extension()) or file_name == "NOTICE":
 			out.append(dir_path.path_join(file_name))
+
+
+func test_only_the_json_file_reads_files_or_parses_json() -> void:
+	# A second reader in the game would skip the size cap and the byte checks of
+	# JsonFile (docs/ARCHITECTURE.md section 7.2).
+	var any_read: RegEx = RegEx.create_from_string(
+		"(\\bJSON\\s*\\.\\s*\\w+|\\bFileAccess\\s*\\.\\s*open\\w*|\\bget_file_as_\\w+)")
+	var all_but_text: RegEx = RegEx.create_from_string(
+		"(\\bJSON\\s*\\.\\s*\\w+|\\bFileAccess\\s*\\.\\s*open\\w*|\\bget_file_as_bytes)")
+	var checked: int = 0
+	for path: String in _scripts():
+		if _in_any(path, NOT_SHIPPED) or JSON_FILES.has(path):
+			continue
+		checked += 1
+		_fail_on_match(path, all_but_text if TEXT_READERS.has(path) else any_read)
+	assert_true(checked > 0, "the game's own files were scanned")
 
 
 func test_only_the_links_file_opens_addresses() -> void:
