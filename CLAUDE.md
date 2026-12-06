@@ -82,6 +82,7 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-12-03: The Pause row that ends a game says "End game", as built. It replaces the playbook's default "New game" row.
 - 2026-12-03: About's "Offline, no data" text names all three outbound buttons: Buy me a coffee, the source code link and Send feedback.
 - 2026-12-03: The privacy policy keeps its sentence about moving to a new phone.
+- 2026-12-06: The blind check of 16 unlabeled deals was not played and is dropped. This replaces that part of the 2026-12-03 decision. Builds with Easier and Harder showing may go on Bart's phone now. The check is no longer blind: Bart plays normally and, before release, says for each of the four modes whether the Harder deals felt harder. A mode where they did not gets no levels, as before. No listing or store text claims levels until that verdict is recorded here.
 
 ## Rules for every session and agent
 
