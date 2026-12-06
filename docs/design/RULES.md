@@ -1,6 +1,6 @@
 # Fair Deal Solitaire: game rules
 
-Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03, and section 20 was rewritten twice the same day on the measured data. Bart approved difficulty levels for version 1 on 2026-12-02, and section 20 as written on 2026-12-03 (0.4.2 to 0.4.7). No build that shows a level is released until his blind check is done (20.3.4).
+Owner: game designer. Status: approved by Bart at hard stop A, 2026-11-12. Section 20 (difficulty levels) and section 21 (words on the screens) were added on 2026-12-03, and section 20 was rewritten twice the same day on the measured data. Bart approved difficulty levels for version 1 on 2026-12-02, and section 20 as written on 2026-12-03 (0.4.2 to 0.4.7). On 2026-12-06 Bart replaced the planned blind check with the level check (0.4.6). Builds that show levels may go on his own phone now. No build that shows a level is released to anyone else until his level check is done and recorded in CLAUDE.md (20.3.4).
 
 This file is the single source of truth for how every game in version 1 plays, scores and counts. The rules engine, the solver, hints, auto-complete, the UI and the tests all follow it. Every rule has a number. Cite rules as "RULES 4.3.2". When a rule here changes, the number of every other rule stays the same; new rules get new numbers at the end of their section. The number of a removed rule is never used again: 7.6 (a TriPeaks redeal) was removed at hard stop A and is now an idea in LATER.md.
 
@@ -20,6 +20,7 @@ Changes since hard stop A:
 - 2026-12-03: Bart answered every question of 0.5 as recommended. They moved to 0.4 in the same order: 0.5.1 to 0.5.6 are now 0.4.2 to 0.4.7, and a citation of an old number means the new one. 20.3.4 now states the approved status and the blind check that gates release. New 0.4.8 and 21.8: About's offline text names all three buttons that open another app. 18.1's note to the ui-engineer, 20.1.2, 20.6.4 and 21.4.4 point to the new numbers. LATER.md is brought in line. No rule of play changed.
 - 2026-12-03, answering the architect's ARCH 16 Q18 to Q20: 18.1 now builds its list of modes with levels from the library, and leaves both level paragraphs out when no mode has levels (Q18). New 20.6.5: the deal number dialog shows no level (Q19). 20.10.3 and 20.10.5 now say the same thing: the level tool writes no levels for a mode under the floor, and a file holding levels that break the floor is damaged (Q20). 20.3.1 says a mode shows levels when its library holds them. 20.3.4 names the build the blind check is played on and says that taking a mode's levels away is a data change only. No rule of play changed.
 - 2026-12-03, after QA round two (docs/reviews/qa-2026-12-03-levels.md, M2): the play screen's deal line never wraps. New 21.3.6 gives its shorter forms, in a fixed order, measured against the room it has while Finish shows. New 20.6.6 and 21.4.5: Pause always shows the deal in full. 21.3.2 points to 21.3.6. No rule of play changed.
+- 2026-12-06: Bart dropped the blind check of 16 unlabeled deals. It was planned on 2026-12-03 and never played. In its place is the level check: Bart plays normally on builds that show the levels and, before release, says for each of the four modes whether the Harder deals felt harder. Builds that show levels may go on his phone now. Release to anyone else, and any store or listing text about levels, wait for his verdict, recorded in CLAUDE.md. 0.4.6 and 20.3.4 are rewritten. The status line, 0.5, 18.1's note, the section 20 intro, 20.1.2 and 20.3.1 now name the level check. LATER.md is brought in line. No rule of play changed.
 
 ### 0.1 Decisions the brief asked for
 
@@ -70,13 +71,13 @@ Changes since hard stop A:
 | 0.4.3 | Bart, 2026-12-03 (was 0.5.2): a deal's level is set by which search won it. Easier when the quick first search of the mode's solver plan won it, Harder when a bigger search was needed. Checked deal by deal; each mode's cut on the recorded numbers is exact and sits in an empty gap. | 20.2 |
 | 0.4.4 | Bart, 2026-12-03 (was 0.5.3): four modes show levels: Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. Spider 1 suit and Spider 4 suits fail the floor, and TriPeaks has only one search, so they show none. | 20.3 |
 | 0.4.5 | Bart, 2026-12-03 (was 0.5.4): the Daily Deal card shows the level of the Klondike Draw 1 and FreeCell dailies before play. | 20.6.4 |
-| 0.4.6 | Bart, 2026-12-03 (was 0.5.5): he plays a blind check of 16 deals before any level label ships. Levels are built now, but no build that shows a level is released until the check is done. A mode where the Harder deals did not feel harder loses its levels. The check is a pending step, written out in 20.3.4. | 20.3.4 |
+| 0.4.6 | Bart, 2026-12-03 (was 0.5.5): the levels are checked by Bart before any label ships. Changed by Bart on 2026-12-06: the blind check of 16 unlabeled deals, planned on 2026-12-03, was not played and is dropped. In its place is the level check: Bart plays normally on builds that show the levels and, before release, says for each of the four modes whether the Harder deals felt harder. Builds that show levels may go on his phone now. No build that shows a level is released to anyone else, and no store or listing text claims levels, until his verdict is recorded in CLAUDE.md. A mode where the Harder deals did not feel harder loses its levels. The level check is a pending step, written out in 20.3.4. | 20.3.4 |
 | 0.4.7 | Bart, 2026-12-03 (was 0.5.6): the Pause row that ends a game says "End game", as built. It leads to the end screen, which offers "Show me how" and "Next deal". It replaces the playbook's default "New game" row. | 21.4 |
 | 0.4.8 | Bart, 2026-12-03: About's offline text names all three buttons that open another app: Buy me a coffee, the source code link and Send feedback. | 21.8 |
 
 ### 0.5 Open for Bart
 
-Nothing is open. The questions that stood here as 0.5.1 to 0.5.6 were answered on 2026-12-03 and are now 0.4.2 to 0.4.7. One step is still pending, not a question: Bart's blind check of the difficulty levels, which gates the release of any build that shows a level (0.4.6, 20.3.4).
+Nothing is open. The questions that stood here as 0.5.1 to 0.5.6 were answered on 2026-12-03 and are now 0.4.2 to 0.4.7. One step is still pending, not a question: Bart's level check, his verdict for each mode with levels from normal play. It gates the release of any build that shows a level, and any store or listing text about levels (0.4.6, 20.3.4).
 
 ## 1. Terms
 
@@ -977,7 +978,7 @@ In {modes with levels}, winnable deals have a level: Easier or Harder. Our solve
 
 Deals in the other games and modes have no levels.
 
-[For the ui-engineer, not shown. The two paragraphs above follow the library, so taking a mode's levels away after the blind check (20.3.4) changes no words and no code:
+[For the ui-engineer, not shown. The two paragraphs above follow the library, so taking a mode's levels away after the level check (20.3.4) changes no words and no code:
 - {modes with levels} is built when Info opens, from the modes whose library has levels (20.3.1). Go through the games in the order of 1.10: Klondike, Spider, FreeCell, TriPeaks. When every mode of a game has levels, name the game alone: "Klondike", "FreeCell". Otherwise name each of its modes that has levels by its full name (1.10): "Klondike Draw 1", "Spider 2 suits".
 - Join the names as in plain English, with no comma before "and": one name alone; two as "A and B"; three or more as "A, B and C".
 - With today's data the paragraph starts "In Klondike, Spider 2 suits and FreeCell, winnable deals have a level".
@@ -1145,13 +1146,13 @@ Full rules:
 
 ## 20. Difficulty levels
 
-Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). Rewritten twice the same day: first on the measured numbers of all 35,000 library deals, then on the solver-engineer's deal by deal check of which search won each deal (20.3). Nothing was built on the earlier drafts, and their rule numbers were not kept. Bart approved this section as written on 2026-12-03 (0.4.2 to 0.4.7). Levels are built now. No build that shows a level is released until Bart's blind check is done (20.3.4).
+Added 2026-12-03, after Bart approved difficulty levels for version 1 on 2026-12-02 (0.4.1). Rewritten twice the same day: first on the measured numbers of all 35,000 library deals, then on the solver-engineer's deal by deal check of which search won each deal (20.3). Nothing was built on the earlier drafts, and their rule numbers were not kept. Bart approved this section as written on 2026-12-03 (0.4.2 to 0.4.7). Levels are built now, and builds that show them may go on Bart's own phone. No build that shows a level is released to anyone else until Bart's level check is done (20.3.4).
 
 ### 20.1 What a level is
 
 **20.1.1** In a mode with levels (20.3), every winnable deal has one of two levels: Easier or Harder. Random deals have no level.
 
-**20.1.2** Our solver tries a quick search first, and a bigger search only when the quick one fails (solver-speed.md section 9). A level says which one won the deal: Easier means the quick first search won it, and Harder means it needed a bigger one (20.2). That is a fact about our solver, checked for every deal. It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and a person does not. So a Harder deal can feel easy, and an Easier deal can still be lost. How well the level matches how a deal feels is what the blind check asks (20.3.4).
+**20.1.2** Our solver tries a quick search first, and a bigger search only when the quick one fails (solver-speed.md section 9). A level says which one won the deal: Easier means the quick first search won it, and Harder means it needed a bigger one (20.2). That is a fact about our solver, checked for every deal. It is not a measure of how hard the deal is for a person. The solver sees every card, including face-down cards and the stock order (2.2), and a person does not. So a Harder deal can feel easy, and an Easier deal can still be lost. How well the level matches how a deal feels is what the level check asks (20.3.4).
 
 **20.1.3** A level compares a deal only with the other winnable deals of the same mode. An Easier Spider 2 suits deal is not easier than a Harder Klondike Draw 1 deal.
 
@@ -1201,7 +1202,7 @@ Klondike needs its own number: a search step there is not a move, because the dr
 
 ### 20.3 Which modes show levels
 
-**20.3.1** A mode shows levels when its library holds levels. The level tool writes them only for a mode whose solver plan has more than one search (20.2.3) and whose two levels both pass the floor (20.2.5), and Bart can take a mode's levels away after the blind check (20.3.4). A mode without levels shows none: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the solver did not show.
+**20.3.1** A mode shows levels when its library holds levels. The level tool writes them only for a mode whose solver plan has more than one search (20.2.3) and whose two levels both pass the floor (20.2.5), and Bart can take a mode's levels away after the level check (20.3.4). A mode without levels shows none: no level choice on its game card, no level beside its deal numbers, and New winnable deal works as in 3.1.6. We never invent a difference the solver did not show.
 
 **20.3.2** The result, measured on all 5,000 deals of each mode and checked deal by deal on 2026-12-03:
 
@@ -1221,12 +1222,13 @@ Klondike needs its own number: a search step there is not a move, because the dr
 - TriPeaks: one search, so nothing to compare.
 - Of the daily modes (16.2), Klondike Draw 1 and FreeCell show a level; Spider 1 suit and TriPeaks do not.
 
-**20.3.4** Bart approved levels in these four modes on 2026-12-03 (0.4.4), and they are built now. One step stands between them and players, the blind check (0.4.6):
-- No build that shows a level is released until the check is done.
-- The DM has picked 16 library deals with our own seeded generator: 2 Easier and 2 Harder from each of Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. The DM holds the list and the key, mixes their order and does not say which is which.
-- Bart plays the check on his phone, on a build made before any level shows on a screen (commit f247e7b), so the check stays blind. He types each number, plays it (over a few days: Spider 2 suits deals are long), and notes whether he won and whether it felt easier, harder or about the same.
-- Sixteen deals prove nothing by themselves. But a mode where the Harder deals did not feel harder loses its levels: it shows none, as in 20.3.1, and the table in 20.3.2 changes to say so. If that happens in every mode, version 1 has no levels at all.
-- Taking a mode's levels away is a data change only: the level tool rewrites that mode's levels as empty (ARCH 6.6). No code and no words change, because every screen, Info included (18.1), asks the library which modes have levels.
+**20.3.4** Bart approved levels in these four modes on 2026-12-03 (0.4.4), and they are built now. One step stands between them and players, the level check (0.4.6):
+- History. On 2026-12-03 a blind check was planned: 16 library deals, 2 Easier and 2 Harder from each of the four modes, played on a build that showed no level, with the DM keeping the key. It was not played. On 2026-12-06 Bart dropped it, and the level check replaced it.
+- Builds that show levels may go on Bart's own phone now.
+- The level check. Bart plays normally, on builds that show the levels, in Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits. Before release he says, for each of the four modes, whether the Harder deals felt harder. The DM records his verdict for each mode in CLAUDE.md.
+- Until that verdict is recorded, no build that shows a level is released to anyone else, and no store listing or other store text claims levels.
+- The check is not blind, and a handful of games proves nothing by itself. But a mode where the Harder deals did not feel harder loses its levels: it shows none, as in 20.3.1, and the table in 20.3.2 changes to say so. A mode Bart keeps changes nothing in that table. If every mode loses its levels, version 1 has no levels at all.
+- Taking a mode's levels away is a data change only: the level tool rewrites that mode's levels as empty (ARCH 6.6, `levels.gd --levels=off`). No code and no words change, because every screen, Info included (18.1), asks the library which modes have levels.
 - Why: in all four modes the split reflects the solver's plan, and nobody has yet checked that it matches how deals feel to a person (20.1.2).
 
 ### 20.4 How the player chooses

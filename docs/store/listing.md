@@ -65,9 +65,9 @@ Fair Deal Solitaire is free software under the GNU GPL version 3, with additiona
 
 Made by Bart Basi. Copyright 2026 Play, Inc.
 
-### Optional level lines (only if Bart's blind check keeps levels)
+### Optional level lines (only if Bart's verdict on the levels keeps them)
 
-The full description above is true whatever the blind check says, because it never mentions levels. Levels are built (commit b826cb3) but no build that shows a level is released before Bart's blind check of 16 deals (RULES 20.3.4), and a mode can lose its levels after it. If at least one mode keeps its levels, add this block after FAIR DEALS. Name only the games that keep levels, and edit the game names to match:
+The full description above is true whatever the verdict says, because it never mentions levels. Levels are built (commit b826cb3). Not releasable yet: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4). No build that shows a level goes to anyone but Bart, and nothing is published, until it is. A mode can lose its levels at the verdict. If at least one mode keeps its levels, add this block after FAIR DEALS. Name only the games that keep levels, and edit the game names to match:
 
 ```
 EASIER OR HARDER
@@ -143,17 +143,17 @@ Each claim was checked against CLAUDE.md, docs/design/RULES.md and the code in s
 | Tables and card backs unlocked by wins | RULES 15 | Yes. Settings lists them with "Win N more games" for locked ones. Only the first unlock was run end to end. |
 | Statistics per mode | RULES 14.4 | Yes. A Statistics button on the front door opens one card per mode with the ten rows of RULES 14.4.2, and the daily streaks. The text lists best score, best time and fewest moves; it does not need changing. |
 | Resume the same game after leaving | BRIEF 3.8; ARCH 7.7 | Yes in code: the game is saved when the app pauses or loses focus, and the Continue card resumes it. QA rebuilt the app from a save in all seven modes on Windows. Killing the app on the phone is not yet tried. The level choice and the place in each list of deals are saved in progress.json, so they also survive leaving the app. |
-| Easier and Harder levels | CLAUDE.md 2026-12-03; RULES 20 | Built in Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits (library format 2, src/ui/game_choice.gd: an Any, Easier, Harder row on each game card, and the level in brackets after the deal number). The text of the optional block above says only what RULES 20.1 says: Easier means our solver's quick first search won the deal, and it is a comparison, not a promise. NOT RELEASABLE until Bart's blind check is done (RULES 20.3.4). Not tried on the phone. |
+| Easier and Harder levels | CLAUDE.md 2026-12-03; RULES 20 | Built in Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits (library format 2, src/ui/game_choice.gd: an Any, Easier, Harder row on each game card, and the level in brackets after the deal number). The text of the optional block above says only what RULES 20.1 says: Easier means our solver's quick first search won the deal, and it is a comparison, not a promise. NOT RELEASABLE yet: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4). Not tried on the phone. |
 | No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh; RULES 21.8 | Checked by scripts/check_apk.sh on every build (debug APK). There is no release build yet, so the release APK is not checked. The About paragraph "Offline, no data" is RULES 21.8.2 word for word (src/ui/about_text.gd) and names all three outbound buttons, which matches the privacy policy and data-safety.md. The APK in build/ was built before the levels commits, so it has not been checked for them (see "Claims still not true or not proven today"). |
 | Every card, table and sound made in code | CLAUDE.md; docs/ASSETS.md | Yes. The Outfit font is a file, so "every card, table and sound" is the safe wording. |
 | Free software under the GNU GPL v3 with additional terms | CLAUDE.md; NOTICE | Yes. The listing never counts the terms. |
 | Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12 | NOT TRUE TODAY. The repo does not exist until hard stop D. The listing must not go out before it does. |
 
-Difficulty levels: Bart approved them on 2026-12-03 and they are built (commit b826cb3) in four modes. They are not yet cleared for release: the blind check of 16 deals comes first (RULES 20.3.4), and a mode where the Harder deals did not feel harder loses its levels. So the full description does not mention them, and the optional block above is added only for the modes that keep them.
+Difficulty levels: Bart approved them on 2026-12-03 and they are built (commit b826cb3) in four modes. They are not yet cleared for release: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4), and a mode where the Harder deals did not feel harder loses its levels. So the full description does not mention them, and the optional block above is added only for the modes that keep them.
 
 Claims still not true or not proven today:
 
-- Levels: the blind check has not been played. Until it has, no build that shows a level is released, and the optional block is not used.
+- Levels: Bart's verdict on the levels is not recorded yet. Until it is, no build that shows a level goes to anyone but Bart, and the optional block is not used.
 - The APK in build/ is older than the levels code and data (security review of 2026-12-03, N1), so its permissions, its data files and the absence of tools/deals/nodes/ are unchecked for HEAD. Build again and run scripts/check_apk.sh.
 - The source code address: the repo does not exist yet (hard stop D).
 - Anything on the finished screens on the Fold5, cover or inner. Nothing was run on the phone after the cover slice. This covers the hint and check buttons, killing and resuming the app, and the landscape layout.

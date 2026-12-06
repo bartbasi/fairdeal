@@ -98,14 +98,15 @@ All of these must pass on the commit that is released. Run one Godot process at 
 
    To run one mode at a time, which is easier on memory and shows which mode is slow, add for example `--mode=spider_4` to the end. Exit code 0 is a pass. Run it again after any change to the rules engine's legal moves. A failing deal blocks the release (ARCH 6.5).
 
-   Since the levels (round D), the same command also checks them. In a mode with levels, every stored level must equal the level the level tool gives from that deal's node count and stored line, and each fresh solve must take the same number of nodes as the node file says and give the same level. It reads the node files in `tools/deals/nodes/` (one per mode, the record of each deal's node count), and a missing, damaged or out of step node file is a failure. The run prints the Easier and Harder sizes for each mode, or "no levels". Which modes have levels is the library's own data. A mode the blind check takes levels from keeps showing them until the level tool rewrites its levels as empty (step 2a), so do that before the release check, and the run then prints "no levels" for it.
+   Since the levels (round D), the same command also checks them. In a mode with levels, every stored level must equal the level the level tool gives from that deal's node count and stored line, and each fresh solve must take the same number of nodes as the node file says and give the same level. It reads the node files in `tools/deals/nodes/` (one per mode, the record of each deal's node count), and a missing, damaged or out of step node file is a failure. The run prints the Easier and Harder sizes for each mode, or "no levels". Which modes have levels is the library's own data. A mode that Bart's verdict on the levels takes levels from keeps showing them until the level tool rewrites its levels as empty (step 2a), so do that before the release check, and the run then prints "no levels" for it.
 
    The node files do not ship. `exclude_filter` holds `tools/*`, and `check_apk.sh` fails on any entry under `assets/tools/`.
 
-2a. The blind check of the levels (RULES 20.3.4). No build that shows a level goes to anyone but Bart until he has played the 16 unlabeled deals and said which modes keep their levels. A mode that loses its levels is a data change only: the level tool rewrites that mode's levels as empty, then step 2 runs again. Then:
+2a. Bart's verdict on the levels (RULES 0.4.6 and 20.3.4; CLAUDE.md 2026-12-06). The gate is Bart's verdict for each of the four modes, from normal play on a build that shows the levels: did the Harder deals feel harder? He records it in CLAUDE.md "Decisions from Bart" before release. Until then:
 
-   - A debug build made before the verdict is recorded must come from commit `f247e7b`, the last commit before any screen shows a level. Build it from a clean checkout of that commit, not from `main`. The build script refuses a dirty tree, and its output line names the commit, which is the thing to check.
-   - A build from `main` (b826cb3 or later) shows the level row and the level after every deal number, so it breaks the blindness. Make one only after the verdict is recorded in CLAUDE.md "Decisions from Bart", or only for a check that is not the blind one.
+   - A labeled build from `main` (b826cb3 or later) may go on Bart's own phone.
+   - No build that shows a level goes to anyone else, and nothing is published, until the verdict is recorded.
+   - A mode where the Harder deals did not feel harder loses its levels. That is a data change only: the level tool rewrites that mode's levels as empty, then step 2 runs again.
    - After the verdict, rerun steps 1 to 3 on the commit that is released, and check the store listing's optional level block (docs/store/listing.md) against the modes that kept levels.
 
 3. A clean build, then the check:
