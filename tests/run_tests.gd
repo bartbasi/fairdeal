@@ -44,6 +44,10 @@ var _opened: PackedStringArray = PackedStringArray()
 
 func _initialize() -> void:
 	OS.add_logger(_catcher)
+	# No test may open a real address, and neither may anything a test leaves
+	# behind for a later frame. So the guard goes in before the first test and
+	# stays until the engine quits.
+	Links.opener = _refuse_open
 	var exit_code: int = _run_all()
 	OS.remove_logger(_catcher)
 	quit(exit_code)
@@ -116,14 +120,14 @@ func _test_method_names(script: GDScript) -> PackedStringArray:
 func _run_test(script: GDScript, method_name: String) -> PackedStringArray:
 	var test: BaseTest = script.new()
 	_catcher.take()
-	# No test may open a real address. A test that means to open one puts its own
-	# recorder in Links.opener in before_each().
+	# A test that means to open an address puts its own recorder in Links.opener
+	# in before_each(). The guard goes back in after every test.
 	_opened = PackedStringArray()
 	Links.opener = _refuse_open
 	test.before_each()
 	test.call(method_name)
 	test.after_each()
-	Links.opener = Callable()
+	Links.opener = _refuse_open
 	var problems: PackedStringArray = test.failures.duplicate()
 	problems.append_array(_catcher.take())
 	for url: String in _opened:

@@ -80,6 +80,20 @@ The export filter keeps `data/*` and does not exclude `*.tmp`. A failed library 
 
 Exit code 0 is a pass, 1 a failure, 2 an uncredited part. The Outfit font ships as Godot's imported font resource, not as a raw `.ttf`. The About screen must list the same parts as `NOTICE`. Check that by eye on the phone.
 
+### Two providers, one authority
+
+The manifest in the APK holds two providers, `androidx.core.content.FileProvider` and `androidx.startup.InitializationProvider`. Both are `exported=false`, so nothing is open to other apps. Both carry the same authority, `io.github.bartbasi.fairdeal.fileprovider`. Android keeps only one provider for an authority, so one of the two cannot be registered. This was raised by the security reviews of 2026-12-03 (round 2 N1, then N4 in the levels round).
+
+What was seen on the Fold5 (SM-F946U1), with the debug builds installed on 2026-12-04 and 2026-12-06:
+
+- `adb shell dumpsys package io.github.bartbasi.fairdeal` lists both providers. Under "ContentProvider Authorities" Android registered one authority, `io.github.bartbasi.fairdeal.fileprovider`, and it belongs to `FileProvider`.
+- Both installs succeeded and the game started. The log at start showed no provider error: no "Failed to find provider" and no conflict or duplicate message.
+- Android lists zero permissions for the package.
+
+So `InitializationProvider` is the one that loses the authority. Nothing was wrong on the phone. `check_apk.sh` checks permissions and the manifest values listed above, but not providers, so this is a look by hand.
+
+Before a release build, look again on the signed release build, with the same `dumpsys package` command and a look at logcat at start. A different export template or Godot version could change the manifest. If the authority moves to another provider, or a provider error shows in the log, stop and tell the DM.
+
 ## Before a release
 
 All of these must pass on the commit that is released. Run one Godot process at a time.
@@ -120,7 +134,7 @@ All of these must pass on the commit that is released. Run one Godot process at 
 
 4. Raise `version/code` in `export_presets.cfg` by 1 for every release. Play refuses a code it has already seen. Set `version/name` too.
 
-5. Look at the finished app on the phone: About lists the same third party parts as `NOTICE`, and the launcher icon is ours. About's "Offline, no data" paragraph names all three outbound buttons (RULES 21.8.2), and each of the three opens the right app. On each game card of a mode with levels, the Any, Easier, Harder row shows, and the level shows after the deal number on the play screen.
+5. Look at the finished app on the phone. Run the provider look from "Two providers, one authority" on the release build. About lists the same third party parts as `NOTICE`, and the launcher icon is ours. About's "Offline, no data" paragraph names all three outbound buttons (RULES 21.8.2), and each of the three opens the right app. On each game card of a mode with levels, the Any, Easier, Harder row shows, and the level shows after the deal number on the play screen.
 
 6. The privacy policy and the listing match the build: the policy names the saved level choice and list places (docs/store/privacy-policy.md, "What stays on your phone"), and the listing's level lines name only modes that have levels.
 
