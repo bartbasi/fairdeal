@@ -20,6 +20,7 @@ POLICY=docs/store/privacy-policy.md
 SAFETY=docs/store/data-safety.md
 SITE=docs/store/site
 POLICY_URL=https://bartbasi.github.io/fairdeal/privacy-policy/
+PLAY_URL="https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal"
 failed=0
 
 fail() { echo "FAIL: $*"; failed=$((failed + 1)); }
@@ -330,12 +331,14 @@ check_site() {
 		if [ "$(grep -c '^<h1>' "$f")" -ne 1 ]; then fail "$f needs exactly one h1"; fi
 		check_contrast "$f"
 	done
-	check_links "$SITE/index.html" "privacy-policy/" https://github.com/bartbasi/fairdeal https://freeplayinc.org/
+	check_links "$SITE/index.html" "privacy-policy/" "$PLAY_URL" https://github.com/bartbasi/fairdeal https://freeplayinc.org/
 	check_links "$SITE/privacy-policy/index.html" "../" https://github.com/bartbasi/fairdeal https://buymeacoffee.com/playinc "mailto:bartbasi@gmail.com"
 	need "$SITE/index.html" "Copyright 2026 Play, Inc."
 	need "$SITE/index.html" "Made by Bart Basi"
-	if grep -n -i -E 'play\.google\.com|google play' "$SITE/index.html"; then
-		fail "$SITE/index.html mentions Google Play, which the game is not on yet"
+	if [ "$(grep -c -F "<a href=\"$PLAY_URL\">" "$SITE/index.html")" -ge 1 ]; then
+		ok "$SITE/index.html links to the game on Google Play"
+	else
+		fail "$SITE/index.html lacks the link to the game on Google Play, $PLAY_URL"
 	fi
 }
 check_site

@@ -21,6 +21,7 @@ const COPYRIGHT: String = "Copyright 2026 Play, Inc."
 const MADE_BY: String = "Made by Bart Basi"
 ## The only outbound addresses on the pages. All are plain links.
 const SOURCE_URL: String = "https://github.com/bartbasi/fairdeal"
+const PLAY_URL: String = "https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal"
 const COFFEE_URL: String = "https://buymeacoffee.com/playinc"
 const COMPANY_URL: String = "https://freeplayinc.org/"
 const FEEDBACK_URL: String = "mailto:bartbasi@gmail.com"
@@ -55,6 +56,7 @@ func _home_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"<h1>Fair Deal Solitaire</h1>",
 		"<p>Fair Deal Solitaire is a solitaire collection for Android phones with four classic games. Every deal you get by default has been played to a win by the game's own solver, so you know it can be won.</p>",
+		"<p>It is free. <a href=\"%s\">Get it on Google Play</a>.</p>" % PLAY_URL,
 		"<h2>The four games</h2>",
 		"<ul>",
 		"<li>Klondike, with Draw 1 or Draw 3</li>",
@@ -71,6 +73,7 @@ func _home_lines() -> PackedStringArray:
 		"<p>Fair Deal Solitaire is free software under the GNU GPL version 3, with additional terms. Every card, table and sound is made by the game's own code. The <a href=\"%s\">source code</a> is public.</p>" % SOURCE_URL,
 		"<h2>Links</h2>",
 		"<ul>",
+		"<li><a href=\"%s\">Fair Deal Solitaire on Google Play</a></li>" % PLAY_URL,
 		"<li><a href=\"%s\">Source code</a></li>" % SOURCE_URL,
 		"<li><a href=\"privacy-policy/\">Privacy policy</a></li>",
 		"<li><a href=\"%s\">Play, Inc.</a></li>" % COMPANY_URL,

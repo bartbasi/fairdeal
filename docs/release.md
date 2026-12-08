@@ -290,11 +290,11 @@ It checks the character counts in `listing.md` (app name 30, short description 8
 
 | File | What it is |
 |---|---|
-| `docs/store/site/index.html` | The game site, at https://bartbasi.github.io/fairdeal/. What the game is, the four games, proven winnable deals, offline with no ads, accounts or permissions, and links to the source code, the privacy policy and the company site (https://freeplayinc.org/). No screenshots yet. |
+| `docs/store/site/index.html` | The game site, at https://bartbasi.github.io/fairdeal/. What the game is, the four games, proven winnable deals, offline with no ads, accounts or permissions, and links to the game on Google Play, the source code, the privacy policy and the company site (https://freeplayinc.org/). No screenshots yet. |
 | `docs/store/site/privacy-policy/index.html` | The policy, at https://bartbasi.github.io/fairdeal/privacy-policy/. This is the address for Play Console. The policy page has a link back to the game site. |
 | `docs/store/site/.nojekyll` | Empty. Tells GitHub to serve the files as they are. |
 
-The pages use inline CSS only, a system font stack, and light and dark colors from `prefers-color-scheme`. They have no script, cookie, external font, image or stylesheet, so nothing loads from any other address. They have a language attribute, a title, one h1 and the landmarks nav, main and footer. The text and link colors keep at least 4.5:1 contrast in both schemes, and the check proves it. The only outbound links are the source code, the company site, and the three addresses the policy names (buymeacoffee.com/playinc, the source code page and the feedback email address). The game site does not mention Google Play, because the app is not on Play yet.
+The pages use inline CSS only, a system font stack, and light and dark colors from `prefers-color-scheme`. They have no script, cookie, external font, image or stylesheet, so nothing loads from any other address. They have a language attribute, a title, one h1 and the landmarks nav, main and footer. The text and link colors keep at least 4.5:1 contrast in both schemes, and the check proves it. The only outbound links are the game's Google Play page, the source code, the company site, and the three addresses the policy names (buymeacoffee.com/playinc, the source code page and the feedback email address). The Google Play link is on the game site only, not on the policy page.
 
 Regenerate after any change to the policy or the page text, from the repo root (no window needed):
 
@@ -344,7 +344,7 @@ Bart made the repo public and approved Pages on 2026-12-07. Agents never run the
 5. After a minute, open https://bartbasi.github.io/fairdeal/ and https://bartbasi.github.io/fairdeal/privacy-policy/ and confirm both load, in a light and a dark phone setting if you can. The second address is the one for Play Console.
 6. To update later: change `privacy-policy.md` or the generator, regenerate, run the check, commit on `main`, and repeat steps 2 and 3. A new commit on `gh-pages` with the same exact contents rule. Pages rebuilds by itself.
 
-Later, when the app is on Google Play, its address will be https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal. Then, with Bart's go ahead, add a link to the game site and the README. That is not on the site today, and the check fails if the game site mentions Google Play, so change the generator and the check together.
+Version 1.0 has been on Google Play since 2026-12-08, at https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal. Bart asked the same day for the link on the game site and in the README. The generator writes it near the top of the game site and in its list of links, and the check fails if the game site lacks it.
 
 ## Play Console steps (they wait for Bart)
 

@@ -2,8 +2,9 @@
 
 Fair Deal Solitaire is a solitaire collection for Android phones: Klondike, Spider, FreeCell and TriPeaks. Every default deal is proven winnable by the game's own solver, every deal has a number you can replay, and the game can show you how a deal is won. It is free and offline, with no ads, no accounts and no purchases.
 
-Version 1.0 is built. It is not on Google Play yet.
+Version 1.0 has been on Google Play since 8 December 2026.
 
+- Google Play: https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal
 - Game site: https://bartbasi.github.io/fairdeal/
 - Privacy policy: https://bartbasi.github.io/fairdeal/privacy-policy/
 - More games from the same maker: https://freeplayinc.org/
