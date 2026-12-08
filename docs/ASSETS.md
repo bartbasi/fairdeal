@@ -40,5 +40,6 @@ The art director, render engineer and audio engineer add a row for each asset th
 | icons/icon_192.png, icon_foreground_432.png, icon_background_432.png, icon_monochrome_432.png, icon_store_512.png | tools/icon/make_icons.gd | The launcher icon (legacy, and the three adaptive layers) and the 512 px store icon, drawn in code in Lamplight's colors. A test checks that the committed files equal what the tool draws. Option A, Build, picked by Bart on 2026-12-02. |
 | docs/art/screens/icon_options.png | tools/icon/make_icons.gd | Review sheet of the three launcher icon options. Not shipped. |
 | docs/art/screens/brand_sheet.png | prototypes/styles/theme_sheet.gd | Review sheet of the wordmark, the cup on its button in every state, and the front door illustration in the three styles. Not shipped. |
+| docs/store/screenshots/cover_front_door.png, cover_game_choice.png, cover_klondike_draw_1.png, cover_spider_4_suits.png, cover_freecell.png, cover_tripeaks.png | tests/ui/ui_shots.gd | Screenshots of version 1.0 at the size of the Fold5 cover screen (904 by 2316), drawn by the game's own code on 2026-12-07. Three of them are the originals of the pictures on freeplayinc.org. Too tall for Google Play, which wants phone screenshots no taller than twice their width. Not shipped. |
 
 The store graphics go here once their tool script exists.
