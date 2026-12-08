@@ -18,12 +18,15 @@ Klondike, Spider, FreeCell and TriPeaks. Every default deal can be won. No ads.
 
 ## Full description (4,000 characters at most)
 
-About 2,590 characters, counted with the headings and line breaks.
+About 2,935 characters, counted with the headings and line breaks. Bart's verdict of 2026-12-07 keeps Easier and Harder in all four modes, so the description names them.
 
 Fair Deal Solitaire is a solitaire collection with four classic games: Klondike, Spider, FreeCell and TriPeaks. Every deal you get by default has been checked, so you know it can be won.
 
 FAIR DEALS
 Our own solver played every default deal to a win before the game shipped. Each of the seven ways to play has 5,000 checked deals. A checked deal can be won, though that does not mean it is easy. If you prefer a random deal, you can pick one. The game tells you plainly that a random deal may not be winnable.
+
+EASIER OR HARDER
+In Klondike (Draw 1 and Draw 3), FreeCell and Spider with 2 suits, you can ask for an Easier or a Harder deal, or leave it on Any. Easier means our solver's quick first search won the deal. Harder means it needed a bigger search. It compares deals of the same game and does not promise how a deal will feel. Both levels can be won.
 
 FOUR GAMES, SEVEN WAYS TO PLAY
 - Klondike, with Draw 1 or Draw 3
@@ -65,18 +68,11 @@ Fair Deal Solitaire is free software under the GNU GPL version 3, with additiona
 
 Made by Bart Basi. Copyright 2026 Play, Inc.
 
-### Optional level lines (only if Bart's verdict on the levels keeps them)
+### The level lines
 
-The full description above is true whatever the verdict says, because it never mentions levels. Levels are built (commit b826cb3). Not releasable yet: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4). No build that shows a level goes to anyone but Bart, and nothing is published, until it is. A mode can lose its levels at the verdict. If at least one mode keeps its levels, add this block after FAIR DEALS. Name only the games that keep levels, and edit the game names to match:
+The EASIER OR HARDER block above was the optional level block. Bart's verdict of 2026-12-07 (CLAUDE.md) keeps levels in all four modes, so it is now part of the description. It names exactly the four modes that have levels: Klondike Draw 1, Klondike Draw 3, FreeCell and Spider with 2 suits. If a mode ever loses its levels, edit the game names in that block to match.
 
-```
-EASIER OR HARDER
-In Klondike (Draw 1 and Draw 3), FreeCell and Spider with 2 suits, you can ask for an Easier or a Harder deal, or leave it on Any. Easier means our solver's quick first search won the deal. Harder means it needed a bigger search. It compares deals of the same game and does not promise how a deal will feel. Both levels can be won.
-```
-
-349 characters with its line breaks, so the full description comes to about 2,940. Why this wording: RULES 20.1.2 says a level is a fact about our solver, not a measure of how hard a deal is for a person, and 20.1.6 says no screen calls a level a rating or a promise. So the block says "compares" and "does not promise". It does not say "easy", "hard", "skill" or "rating". Do not add "the hardest deals" or "for experts": 20.1.4 says Harder is not the hardest kind of deal there is.
-
-If no mode keeps levels, leave the block out and change nothing else. Nothing else in the listing depends on levels.
+Why this wording: RULES 20.1.2 says a level is a fact about our solver, not a measure of how hard a deal is for a person, and 20.1.6 says no screen calls a level a rating or a promise. So the block says "compares" and "does not promise". It does not say "easy", "hard", "skill" or "rating". Do not add "the hardest deals" or "for experts": 20.1.4 says Harder is not the hardest kind of deal there is.
 
 ## Category and tags (up to five)
 
@@ -135,7 +131,7 @@ Each claim was checked against CLAUDE.md, docs/design/RULES.md and the code in s
 | Free, unlimited undo | CLAUDE.md 2026-11-07; RULES 8 | Yes. Undo button on the play screen. The history holds 20,000 moves (RULES 8.1.5), which no real game reaches, and Undo still works if it did. |
 | Auto-complete | RULES 12.2 | Yes. The Finish button shows when the rest is a formality. It is never offered in TriPeaks, so the listing says "a game" loosely. Bart may want "in Klondike, Spider and FreeCell". |
 | Deal numbers you can type | RULES 3.1; CLAUDE.md | Yes. "Type a number" on each game card, 1 to 999999 (src/ui/deal_number_dialog.gd). Every deal shows its number. |
-| Daily deal for four games, same date same deal, streak | RULES 16 | Yes. The Daily Deal card on the game choice screen shows four games (Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks) and the daily streak. "The same for everyone with the same date" holds only while the daily list stays frozen as shipped in the first public release (RULES 16.3). The card now also shows the level of the Klondike Draw 1 and FreeCell dailies, for example "FreeCell (Easier)" (RULES 20.6.4, src/ui/game_choice.gd). The listing does not mention that, and it appears only if those two modes keep levels. |
+| Daily deal for four games, same date same deal, streak | RULES 16 | Yes. The Daily Deal card on the game choice screen shows four games (Klondike Draw 1, Spider 1 suit, FreeCell, TriPeaks) and the daily streak. "The same for everyone with the same date" holds only while the daily list stays frozen as shipped in the first public release (RULES 16.3). The card now also shows the level of the Klondike Draw 1 and FreeCell dailies, for example "FreeCell (Easier)" (RULES 20.6.4, src/ui/game_choice.gd). The listing does not mention that. Both modes keep levels (verdict of 2026-12-07), so it shows. |
 | Three card styles, switch in a game | RULES 19.3; CLAUDE.md 2026-11-12 | Yes. Settings has the Card style row; a change shows at once, even mid-game. |
 | Normal and Large cards, four color suits, high contrast, reduce motion, left handed layout | RULES 19.1 | Yes. All five rows are in Settings (src/ui/settings_screen.gd) and act at once. |
 | Suits readable by shape | CLAUDE.md | Yes, in the theme. Checked by the art director, not by me. |
@@ -143,20 +139,18 @@ Each claim was checked against CLAUDE.md, docs/design/RULES.md and the code in s
 | Tables and card backs unlocked by wins | RULES 15 | Yes. Settings lists them with "Win N more games" for locked ones. Only the first unlock was run end to end. |
 | Statistics per mode | RULES 14.4 | Yes. A Statistics button on the front door opens one card per mode with the ten rows of RULES 14.4.2, and the daily streaks. The text lists best score, best time and fewest moves; it does not need changing. |
 | Resume the same game after leaving | BRIEF 3.8; ARCH 7.7 | Yes in code: the game is saved when the app pauses or loses focus, and the Continue card resumes it. QA rebuilt the app from a save in all seven modes on Windows. Killing the app on the phone is not yet tried. The level choice and the place in each list of deals are saved in progress.json, so they also survive leaving the app. |
-| Easier and Harder levels | CLAUDE.md 2026-12-03; RULES 20 | Built in Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits (library format 2, src/ui/game_choice.gd: an Any, Easier, Harder row on each game card, and the level in brackets after the deal number). The text of the optional block above says only what RULES 20.1 says: Easier means our solver's quick first search won the deal, and it is a comparison, not a promise. NOT RELEASABLE yet: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4). Not tried on the phone. |
-| No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh; RULES 21.8 | Checked by scripts/check_apk.sh on every build (debug APK). There is no release build yet, so the release APK is not checked. The About paragraph "Offline, no data" is RULES 21.8.2 word for word (src/ui/about_text.gd) and names all three outbound buttons, which matches the privacy policy and data-safety.md. The APK in build/ was built before the levels commits, so it has not been checked for them (see "Claims still not true or not proven today"). |
+| Easier and Harder levels | CLAUDE.md 2026-12-03 and 2026-12-07; RULES 20 | Yes. Built in Klondike Draw 1, Klondike Draw 3, FreeCell and Spider 2 suits (library format 2, src/ui/game_choice.gd: an Any, Easier, Harder row on each game card, and the level in brackets after the deal number). Bart's verdict of 2026-12-07 keeps levels in all four modes, so the claim is releasable. The description says only what RULES 20.1 says: Easier means our solver's quick first search won the deal, and it is a comparison, not a promise. Not tried on the phone. |
+| No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh; RULES 21.8 | Checked by scripts/check_apk.sh on every build and by scripts/check_release.sh on the signed release APK and the AAB. A trial release build of 2026-12-07 (from a tree with uncommitted changes) passed both: no permissions in either file's manifest, not debuggable, signed by the upload key, arm64-v8a only. The final build must be made from the commit and checked again. The About paragraph "Offline, no data" is RULES 21.8.2 word for word (src/ui/about_text.gd) and names all three outbound buttons, which matches the privacy policy and data-safety.md. |
 | Every card, table and sound made in code | CLAUDE.md; docs/ASSETS.md | Yes. The Outfit font is a file, so "every card, table and sound" is the safe wording. |
 | Free software under the GNU GPL v3 with additional terms | CLAUDE.md; NOTICE | Yes. The listing never counts the terms. |
 | Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12 | NOT TRUE TODAY. The repo does not exist until hard stop D. The listing must not go out before it does. |
 
-Difficulty levels: Bart approved them on 2026-12-03 and they are built (commit b826cb3) in four modes. They are not yet cleared for release: Bart's verdict on the levels is not recorded yet (CLAUDE.md 2026-12-06, RULES 20.3.4), and a mode where the Harder deals did not feel harder loses its levels. So the full description does not mention them, and the optional block above is added only for the modes that keep them.
+Difficulty levels: Bart approved them on 2026-12-03 and they are built in four modes. His verdict of 2026-12-07 (CLAUDE.md) keeps Easier and Harder in all four, so the full description names them. A mode that loses its levels later must also lose its name in that block.
 
 Claims still not true or not proven today:
 
-- Levels: Bart's verdict on the levels is not recorded yet. Until it is, no build that shows a level goes to anyone but Bart, and the optional block is not used.
-- The APK in build/ is older than the levels code and data (security review of 2026-12-03, N1), so its permissions, its data files and the absence of tools/deals/nodes/ are unchecked for HEAD. Build again and run scripts/check_apk.sh.
+- The release files that go to Play must be built from the released commit with scripts/release.sh and pass scripts/check_release.sh. That check includes the data files and the absence of tools/ (so of tools/deals/nodes/).
 - The source code address: the repo does not exist yet (hard stop D).
 - Anything on the finished screens on the Fold5, cover or inner. Nothing was run on the phone after the cover slice. This covers the hint and check buttons, killing and resuming the app, and the landscape layout.
 - The two open High findings of the QA round (cards over Pause and dialogs; the win panel off screen). The listing does not claim anything they break, but a player would meet them.
-- A release build with no permissions: only the debug APK has been checked.
 - That the game is smooth on phones other than the Fold5. The listing does not claim it.

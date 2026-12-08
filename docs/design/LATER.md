@@ -25,7 +25,7 @@ Owner: game designer. Nothing here is in version 1. Each idea needs Bart's go ah
 
 ## Difficulty levels
 
-Version 1 has two levels, Easier and Harder, by whether the solver's quick first search won the deal, in Klondike Draw 1 and Draw 3, FreeCell and Spider 2 suits (RULES 20, approved by Bart on 2026-12-03). A mode keeps its levels only if Bart's level check bears them out: his verdict for each mode, from normal play, before release (RULES 20.3.4). Ideas kept out of version 1:
+Version 1 has two levels, Easier and Harder, by whether the solver's quick first search won the deal, in Klondike Draw 1 and Draw 3, FreeCell and Spider 2 suits (RULES 20, approved by Bart on 2026-12-03). Bart's level check is done: on 2026-12-07 his verdict kept the levels in all four modes (RULES 20.3.4). Ideas kept out of version 1:
 
 - **Statistics per level**, for players who want to see how they do on Harder deals alone. Version 1 keeps one set per mode (RULES 20.8.2).
 - **A measure closer to a person.** A later library run with a second solver that cannot see face-down cards, or that plays a fixed simple strategy, counting how often it wins each deal. That would rate a deal by what a player can see, not by what our full solver needed. It needs its own long run.

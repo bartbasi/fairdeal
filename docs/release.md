@@ -2,7 +2,16 @@
 
 Fair Deal Solitaire is built with Godot 4.7.2 (standard build). Run everything from Git Bash unless a step says PowerShell.
 
-This file covers the debug build, the checks to run before a release, and a list of what waits for Bart's go ahead. A release preset, release signing, GitHub, GitHub Pages and the Play Console are not set up. Each of them waits for Bart's go ahead.
+This file covers the debug build, the signed release build (the Play bundle and a shareable APK), the checks to run before a release, and a list of what still waits for Bart's go ahead. The release key, the release presets and release signing were approved on 2026-12-07 (CLAUDE.md). GitHub, GitHub Pages and the Play Console are not set up. Each of them waits for Bart's go ahead.
+
+| | |
+|---|---|
+| App name on the phone | Fair Deal Solitaire |
+| Package (app ID) | `io.github.bartbasi.fairdeal`. It can never change once the app is on Play. |
+| Version | 1.0, `version/code=1`. Set in all three presets in `export_presets.cfg`, and `config/version="1.0"` in `project.godot` (About shows it). |
+| Android | 7.0 and newer (min SDK 24, target SDK 36), 64-bit ARM phones (arm64-v8a) |
+| Permissions | none |
+| Network, ads, analytics, accounts | none |
 
 ## Build the debug APK
 
@@ -36,9 +45,9 @@ This PC is short on memory and other projects run Godot at the same time. Run on
 
 ## Build from a clean tree
 
-An APK should come from one commit. `build.sh` and `build.ps1` refuse to build when `git status --porcelain` shows a changed tracked file or an untracked file that git does not ignore. `bash scripts/check_clean.sh` runs just this check.
+An APK should come from one commit. `build.sh`, `build.ps1` and `release.sh` refuse to build when `git status --porcelain` shows a changed tracked file or an untracked file that git does not ignore. `bash scripts/check_clean.sh` runs just this check.
 
-- Local test on your own phone: `bash scripts/build.sh --allow-dirty` (PowerShell: `-AllowDirty`). It prints a warning. Never publish such a build.
+- Local test on your own phone: `bash scripts/build.sh --allow-dirty` (PowerShell: `-AllowDirty`). It prints a warning. Never publish such a build. `release.sh --allow-dirty` does the same for a trial release build.
 - A folder with no `.git`, such as a copy made with `git archive`, is accepted and said so.
 
 ## The launcher icon
@@ -92,7 +101,99 @@ What was seen on the Fold5 (SM-F946U1), with the debug builds installed on 2026-
 
 So `InitializationProvider` is the one that loses the authority. Nothing was wrong on the phone. `check_apk.sh` checks permissions and the manifest values listed above, but not providers, so this is a look by hand.
 
+The signed release APK comes from the same template as the debug APK, so it has the same two providers and the same shared authority. The AAB, built by Gradle, gives the startup provider its own authority, `io.github.bartbasi.fairdeal.androidx-startup`, so a phone that installs from Play registers both providers. `check_release.sh` prints the authorities and notes a shared one.
+
 Before a release build, look again on the signed release build, with the same `dumpsys package` command and a look at logcat at start. A different export template or Godot version could change the manifest. If the authority moves to another provider, or a provider error shows in the log, stop and tell the DM.
+
+## The release key
+
+The upload key lives outside the repo, in `%APPDATA%\Godot\keystores\`:
+
+- `fairdeal-release.keystore` (PKCS12, alias `fairdeal`, RSA 4096; the key password is the store password)
+- `fairdeal-release-password.txt` (one line: `password: ...`)
+
+Back up both files somewhere private and safe, such as a password manager or private cloud storage. Never in the repo, in a chat or in an email. Every update on Play must be signed with this key, and so must every APK you share directly: a phone refuses an update signed with another key. With Play App Signing (below), Google can reset a lost upload key, but only after a support request. A lost key for directly shared APKs cannot be recovered: everyone would have to uninstall the game and lose their saves.
+
+Certificate: `CN=Bart Basi, O=bartbasi`. SHA-256, as Play Console will show it:
+
+`68:CB:00:C3:2A:62:56:A7:9D:22:B9:92:AA:E7:33:6E:94:08:14:87:4B:C6:CD:EA:F0:F1:29:49:B1:6B:69:9B`
+
+Never print the password, paste it into a chat or commit it. git ignores `*.keystore`, `*.jks` and `*-password.txt`. `export_presets.cfg` holds no keystore path, user or password: Godot reads them from `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` and `_PASSWORD`, which only `scripts/release.sh` sets, for that one run.
+
+## Build the release files
+
+Three presets are in `export_presets.cfg`:
+
+| Preset | Output | What it is |
+|---|---|---|
+| `Android` | `build/fairdeal-debug.apk` | the debug APK, debug key, for testing (`scripts/build.sh`) |
+| `Android release APK` | `build/fairdeal.apk` | a signed APK to share directly. No Gradle: the same export template as the debug APK. |
+| `Android release AAB` | `build/fairdeal.aab` | the Android App Bundle for Play. Gradle build on, AAB format. |
+
+The Gradle build is on for the AAB preset only, because a Play bundle cannot be made without it. All three presets are arm64-v8a only, request no permissions, and use the same icons and the same include and exclude filters.
+
+From a clean tree (a commit, or a fresh clone or worktree), in Git Bash:
+
+```bash
+bash scripts/release.sh
+```
+
+The script:
+
+1. Checks that Godot is 4.7.2.stable and that the tree is clean (see "Build from a clean tree": `--allow-dirty` makes a trial build that is never published).
+2. Reads the password from the password file and checks that the keystore is the upload key, by its SHA-256 (above). It stops if not.
+3. Unpacks Godot's Android build template from `%APPDATA%\Godot\export_templates\4.7.2.stable\android_source.zip` into `android/build/` (git ignores `/android/`), if it is missing or from another version. It turns off the Gradle daemon there, so no Java process is left running.
+4. Imports the project and exports `build/fairdeal.apk`, then `build/fairdeal.aab`, each retried up to three times. The AAB takes a few minutes.
+5. Runs `scripts/check_release.sh` on both files.
+
+The password goes to Godot only through its `GODOT_ANDROID_KEYSTORE_RELEASE_*` environment variables. Everything Godot and Gradle print goes through a filter that hides the password, the keystore path and the account's folders. Godot itself also prints `<REDACTED>` for its signing command. Nothing secret is written into the project.
+
+The first Gradle run may download Gradle's own build libraries to the PC (a few hundred MB, the PC's Gradle cache). That is build tooling only: nothing is added to the app, which has no network code.
+
+It needs about 1 GB of free memory and a few GB free on C: while Gradle runs. Run one Godot process at a time.
+
+## Check the release files
+
+`scripts/release.sh` runs this at the end. To run it alone:
+
+```bash
+bash scripts/check_release.sh
+```
+
+It takes the two files as arguments (APK first) when they are elsewhere. It checks both files for:
+
+- the package, version code and version name against the presets (the three presets must agree, and so must `project.godot`'s `config/version`);
+- not debuggable;
+- no permission at all, not even INTERNET, in the merged manifest. It also fails on a `queries`, `service` or `uses-library` element and on any component that the debug build does not have, because a library added by Gradle could bring one. It prints every component with its exported flag and authority;
+- `allowBackup=false`, portrait, resizable, appCategory game, the configChanges a foldable needs and target SDK 36 (the debug build's);
+- the upload key's SHA-256 and the signer's name, and that it is not the debug key;
+- no file from tools/, tests/, docs/, prototypes/, scripts/ or icons/, and no key or password file;
+- arm64-v8a native code only, `LICENSE`, `NOTICE` and the font's `OFL.txt` inside and equal to the repo's files, the deal library the same set as the repo's, and every bundled Java package and library credited in `NOTICE` and `README.md`.
+
+The APK also goes through `scripts/check_apk.sh` first, which adds the launcher icon picture comparison. An AAB's manifest is protobuf, which aapt2 cannot read inside the bundle, so the script copies `base/manifest/AndroidManifest.xml` and `base/resources.pb` into a small zip that aapt2 reads. In the AAB the game's own files sit in the install time asset pack, `assetPackInstallTime/assets/`.
+
+Exit code 0 is a pass, 1 a failure and 2 an uncredited part. By hand, the same facts:
+
+```bash
+C:/Android/Sdk/build-tools/36.1.0/aapt2.exe dump badging build/fairdeal.apk | head -5
+C:/Android/Sdk/build-tools/36.1.0/aapt2.exe dump permissions build/fairdeal.apk
+C:/Android/Sdk/build-tools/36.1.0/apksigner.bat verify --print-certs build/fairdeal.apk
+jarsigner -verify build/fairdeal.aab
+keytool -printcert -jarfile build/fairdeal.aab
+```
+
+### The release manifests against the debug APK
+
+The release APK's manifest is the debug APK's, apart from `versionName` and the missing `debuggable` flag. The AAB's merged manifest from Gradle has the same permissions (none), components, exported flags, backup flag, orientation and target SDK. Two things differ, and neither adds anything open:
+
+- `extractNativeLibs` is false in the AAB (it is true in the APKs). Android loads the native libraries from the installed bundle's own files.
+- The `androidx.startup.InitializationProvider` has its own authority in the AAB, `io.github.bartbasi.fairdeal.androidx-startup`. In both APKs it shares `io.github.bartbasi.fairdeal.fileprovider` with `FileProvider`, which is the collision described below. So what Play delivers does not have the collision, and the shared APK keeps it, as the debug build does.
+
+## Share the signed APK
+
+Send `build/fairdeal.apk`. On the phone: open it, then allow installing from that app (Files, Chrome, Gmail and so on) when asked. Play Protect may warn that it does not know the app. "Install anyway" is fine for your own build.
+
+The release APK is signed with the upload key, the debug APK with the debug key, so neither installs over the other. Uninstall the one on the phone first. That deletes its saved game and statistics.
 
 ## Before a release
 
@@ -116,25 +217,19 @@ All of these must pass on the commit that is released. Run one Godot process at 
 
    The node files do not ship. `exclude_filter` holds `tools/*`, and `check_apk.sh` fails on any entry under `assets/tools/`.
 
-2a. Bart's verdict on the levels (RULES 0.4.6 and 20.3.4; CLAUDE.md 2026-12-06). The gate is Bart's verdict for each of the four modes, from normal play on a build that shows the levels: did the Harder deals feel harder? He records it in CLAUDE.md "Decisions from Bart" before release. Until then:
+2a. Bart's verdict on the levels (RULES 0.4.6 and 20.3.4) is recorded: on 2026-12-07 (CLAUDE.md) all four modes keep Easier and Harder (Klondike Draw 1, Klondike Draw 3, FreeCell, Spider 2 suits). The level check is done, so builds may show the levels and the listing names them. If a mode ever loses its levels, that is a data change only: the level tool rewrites that mode's levels as empty, step 2 runs again, and the level block in docs/store/listing.md loses that game's name.
 
-   - A labeled build from `main` (b826cb3 or later) may go on Bart's own phone.
-   - No build that shows a level goes to anyone else, and nothing is published, until the verdict is recorded.
-   - A mode where the Harder deals did not feel harder loses its levels. That is a data change only: the level tool rewrites that mode's levels as empty, then step 2 runs again.
-   - After the verdict, rerun steps 1 to 3 on the commit that is released, and check the store listing's optional level block (docs/store/listing.md) against the modes that kept levels.
-
-3. A clean build, then the check:
+3. A clean release build, then its check (`release.sh` runs the check itself):
 
    ```bash
-   bash scripts/build.sh
-   bash scripts/check_apk.sh
+   bash scripts/release.sh
    ```
 
-   `check_apk.sh` must end with `RESULT: OK`.
+   It must end with `Release built: ...`, and the check inside it with `RESULT: OK`. For a debug build and its check: `scripts/build.sh`, then `scripts/check_apk.sh`.
 
-4. Raise `version/code` in `export_presets.cfg` by 1 for every release. Play refuses a code it has already seen. Set `version/name` too.
+4. Raise `version/code` by 1 for every release, in all three presets of `export_presets.cfg` (`[preset.0.options]`, `[preset.1.options]` and `[preset.2.options]`). Play refuses a code it has already seen. When `version/name` changes, change it in all three presets and in `config/version` in `project.godot` together. `check_release.sh` fails when they disagree.
 
-5. Look at the finished app on the phone. Run the provider look from "Two providers, one authority" on the release build. About lists the same third party parts as `NOTICE`, and the launcher icon is ours. About's "Offline, no data" paragraph names all three outbound buttons (RULES 21.8.2), and each of the three opens the right app. On each game card of a mode with levels, the Any, Easier, Harder row shows, and the level shows after the deal number on the play screen.
+5. Look at the finished app on the phone. Run the provider look from "Two providers, one authority" on the signed release APK (uninstall the debug build first). About lists the same third party parts as `NOTICE`, and the launcher icon is ours. About's "Offline, no data" paragraph names all three outbound buttons (RULES 21.8.2), and each of the three opens the right app. On each game card of a mode with levels, the Any, Easier, Harder row shows, and the level shows after the deal number on the play screen.
 
 6. The privacy policy and the listing match the build: the policy names the saved level choice and list places (docs/store/privacy-policy.md, "What stays on your phone"), and the listing's level lines name only modes that have levels.
 
@@ -158,15 +253,16 @@ Drafts for Bart to edit are in `docs/store/`:
 
 Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone screenshots) are drawn by the app's own code in `tools/store/`. They wait until the finished screens exist, so the screenshots are real. The 512 pixel icon is already drawn: `icons/icon_store_512.png`.
 
-## What waits for Bart's go ahead
+## Play Console steps (they wait for Bart)
+
+Done on 2026-12-07 with Bart's approval: the release key, the release presets, release signing, and Godot's Gradle build for the release preset only. Play App Signing is the plan: on the first upload, accept the default, "Let Google manage and protect your app signing key". The local key then is the upload key, and `build/fairdeal.aab` is already signed with it.
 
 Nothing below is done, and no agent does any of it without Bart saying yes first.
 
-- **The release export preset.** Only the debug preset "Android" exists.
-- **The release key and release signing.** The playbook's plan, for when Bart agrees: the key and its password file live outside the repo in `%APPDATA%\Godot\keystores\` (`fairdeal-release.keystore` and `fairdeal-release-password.txt`), the certificate is `CN=Bart Basi, O=bartbasi`, and Bart backs both up somewhere private, never in the repo or an email. A release script reads them through environment variables for that one build, so nothing secret is written into the project. It makes the `.aab` for Play and a signed `.apk` to share directly. Play App Signing is used, so the local key becomes the upload key. `.gitignore` already refuses `*.keystore` and `keystore.properties`.
+- **Every Play Console step.** Creating the app (Game, Free), the store listing from `docs/store/listing.md`, the privacy policy address, the data safety and content rating forms (`docs/store/data-safety.md`), and the target audience. It also waits for Play, Inc.'s DUNS number.
+- **Every upload and every publish.** Internal testing first (Testing, Internal testing, Create new release, upload `build/fairdeal.aab`, release notes such as "First release.", Review, Start rollout), install from the Play link and check it on the phone. Then Production. The first code is 1. Later uploads need a higher code.
 - **GitHub.** Creating the repo `github.com/bartbasi/fairdeal` and the first push are hard stop D.
 - **GitHub Pages**, for the privacy policy. Its address is a placeholder in the store drafts until Bart says yes.
-- **Play Console.** Every upload, every publish and every form. It also waits for Play, Inc.'s DUNS number.
 - **The freeplayinc.org site.** Not touched. Tell Bart when real screenshots exist so the site can add the game.
 
 ## Open choices
@@ -175,7 +271,7 @@ Nothing below is done, and no agent does any of it without Bart saying yes first
 
 ## Where the name and package live
 
-The package name, app name, version code and version name are set once, in `export_presets.cfg` (`package/unique_name`, `package/name`, `version/code`, `version/name`). `check_apk.sh` reads them from there. The name Fair Deal Solitaire and the package `io.github.bartbasi.fairdeal` were confirmed at hard stop A. If they ever change, change them in the preset, the APK file name in `scripts/build.sh`, `scripts/build.ps1`, `scripts/install.sh`, `scripts/install.ps1` and `scripts/check_apk.sh`, and `export_path` in the preset. The package name can never change once the app is on Play.
+The package name, app name, version code and version name are set once per preset, in `export_presets.cfg` (`package/unique_name`, `package/name`, `version/code`, `version/name`, in all three presets). `check_apk.sh` and `check_release.sh` read them from there. The name Fair Deal Solitaire and the package `io.github.bartbasi.fairdeal` were confirmed at hard stop A. If they ever change, change them in the three presets, the file names in `scripts/build.sh`, `scripts/build.ps1`, `scripts/install.sh`, `scripts/install.ps1`, `scripts/check_apk.sh`, `scripts/release.sh` and `scripts/check_release.sh`, and `export_path` in the presets. The package name can never change once the app is on Play.
 
 ## Known console messages
 

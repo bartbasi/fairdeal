@@ -17,6 +17,7 @@
 *.pem
 *.key
 *.password
+*-password.txt
 *.csr
 keystore.properties
 export_credentials.cfg

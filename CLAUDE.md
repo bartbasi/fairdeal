@@ -38,7 +38,7 @@ Each agent edits only what it owns, plus any path its task brief from the DM exp
 | src/render/, shaders/, tests/render/ | render-engineer |
 | src/ui/, scenes/ui/, tests/ui/, src/app/ | ui-engineer |
 | src/audio/, tests/audio/ | audio-engineer |
-| scripts/, export_presets.cfg, tools/store/, docs/store/, docs/release.md | release-engineer |
+| scripts/, export_presets.cfg, tools/store/, docs/store/, docs/release.md, android/ (Godot's Gradle build template, not in git) | release-engineer |
 | docs/reviews/qa-*.md | qa-reviewer |
 | docs/reviews/security-*.md | security-reviewer |
 
@@ -83,6 +83,8 @@ Owners for the paths the brief left open (app glue, saves, statistics, unlocks, 
 - 2026-12-03: About's "Offline, no data" text names all three outbound buttons: Buy me a coffee, the source code link and Send feedback.
 - 2026-12-03: The privacy policy keeps its sentence about moving to a new phone.
 - 2026-12-06: The blind check of 16 unlabeled deals was not played and is dropped. This replaces that part of the 2026-12-03 decision. Builds with Easier and Harder showing may go on Bart's phone now. The check is no longer blind: Bart plays normally and, before release, says for each of the four modes whether the Harder deals felt harder. A mode where they did not gets no levels, as before. No listing or store text claims levels until that verdict is recorded here.
+- 2026-12-07: Bart's verdict on the levels: all four modes keep Easier and Harder (Klondike Draw 1, Klondike Draw 3, FreeCell, Spider 2 suits). The level check is done. Release builds and the store listing may show and name the levels.
+- 2026-12-07: Bart asked for the Play Store file. Approved for that: a release key for this app (`fairdeal-release.keystore` and `fairdeal-release-password.txt` in `%APPDATA%\Godot\keystores\`, certificate `CN=Bart Basi, O=bartbasi`, made by the DM the same day), a release export preset, release signing, and Godot's Gradle build for the release preset only, because a Play bundle cannot be made without it. First release: version name 1.0, version code 1. Play App Signing: the local key is the upload key. Bart backs up both key files somewhere private. Still ask first: every Play Console step, every upload and publish, GitHub (hard stop D) and GitHub Pages.
 
 ## Rules for every session and agent
 

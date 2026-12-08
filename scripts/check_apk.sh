@@ -24,7 +24,8 @@
 #      compares the pictures), so Godot's default icon fails;
 #   6. every bundled third party part is credited in NOTICE, and in README.md
 #      once README.md exists.
-# Release builds are not checked here yet (no release preset exists).
+# Release builds: scripts/check_release.sh checks the signed APK and the AAB. It
+# runs this script on the APK first.
 # Exit code 0 means every check passed. 1 means a permission, a missing or
 # wrong file or manifest value, or a missing tool. 2 means a bundled part is
 # not credited.
@@ -43,7 +44,6 @@ sdk="${ANDROID_SDK:-C:/Android/Sdk}"
 presets="$root/export_presets.cfg"
 failed=0
 uncredited=0
-missing=""
 
 if [ ! -f "$apk" ]; then
 	echo "There is no APK at $apk. Build it first (scripts/build.sh builds the debug APK)."
@@ -278,55 +278,13 @@ roots="$(printf '%s\n' "$descriptors" | awk -F/ '
 	}' | sort | uniq -c | sort -rn)"
 printf '%s\n' "$roots"
 
-# Maps a package root or library file to a label and the word NOTICE must use.
-credit_for() {
-	case "$1" in
-		org/godotengine|com/godot|libgodot_android.so) echo "Godot Engine|Godot Engine" ;;
-		androidx|android/support) echo "AndroidX (Android Open Source Project)|AndroidX" ;;
-		kotlin) echo "Kotlin standard library (JetBrains)|Kotlin" ;;
-		kotlinx) echo "kotlinx.coroutines (JetBrains)|kotlinx.coroutines" ;;
-		org/jetbrains|org/intellij) echo "JetBrains Java Annotations|JetBrains" ;;
-		org/jspecify) echo "JSpecify annotations|JSpecify" ;;
-		com/google) echo "Google Guava ListenableFuture|Guava" ;;
-		libc++_shared.so) echo "LLVM libc++|libc++" ;;
-		*) echo "UNKNOWN|" ;;
-	esac
-}
+# credit_for and credit_table live in scripts/lib_credits.sh, shared with check_release.sh.
+source "$root/scripts/lib_credits.sh"
 
 echo
 echo "== Bundled third party parts, compared with NOTICE and README.md =="
-readme="$root/README.md"
-if [ ! -f "$readme" ]; then
-	echo "Note: README.md does not exist yet, so only NOTICE is checked. README.md is checked once it exists."
-fi
 parts="$(printf '%s\n' "$roots" | awk '{ print $2 }'; printf '%s\n' "$libs" | sed 's|.*/||' | grep .)"
-printf '%-28s %-44s %-8s %s\n' "package or file" "part" "NOTICE" "README.md"
-while IFS= read -r part; do
-	[ -n "$part" ] || continue
-	entry="$(credit_for "$part")"
-	label="${entry%%|*}"
-	word="${entry##*|}"
-	in_notice="no"
-	in_readme="no"
-	if [ -n "$word" ]; then
-		grep -qi -- "$word" "$root/NOTICE" 2> /dev/null && in_notice="yes"
-		grep -qi -- "$word" "$readme" 2> /dev/null && in_readme="yes"
-		[ -f "$readme" ] || in_readme="n/a"
-	fi
-	printf '%-28s %-44s %-8s %s\n' "$part" "$label" "$in_notice" "$in_readme"
-	if [ "$in_notice" != "yes" ] || { [ "$in_readme" != "yes" ] && [ "$in_readme" != "n/a" ]; }; then
-		uncredited=1
-		missing="$missing$part"$'\n'
-	fi
-done <<< "$parts"
-if [ -n "$missing" ]; then
-	echo
-	echo "Not credited. The classes inside these packages:"
-	while IFS= read -r part; do
-		[ -n "$part" ] || continue
-		printf '%s\n' "$descriptors" | grep "^$part/" | sed 's/^/  /'
-	done <<< "$missing"
-fi
+credit_table "$root" "$parts" "$descriptors"
 echo
 echo "The About screen must list the same parts as NOTICE. Check it by eye on the phone once About exists."
 
