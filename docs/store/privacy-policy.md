@@ -1,10 +1,8 @@
 # Fair Deal Solitaire Privacy Policy
 
-First draft for Bart to edit. It follows the playbook's privacy policy template. Do not publish it until Bart has read it and said yes. The draft notes at the bottom are not part of the policy.
+Effective date: December 7, 2026
 
-Public address of this policy: PLACEHOLDER. Not set. Hosting it (for example GitHub Pages) needs Bart's go ahead first.
-
-Effective date: PLACEHOLDER (the day the first version goes on Google Play)
+This policy is published at https://bartbasi.github.io/fairdeal/privacy-policy/
 
 Fair Deal Solitaire is a solitaire game collection for Android made by Play, Inc. It has four games: Klondike, Spider, FreeCell and TriPeaks. This policy explains what Fair Deal Solitaire does with your information. The short version: nothing. Fair Deal Solitaire collects no data at all.
 
@@ -16,8 +14,8 @@ Nothing. Fair Deal Solitaire has no accounts, no ads, no analytics and no tracki
 
 Fair Deal Solitaire saves a few things so you can pick up where you left off:
 
-- Your settings, such as the card style, the table, the card back, the card size and the sound.
-- Your statistics for each game: how many games you played and won, your streaks, your best scores, times and move counts, and how many hints and undos you used.
+- Your settings: the card style, the table, the card back and the card size, and whether each of these is on or off: four color suits, high contrast, reduce motion, auto move, left handed layout, the timer, sound and ambient music.
+- Your statistics for each game: how many games you played and won, your streaks, your best scores, times and move counts, and how many hints and undos you used. The number of games you have won decides which tables and card backs are unlocked.
 - Your daily deal results and your daily streak.
 - The game you have in progress, with its moves, so you can undo and carry on after you leave the app.
 - Where you are in each list of winnable deals, so a new deal is one you have not played lately. Where a game has levels, this also holds the level you chose for it (Any, Easier or Harder).
@@ -54,13 +52,4 @@ If this policy ever changes, the new version will be posted at this address with
 
 Questions about this policy can be sent to Play, Inc. at bartbasi@gmail.com.
 
----
-
-Draft notes for Bart (delete before publishing):
-
-1. The three outbound buttons are named as CLAUDE.md names them, and the places match the code on 2026-12-03: Buy me a coffee in src/ui/front_door.gd, about_screen.gd, pause_panel.gd and play_hud.gd (the play screen one shows only where there is spare room, so the text says "when there is room for it"); Source code and Send feedback in About (src/ui/about_screen.gd, links.gd). Check the wording once more against the finished screens on the phone.
-2. "Saved things" follows ARCH 7.1 (settings.json, progress.json, game.json). If a save file ever holds anything new, add it here before release. Added 2026-12-03 after the security review (L3): the place in each list of winnable deals (a position for each mode, and for each level in a mode with levels) and the level choice for each mode, both in progress.json (src/save/progress.gd). The list place was already saved before levels and was not named. None of it is personal, and the app never sends it. The line is worded so it stays true if Bart's verdict on the levels takes levels away from some modes or all of them. If levels are dropped everywhere, delete the sentence that starts "Where a game has levels".
-3. The playbook template says they "never leave your device". That is not safe to say: the manifest turns off cloud backup (`allowBackup=false`), but Android's own phone to phone transfer may still copy app data, and the app does not control that. The text now says only what the app does: it never sends the saves, and Play, Inc. cannot see them. The one sentence about a new phone is deliberately general. The exact Android behavior is a question for Bart, listed in docs/release.md under Open choices. The same line is in the playbook template (16.4), so other Play, Inc. apps may want the same change.
-4. The date line is there because the daily deal reads the phone's date. It is true, and it is better said than hidden.
-5. The "Source code" button points to github.com/bartbasi/fairdeal, which does not exist until hard stop D.
-6. "Ages 13 and over" matches the store target audience in the playbook. Content rating stays Everyone.
+Copyright 2026 Play, Inc.

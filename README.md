@@ -2,7 +2,13 @@
 
 Fair Deal Solitaire is a solitaire collection for Android phones: Klondike, Spider, FreeCell and TriPeaks. Every default deal is proven winnable by the game's own solver, every deal has a number you can replay, and the game can show you how a deal is won. It is free and offline, with no ads, no accounts and no purchases.
 
-The project is in its early phases. The plan is in [docs/BRIEF.md](docs/BRIEF.md) and the standing rules are in [CLAUDE.md](CLAUDE.md).
+Version 1.0 is built. It is not on Google Play yet.
+
+- Game site: https://bartbasi.github.io/fairdeal/
+- Privacy policy: https://bartbasi.github.io/fairdeal/privacy-policy/
+- More games from the same maker: https://freeplayinc.org/
+
+The plan is in [docs/BRIEF.md](docs/BRIEF.md), the standing rules are in [CLAUDE.md](CLAUDE.md), the rules of the four games are in [docs/design/RULES.md](docs/design/RULES.md) and the design of the code is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Engine
 
@@ -29,7 +35,7 @@ Add `-- --only=rules,solver` to the last command to run only those folders under
 
 ## Building and installing
 
-See [docs/release.md](docs/release.md). In short, from Git Bash: `scripts/build.sh` builds `build/fairdeal-debug.apk`, `scripts/check_apk.sh` checks it, and `scripts/install.sh` installs it on the phone connected by USB.
+See [docs/release.md](docs/release.md). In short, from Git Bash: `scripts/build.sh` builds `build/fairdeal-debug.apk`, `scripts/check_apk.sh` checks it, and `scripts/install.sh` installs it on the phone connected by USB. `scripts/release.sh` builds the signed release files, with a key that is kept outside this repository.
 
 ## What the export contains
 

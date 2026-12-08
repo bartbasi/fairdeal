@@ -2,7 +2,7 @@
 
 First draft for Bart to edit. Text for the Google Play listing, ready to paste into Play Console. Google's limits are in brackets. Nothing here has been entered in Play Console yet, and Play Console work waits for Play, Inc.'s DUNS number and Bart's go ahead.
 
-Counts are checked by hand for now. When tools/store/ exists, a script checks them.
+`bash tools/store/check_store.sh` checks the counts below, the privacy policy and the Pages site. The graphics are not made yet.
 
 ## App name (30 characters at most)
 
@@ -74,6 +74,18 @@ The EASIER OR HARDER block above was the optional level block. Bart's verdict of
 
 Why this wording: RULES 20.1.2 says a level is a fact about our solver, not a measure of how hard a deal is for a person, and 20.1.6 says no screen calls a level a rating or a promise. So the block says "compares" and "does not promise". It does not say "easy", "hard", "skill" or "rating". Do not add "the hardest deals" or "for experts": 20.1.4 says Harder is not the hardest kind of deal there is.
 
+## Release notes (500 characters at most)
+
+Draft for version 1.0. Bart has not approved this text yet.
+
+```
+First release.
+
+Klondike, Spider, FreeCell and TriPeaks in one app. Every default deal is proven winnable by the game's own solver. Hints, "Can I still win?", "Show me how", a Daily Deal, and Easier or Harder deals in four game modes. Works offline. No ads, no accounts, no permissions.
+```
+
+Characters: 286 of 500.
+
 ## Category and tags (up to five)
 
 - Category: Games, then Card.
@@ -82,8 +94,8 @@ Why this wording: RULES 20.1.2 says a level is a fact about our solver, not a me
 ## Contact details
 
 - Email (shown publicly): bartbasi@gmail.com
-- Website: https://github.com/bartbasi/fairdeal (the repo is created only after hard stop D)
-- Privacy policy URL: PLACEHOLDER. Not set yet. It will be https://bartbasi.github.io/fairdeal/privacy-policy/ only if Bart says yes to GitHub Pages. Hosting needs his go ahead first.
+- Website: https://github.com/bartbasi/fairdeal (the public source code). The game site, https://bartbasi.github.io/fairdeal/, is another choice. Bart decides.
+- Privacy policy URL: https://bartbasi.github.io/fairdeal/privacy-policy/ (docs/release.md says how it is published)
 
 ## Play Console answers
 
@@ -143,14 +155,13 @@ Each claim was checked against CLAUDE.md, docs/design/RULES.md and the code in s
 | No ads, purchases, accounts, tracking, no permissions, offline | CLAUDE.md; check_apk.sh; RULES 21.8 | Checked by scripts/check_apk.sh on every build and by scripts/check_release.sh on the signed release APK and the AAB. A trial release build of 2026-12-07 (from a tree with uncommitted changes) passed both: no permissions in either file's manifest, not debuggable, signed by the upload key, arm64-v8a only. The final build must be made from the commit and checked again. The About paragraph "Offline, no data" is RULES 21.8.2 word for word (src/ui/about_text.gd) and names all three outbound buttons, which matches the privacy policy and data-safety.md. |
 | Every card, table and sound made in code | CLAUDE.md; docs/ASSETS.md | Yes. The Outfit font is a file, so "every card, table and sound" is the safe wording. |
 | Free software under the GNU GPL v3 with additional terms | CLAUDE.md; NOTICE | Yes. The listing never counts the terms. |
-| Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12 | NOT TRUE TODAY. The repo does not exist until hard stop D. The listing must not go out before it does. |
+| Source code at github.com/bartbasi/fairdeal | CLAUDE.md 2026-11-12; Bart, 2026-12-07 | Yes. The repo is public as of 2026-12-07. |
 
 Difficulty levels: Bart approved them on 2026-12-03 and they are built in four modes. His verdict of 2026-12-07 (CLAUDE.md) keeps Easier and Harder in all four, so the full description names them. A mode that loses its levels later must also lose its name in that block.
 
 Claims still not true or not proven today:
 
 - The release files that go to Play must be built from the released commit with scripts/release.sh and pass scripts/check_release.sh. That check includes the data files and the absence of tools/ (so of tools/deals/nodes/).
-- The source code address: the repo does not exist yet (hard stop D).
 - Anything on the finished screens on the Fold5, cover or inner. Nothing was run on the phone after the cover slice. This covers the hint and check buttons, killing and resuming the app, and the landscape layout.
 - The two open High findings of the QA round (cards over Pause and dialogs; the win panel off screen). The listing does not claim anything they break, but a player would meet them.
 - That the game is smooth on phones other than the Fold5. The listing does not claim it.

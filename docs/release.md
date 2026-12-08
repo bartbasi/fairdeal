@@ -2,7 +2,7 @@
 
 Fair Deal Solitaire is built with Godot 4.7.2 (standard build). Run everything from Git Bash unless a step says PowerShell.
 
-This file covers the debug build, the signed release build (the Play bundle and a shareable APK), the checks to run before a release, and a list of what still waits for Bart's go ahead. The release key, the release presets and release signing were approved on 2026-12-07 (CLAUDE.md). GitHub, GitHub Pages and the Play Console are not set up. Each of them waits for Bart's go ahead.
+This file covers the debug build, the signed release build (the Play bundle and a shareable APK), the checks to run before a release, and a list of what still waits for Bart's go ahead. The release key, the release presets and release signing were approved on 2026-12-07 (CLAUDE.md). On the same day Bart made the GitHub repo public and approved GitHub Pages for the privacy policy and a small game site. The Play Console is not set up. Every Play Console step, upload and publish waits for Bart's go ahead.
 
 | | |
 |---|---|
@@ -231,7 +231,7 @@ All of these must pass on the commit that is released. Run one Godot process at 
 
 5. Look at the finished app on the phone. Run the provider look from "Two providers, one authority" on the signed release APK (uninstall the debug build first). About lists the same third party parts as `NOTICE`, and the launcher icon is ours. About's "Offline, no data" paragraph names all three outbound buttons (RULES 21.8.2), and each of the three opens the right app. On each game card of a mode with levels, the Any, Easier, Harder row shows, and the level shows after the deal number on the play screen.
 
-6. The privacy policy and the listing match the build: the policy names the saved level choice and list places (docs/store/privacy-policy.md, "What stays on your phone"), and the listing's level lines name only modes that have levels.
+6. The privacy policy and the listing match the build: the policy names the saved level choice and list places (docs/store/privacy-policy.md, "What stays on your phone"), and the listing's level lines name only modes that have levels. `bash tools/store/check_store.sh` passes, and the site on Pages is the same as `docs/store/site/` (see "Publish the site").
 
 ## Install on the phone
 
@@ -249,9 +249,80 @@ Drafts for Bart to edit are in `docs/store/`:
 
 - `listing.md`: the store listing text, with character counts, and a table of every claim checked against the project;
 - `privacy-policy.md`: the privacy policy;
-- `data-safety.md`: the answers for Play's data safety form and the content rating questionnaire.
+- `data-safety.md`: the answers for Play's data safety form and the content rating questionnaire;
+- `site/`: the GitHub Pages site (next section).
 
 Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone screenshots) are drawn by the app's own code in `tools/store/`. They wait until the finished screens exist, so the screenshots are real. The 512 pixel icon is already drawn: `icons/icon_store_512.png`.
+
+### Check the store material
+
+```bash
+bash tools/store/check_store.sh
+```
+
+It checks the character counts in `listing.md` (app name 30, short description 80, full description 4,000, release notes 500, with the stated counts matching the real ones), plain ASCII only, no double hyphens in prose, no placeholder text, the wording the policy and the listing must have, the privacy policy address in the listing, and the Pages site (next section). Exit 0 means everything passed. When you change the release notes, change their `Characters: N of 500.` line to match. The site check runs Godot once, headless, so `godot` must be on PATH or GODOT must be set.
+
+## The privacy policy site (GitHub Pages)
+
+`docs/store/privacy-policy.md` is the one source of the policy text. `tools/store/make_site.gd` turns it into plain HTML in `docs/store/site/`, and the generated files are committed:
+
+| File | What it is |
+|---|---|
+| `docs/store/site/index.html` | The game site, at https://bartbasi.github.io/fairdeal/. What the game is, the four games, proven winnable deals, offline with no ads, accounts or permissions, and links to the source code, the privacy policy and the company site (https://freeplayinc.org/). No screenshots yet. |
+| `docs/store/site/privacy-policy/index.html` | The policy, at https://bartbasi.github.io/fairdeal/privacy-policy/. This is the address for Play Console. The policy page has a link back to the game site. |
+| `docs/store/site/.nojekyll` | Empty. Tells GitHub to serve the files as they are. |
+
+The pages use inline CSS only, a system font stack, and light and dark colors from `prefers-color-scheme`. They have no script, cookie, external font, image or stylesheet, so nothing loads from any other address. They have a language attribute, a title, one h1 and the landmarks nav, main and footer. The text and link colors keep at least 4.5:1 contrast in both schemes, and the check proves it. The only outbound links are the source code, the company site, and the three addresses the policy names (buymeacoffee.com/playinc, the source code page and the feedback email address). The game site does not mention Google Play, because the app is not on Play yet.
+
+Regenerate after any change to the policy or the page text, from the repo root (no window needed):
+
+```bash
+timeout 120 godot --headless --path . --script res://tools/store/make_site.gd
+bash tools/store/check_store.sh
+```
+
+`check_store.sh` fails if `docs/store/site/` differs from what the generator writes now, if the policy page's text differs from `privacy-policy.md`, if a page loads anything or runs script, or links to any address that is not on the fixed list, or if a page has a non ASCII character, a double hyphen, placeholder text or a color pair under 4.5:1. To write the site somewhere else, add `-- --out=<folder>` to the Godot command.
+
+### Keep the policy true
+
+The policy lists what the game saves. If a save file in `src/save/` ever holds something new, or a button that opens another app is added, moved or removed, change `privacy-policy.md` first, then regenerate, check and publish again. The policy names the saved level choice and list places, the three buttons and where Buy me a coffee shows. The app's own wording for the feedback draft is in `src/ui/links.gd`. The sentence about a new phone is deliberately general (see "Open choices").
+
+### Publish the site (the DM does this)
+
+Bart made the repo public and approved Pages on 2026-12-07. Agents never run these steps.
+
+1. Run the store check and the full test suite on the commit to publish. The commit must be on `main` and pushed.
+2. Make the `gh-pages` branch hold exactly the contents of `docs/store/site/`, including `.nojekyll`, and nothing else. A throwaway worktree keeps `main` untouched:
+
+   ```bash
+   scratch="$(mktemp -d)"
+   cp -r docs/store/site/. "$scratch"
+   git worktree add --detach "$TEMP/fd_pages" HEAD
+   cd "$TEMP/fd_pages"
+   git checkout --orphan gh-pages
+   git rm -rf --quiet .
+   cp -r "$scratch"/. .
+   git add -A
+   git ls-files        # must list only .nojekyll, index.html, privacy-policy/index.html
+   ```
+
+   Later runs: fetch `gh-pages`, start from `git worktree add "$TEMP/fd_pages" gh-pages`, replace the files the same way, and `git add -A` so removed files go too.
+3. Commit as the bartbasi account (the repo's git config) and push `gh-pages` with the gh credential helper from CLAUDE.md:
+
+   ```bash
+   git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin gh-pages
+   ```
+4. Turn Pages on from that branch's root:
+
+   ```bash
+   gh api -X POST repos/bartbasi/fairdeal/pages -f "source[branch]=gh-pages" -f "source[path]=/"
+   ```
+
+   If Pages is already on, use `-X PUT` to change the source. Then go back to the repo root and remove the worktree (`git worktree remove --force "$TEMP/fd_pages"`, `git worktree prune`).
+5. After a minute, open https://bartbasi.github.io/fairdeal/ and https://bartbasi.github.io/fairdeal/privacy-policy/ and confirm both load, in a light and a dark phone setting if you can. The second address is the one for Play Console.
+6. To update later: change `privacy-policy.md` or the generator, regenerate, run the check, commit on `main`, and repeat steps 2 and 3. A new commit on `gh-pages` with the same exact contents rule. Pages rebuilds by itself.
+
+Later, when the app is on Google Play, its address will be https://play.google.com/store/apps/details?id=io.github.bartbasi.fairdeal. Then, with Bart's go ahead, add a link to the game site and the README. That is not on the site today, and the check fails if the game site mentions Google Play, so change the generator and the check together.
 
 ## Play Console steps (they wait for Bart)
 
@@ -261,8 +332,6 @@ Nothing below is done, and no agent does any of it without Bart saying yes first
 
 - **Every Play Console step.** Creating the app (Game, Free), the store listing from `docs/store/listing.md`, the privacy policy address, the data safety and content rating forms (`docs/store/data-safety.md`), and the target audience. It also waits for Play, Inc.'s DUNS number.
 - **Every upload and every publish.** Internal testing first (Testing, Internal testing, Create new release, upload `build/fairdeal.aab`, release notes such as "First release.", Review, Start rollout), install from the Play link and check it on the phone. Then Production. The first code is 1. Later uploads need a higher code.
-- **GitHub.** Creating the repo `github.com/bartbasi/fairdeal` and the first push are hard stop D.
-- **GitHub Pages**, for the privacy policy. Its address is a placeholder in the store drafts until Bart says yes.
 - **The freeplayinc.org site.** Not touched. Tell Bart when real screenshots exist so the site can add the game.
 
 ## Open choices
