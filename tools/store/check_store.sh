@@ -89,7 +89,83 @@ else
 		ok "Release notes: $n of 500"
 	fi
 	if grep -q -F "$POLICY_URL" "$LISTING"; then ok "$LISTING has the privacy policy address"; else fail "$LISTING lacks $POLICY_URL"; fi
+
+	if printf '%s' "$short" | grep -q -i 'no ads'; then
+		fail "Short description says 'No ads', which Play rejected on the other Play, Inc. apps"
+	else
+		ok "Short description does not say 'No ads'"
+	fi
+	if grep -q -F -x "$short" "$LISTING" && [ "$short" = "Klondike, Spider, FreeCell and TriPeaks. Every default deal can be won." ]; then
+		ok "Short description has the agreed wording"
+	else
+		fail "Short description is not 'Klondike, Spider, FreeCell and TriPeaks. Every default deal can be won.'"
+	fi
 fi
+
+# ---- the graphics to upload ----------------------------------------------------------------
+
+GRAPHICS=docs/store/graphics
+ICON=icons/icon_store_512.png
+
+# Reads a PNG's header with od: prints "width height bit_depth color_type size_in_bytes".
+# Color type 2 is RGB (24 bit, no alpha channel); 6 is RGBA (32 bit).
+png_info() {
+	local f="$1" sig w h
+	sig="$(od -An -tx1 -N8 "$f" | tr -d ' \n')"
+	if [ "$sig" != "89504e470d0a1a0a" ]; then echo "notpng"; return; fi
+	set -- $(od -An -tu1 -j16 -N10 "$f")
+	w=$(( $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 ))
+	h=$(( $5 * 16777216 + $6 * 65536 + $7 * 256 + $8 ))
+	echo "$w $h $9 ${10} $(wc -c < "$f" | tr -d ' ')"
+}
+
+# $1 file, $2 width, $3 height, $4 the color type it must have (2 or 6), $5 the most bytes.
+check_png() {
+	local f="$1" info w h depth ctype bytes
+	if [ ! -f "$f" ]; then fail "$f is missing"; return; fi
+	info="$(png_info "$f")"
+	if [ "$info" = "notpng" ]; then fail "$f is not a PNG"; return; fi
+	set -- $info "$2" "$3" "$4" "$5"
+	w=$1; h=$2; depth=$3; ctype=$4; bytes=$5
+	if [ "$w" -ne "$6" ] || [ "$h" -ne "$7" ]; then fail "$f is ${w}x${h}, not $6x$7"; return; fi
+	if [ "$depth" -ne 8 ] || [ "$ctype" -ne "$8" ]; then
+		if [ "$8" -eq 2 ]; then fail "$f must be 24 bit RGB with no alpha channel (bit depth $depth, color type $ctype)"; else fail "$f must be 32 bit RGBA (bit depth $depth, color type $ctype)"; fi
+		return
+	fi
+	if [ "$bytes" -gt "$9" ]; then fail "$f is $bytes bytes, over the limit of $9"; return; fi
+	ok "$f is ${w}x${h}, $([ "$8" -eq 2 ] && echo '24 bit, no alpha' || echo '32 bit'), $bytes bytes"
+}
+
+check_graphics() {
+	local f n=0 base
+	# Play: the icon is a 32 bit PNG, 512 x 512, up to 1 MB. The feature graphic is a 24 bit PNG
+	# (no alpha) of exactly 1024 x 500, up to 15 MB. A phone screenshot is a 24 bit PNG (no
+	# alpha), up to 8 MB, with sides of 320 to 3840 pixels and a long side at most twice the short one.
+	check_png "$ICON" 512 512 6 1048576
+	check_png "$GRAPHICS/feature_graphic.png" 1024 500 2 15728640
+	for f in "$GRAPHICS"/*; do
+		[ -e "$f" ] || continue
+		base="$(basename "$f")"
+		case "$base" in
+			feature_graphic.png) ;;
+			phone_[1-8]_*.png)
+				n=$((n + 1))
+				check_png "$f" 1080 2160 2 8388608
+				;;
+			*) fail "$f is not a graphic the listing uses (feature_graphic.png or phone_N_name.png)" ;;
+		esac
+	done
+	if [ "$n" -ge 2 ] && [ "$n" -le 8 ]; then ok "$n phone screenshots (Play takes 2 to 8)"; else fail "$n phone screenshots; Play takes 2 to 8"; fi
+	# 1080 x 2160 is exactly 2:1, the tallest shape Play takes.
+	if [ -f "$GRAPHICS/phone_1_klondike.png" ] || [ "$n" -gt 0 ]; then
+		for f in "$GRAPHICS"/phone_*.png; do
+			[ -e "$f" ] || continue
+			set -- $(png_info "$f")
+			if [ "$1" != "notpng" ] && { [ "$2" -gt $((2 * $1)) ] || [ "$1" -gt $((2 * $2)) ]; }; then fail "$f has a long side more than twice the short side"; fi
+		done
+	fi
+}
+check_graphics
 
 # ---- plain text rules and placeholders ---------------------------------------------------
 

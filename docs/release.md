@@ -252,7 +252,29 @@ Drafts for Bart to edit are in `docs/store/`:
 - `data-safety.md`: the answers for Play's data safety form and the content rating questionnaire;
 - `site/`: the GitHub Pages site (next section).
 
-Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone screenshots) are drawn by the app's own code in `tools/store/`. They wait until the finished screens exist, so the screenshots are real. The 512 pixel icon is already drawn: `icons/icon_store_512.png`.
+Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone screenshots) are drawn by the app's own code. The 512 pixel icon is `icons/icon_store_512.png`, drawn by `tools/icon/make_icons.gd`. The other graphics are in `docs/store/graphics/`, made by `tools/store/` as the next section says. `listing.md` has a table of which file goes in which Play Console slot.
+
+### Make the graphics
+
+Both tools need a rendering display, so run them without `--headless`, from the repo root. Each opens a window for a short time. Run one Godot at a time.
+
+```bash
+godot --path . --script res://tools/store/make_graphics.gd       # the feature graphic, a few seconds
+godot --path . --script res://tools/store/make_screenshots.gd    # eight phone screenshots, about two minutes
+```
+
+What they make, all in `docs/store/graphics/`:
+
+| File | What it is |
+|---|---|
+| `feature_graphic.png` | 1024 x 500, 24 bit PNG, no alpha. The Lamplight table, the wordmark and a fan of real cards. Everything of weight stays inside the middle 80 percent, because Play crops the edges |
+| `phone_1_klondike.png` to `phone_8_modern_clean.png` | 1080 x 2160, 24 bit PNG, no alpha. In order: Klondike, the game choice screen, Spider 2 suits, FreeCell, TriPeaks, a won game, Classic table, Modern clean |
+
+`make_graphics.gd` draws with `TableArt`, `BrandArt`, `CardArt` and the Outfit font. `make_screenshots.gd` runs the real app in a SubViewport. The view is 1200 x 2400 logical pixels stretched onto 1080 x 2160 pixels, which is what the app uses on a phone that shape (ARCH 8.3), so the layout is portrait. The safe area leaves 96 at the top and 64 at the bottom. The app uses a throwaway save folder (`user://store_shots/`, removed afterwards), no sound, a fixed date (so the Daily Deal card is the same each time), Reduce motion on and auto move off. Each game is a deal from the shipped library, opened by its number through the app, then its stored winning line is played forward a fixed number of moves, move by move. The won game plays the whole line. Deal numbers, move counts and card sizes are in the `SHOTS` table at the top of the file, so every picture can be made again exactly. Add `-- --only=phone_2_choose_game` to make one picture.
+
+The six pictures in `docs/store/screenshots/` are the 904 x 2316 originals for freeplayinc.org. Play refuses them (more than twice as tall as wide). They are not made by these tools.
+
+Remake the graphics after any change to the look or to the screens, then run the check.
 
 ### Check the store material
 
@@ -260,7 +282,7 @@ Store graphics (the 512 pixel icon, the 1024 x 500 feature graphic and the phone
 bash tools/store/check_store.sh
 ```
 
-It checks the character counts in `listing.md` (app name 30, short description 80, full description 4,000, release notes 500, with the stated counts matching the real ones), plain ASCII only, no double hyphens in prose, no placeholder text, the wording the policy and the listing must have, the privacy policy address in the listing, and the Pages site (next section). Exit 0 means everything passed. When you change the release notes, change their `Characters: N of 500.` line to match. The site check runs Godot once, headless, so `godot` must be on PATH or GODOT must be set.
+It checks the character counts in `listing.md` (app name 30, short description 80, full description 4,000, release notes 500, with the stated counts matching the real ones), that the short description does not say "No ads" (Play rejected that), the sizes and formats of the graphics (the icon 512 x 512 and 32 bit, the feature graphic 1024 x 500 with no alpha channel, two to eight phone screenshots of 1080 x 2160 with no alpha channel), plain ASCII only, no double hyphens in prose, no placeholder text, the wording the policy and the listing must have, the privacy policy address in the listing, and the Pages site (next section). Exit 0 means everything passed. When you change the release notes, change their `Characters: N of 500.` line to match. The site check runs Godot once, headless, so `godot` must be on PATH or GODOT must be set.
 
 ## The privacy policy site (GitHub Pages)
 

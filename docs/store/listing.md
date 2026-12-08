@@ -2,7 +2,7 @@
 
 First draft for Bart to edit. Text for the Google Play listing, ready to paste into Play Console. Google's limits are in brackets. Nothing here has been entered in Play Console yet, and Play Console work waits for Play, Inc.'s DUNS number and Bart's go ahead.
 
-`bash tools/store/check_store.sh` checks the counts below, the privacy policy and the Pages site. The graphics are not made yet.
+`bash tools/store/check_store.sh` checks the counts below, the privacy policy, the Pages site and the graphics (sizes, no alpha channel).
 
 ## App name (30 characters at most)
 
@@ -12,9 +12,11 @@ Fair Deal Solitaire
 
 ## Short description (80 characters at most)
 
-Klondike, Spider, FreeCell and TriPeaks. Every default deal can be won. No ads.
+Klondike, Spider, FreeCell and TriPeaks. Every default deal can be won.
 
-79 characters.
+71 characters.
+
+Play rejected "No ads." in the short description on the other Play, Inc. apps, so it is not here.
 
 ## Full description (4,000 characters at most)
 
@@ -85,6 +87,27 @@ Klondike, Spider, FreeCell and TriPeaks in one app. Every default deal is proven
 ```
 
 Characters: 286 of 500.
+
+## Graphics to upload
+
+All are in `docs/store/graphics/` except the icon. `bash tools/store/check_store.sh` checks the sizes and that the PNG files with no alpha channel really have none. How they are made is in docs/release.md, "Make the graphics".
+
+| File | Play Console slot | Size and format |
+|---|---|---|
+| `icons/icon_store_512.png` | App icon | 512 x 512, 32 bit PNG. Drawn by tools/icon/make_icons.gd, not by tools/store/ |
+| `docs/store/graphics/feature_graphic.png` | Feature graphic | 1024 x 500, 24 bit PNG, no alpha channel |
+| `docs/store/graphics/phone_1_klondike.png` | Phone screenshot 1 | 1080 x 2160, 24 bit PNG, no alpha channel |
+| `docs/store/graphics/phone_2_choose_game.png` | Phone screenshot 2 | same |
+| `docs/store/graphics/phone_3_spider.png` | Phone screenshot 3 | same |
+| `docs/store/graphics/phone_4_freecell.png` | Phone screenshot 4 | same |
+| `docs/store/graphics/phone_5_tripeaks.png` | Phone screenshot 5 | same |
+| `docs/store/graphics/phone_6_you_won.png` | Phone screenshot 6 | same |
+| `docs/store/graphics/phone_7_classic_table.png` | Phone screenshot 7 | same |
+| `docs/store/graphics/phone_8_modern_clean.png` | Phone screenshot 8 | same |
+
+Upload the screenshots in this order. Play takes 2 to 8 phone screenshots.
+
+The six cover pictures in `docs/store/screenshots/` are the originals for freeplayinc.org. They are 904 x 2316 (the Fold5 cover screen), which is more than twice as tall as wide, so Play refuses them. Do not upload them to Play and do not pad them.
 
 ## Category and tags (up to five)
 
